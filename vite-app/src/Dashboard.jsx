@@ -17,6 +17,8 @@ import {
   TriangleAlert,
   MoreVertical,
   Clock,
+  TicketPercent,
+  History,
 } from 'lucide-react';
 import {
   PieChart, Pie, Cell, ResponsiveContainer, Tooltip,
@@ -68,7 +70,7 @@ const salesDemandData = [
   { name: '31', actual: 70, predicted: 85 },
 ];
 
-export default function Dashboard() {
+export default function Dashboard({ setCurrentPage }) {
   return (
     <div className="flex bg-[#F3F4F6] min-h-screen text-slate-800 font-sans">
 
@@ -76,39 +78,47 @@ export default function Dashboard() {
       <aside className="w-64 bg-white border-r border-slate-200 flex flex-col justify-between hidden md:flex shrink-0 shadow-sm z-20 relative">
         <div>
           <div className="h-16 flex items-center px-6 border-b border-slate-200 mb-4">
-            <h1 className="text-2xl font-bold flex items-center gap-2 text-slate-900 tracking-tight">
+            <h1 className="text-2xl font-bold flex items-center gap-2 text-slate-900 tracking-tight cursor-pointer" onClick={() => setCurrentPage?.('dashboard')}>
               <Box className="text-[#f97316]" /> SmartStock
             </h1>
           </div>
 
           <nav className="flex flex-col gap-1 px-4">
             <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 mt-4 px-2">Main</div>
-            <a href="#" className="flex items-center gap-3 px-3 py-2.5 bg-slate-100 text-[#1e3a8a] rounded-lg font-medium transition-colors">
+            <button onClick={() => setCurrentPage?.('dashboard')} className="w-full text-left flex items-center gap-3 px-3 py-2.5 bg-slate-100 text-[#1e3a8a] rounded-lg font-medium transition-colors">
               <LayoutDashboard size={20} /> Dashboard
-            </a>
-            <a href="#" className="flex items-center gap-3 px-3 py-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-medium transition-colors">
+            </button>
+            <button className="w-full text-left flex items-center gap-3 px-3 py-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-medium transition-colors">
               <User size={20} /> Admin
-            </a>
+            </button>
 
             <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 mt-6 px-2">Inventory</div>
-            <a href="#" className="flex items-center gap-3 px-3 py-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-medium transition-colors">
+            <button onClick={() => setCurrentPage?.('inventory')} className="w-full text-left flex items-center gap-3 px-3 py-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-medium transition-colors">
               <Box size={20} /> Products
-            </a>
-            <a href="#" className="flex items-center gap-3 px-3 py-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-medium transition-colors">
+            </button>
+            <button className="w-full text-left flex items-center gap-3 px-3 py-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-medium transition-colors">
               <Tags size={20} /> Categories
-            </a>
+            </button>
+
+            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 mt-6 px-2">Marketing</div>
+            <button onClick={() => setCurrentPage?.('promotions')} className="w-full text-left flex items-center gap-3 px-3 py-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-medium transition-colors">
+              <TicketPercent size={20} /> Promotions
+            </button>
 
             <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 mt-6 px-2">Reports</div>
-            <a href="#" className="flex items-center gap-3 px-3 py-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-medium transition-colors">
+            <button onClick={() => setCurrentPage?.('auditlogs')} className="w-full text-left flex items-center gap-3 px-3 py-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-medium transition-colors">
+              <History size={20} /> Activity Logs
+            </button>
+            <button className="w-full text-left flex items-center gap-3 px-3 py-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-medium transition-colors">
               <FileText size={20} /> Sales Report
-            </a>
+            </button>
           </nav>
         </div>
 
         <div className="p-4">
-          <a href="#" className="flex items-center gap-3 px-3 py-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-medium transition-colors">
+          <button className="w-full text-left flex items-center gap-3 px-3 py-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-lg font-medium transition-colors">
             <Settings size={20} /> Settings
-          </a>
+          </button>
         </div>
       </aside>
 
