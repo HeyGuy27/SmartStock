@@ -24,7 +24,7 @@ import {
 export default function Inventory({ setCurrentPage }) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deleteItemLocation, setDeleteItemLocation] = useState(null); // stores item ID to delete
-  
+
   // Dummy Initial Data
   const [inventoryData, setInventoryData] = useState([
     {
@@ -208,19 +208,19 @@ export default function Inventory({ setCurrentPage }) {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <h1 className="text-2xl font-bold text-[#1e3a8a] flex items-center gap-3">
-                Inventory List 
+                Inventory List
                 <span className="bg-blue-100 text-[#1e3a8a] text-sm px-2.5 py-0.5 rounded-full font-bold">
                   {inventoryData.length} items
                 </span>
               </h1>
               <p className="text-slate-500 mt-1 text-sm">Manage, track, and update your product catalog.</p>
             </div>
-            
+
             <div className="flex items-center gap-3 w-full sm:w-auto">
               <button className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm inline-flex items-center gap-2">
                 <Download size={16} /> Import / Export <ChevronDown size={14} />
               </button>
-              <button 
+              <button
                 onClick={() => setIsAddModalOpen(true)}
                 className="bg-[#f97316] hover:bg-[#ea580c] text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm inline-flex items-center gap-2 whitespace-nowrap"
               >
@@ -233,13 +233,13 @@ export default function Inventory({ setCurrentPage }) {
           <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-4 items-center">
             <div className="relative flex-1 w-full">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-              <input 
-                type="text" 
-                placeholder="Search by Name or SKU..." 
+              <input
+                type="text"
+                placeholder="Search by Name or SKU..."
                 className="w-full bg-slate-50 border border-slate-200 rounded-lg py-2 pl-9 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
               />
             </div>
-            
+
             <div className="flex items-center gap-3 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
               <div className="flex items-center gap-2 text-sm text-slate-500 font-medium whitespace-nowrap">
                 <Filter size={16} /> Filters:
@@ -307,14 +307,14 @@ export default function Inventory({ setCurrentPage }) {
                             <span className="font-bold text-slate-800 text-base w-8">{item.stock}</span>
                             {/* Quick Update Stepper */}
                             <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden shadow-sm opacity-0 group-hover:opacity-100 transition-opacity bg-white">
-                              <button 
+                              <button
                                 onClick={() => updateStock(item.id, -1)}
                                 className="px-2 py-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
                               >
                                 <Minus size={14} />
                               </button>
                               <div className="w-[1px] h-4 bg-slate-200"></div>
-                              <button 
+                              <button
                                 onClick={() => updateStock(item.id, 1)}
                                 className="px-2 py-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
                               >
@@ -331,13 +331,13 @@ export default function Inventory({ setCurrentPage }) {
                       </td>
                       <td className="py-4 px-6 text-right">
                         <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <button 
+                          <button
                             className="p-1.5 text-slate-400 hover:bg-blue-50 hover:text-[#1e3a8a] rounded-lg transition-colors border border-transparent hover:border-blue-100 shadow-sm"
                             title="Edit Product"
                           >
                             <Edit2 size={16} />
                           </button>
-                          <button 
+                          <button
                             onClick={() => setDeleteItemLocation(item.id)}
                             className="p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 rounded-lg transition-colors border border-transparent hover:border-red-100 shadow-sm"
                             title="Delete Product"
@@ -370,35 +370,35 @@ export default function Inventory({ setCurrentPage }) {
               <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <Box size={20} className="text-[#1e3a8a]" /> Add New Product
               </h3>
-              <button 
+              <button
                 onClick={() => setIsAddModalOpen(false)}
                 className="p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 rounded-lg transition-colors"
               >
                 <X size={20} />
               </button>
             </div>
-            
+
             <div className="p-6 max-h-[70vh] overflow-y-auto space-y-5">
-              
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div className="sm:col-span-2">
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Product Name</label>
-                  <input 
-                    type="text" 
-                    placeholder="e.g. Wireless Noise-cancelling Headphones" 
+                  <input
+                    type="text"
+                    placeholder="e.g. Wireless Noise-cancelling Headphones"
                     className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">SKU</label>
-                  <input 
-                    type="text" 
-                    placeholder="e.g. SKU-1029" 
+                  <input
+                    type="text"
+                    placeholder="e.g. SKU-1029"
                     className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
                   />
                 </div>
-                
+
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Category</label>
                   <select className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
@@ -411,9 +411,9 @@ export default function Inventory({ setCurrentPage }) {
 
                 <div className="sm:col-span-2">
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Supplier</label>
-                  <input 
-                    type="text" 
-                    placeholder="Search supplier..." 
+                  <input
+                    type="text"
+                    placeholder="Search supplier..."
                     className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
                   />
                 </div>
@@ -421,24 +421,24 @@ export default function Inventory({ setCurrentPage }) {
                 <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-1.5">Initial Stock</label>
-                    <input 
-                      type="number" 
+                    <input
+                      type="number"
                       placeholder="0"
                       className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-1.5 text-orange-700">Min. Threshold</label>
-                    <input 
-                      type="number" 
+                    <input
+                      type="number"
                       placeholder="10"
                       className="w-full bg-orange-50/50 border border-orange-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-1.5">Unit Price ($)</label>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       placeholder="0.00"
                       className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
                     />
@@ -449,7 +449,7 @@ export default function Inventory({ setCurrentPage }) {
             </div>
 
             <div className="p-5 border-t border-slate-100 flex items-center justify-end gap-3 bg-slate-50">
-              <button 
+              <button
                 onClick={() => setIsAddModalOpen(false)}
                 className="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-800 transition-colors"
               >
@@ -475,15 +475,15 @@ export default function Inventory({ setCurrentPage }) {
               <p className="text-sm text-slate-500 mb-6">
                 Are you sure you want to delete <span className="font-bold text-slate-700">{deleteItemLocation}</span>? This action cannot be undone.
               </p>
-              
+
               <div className="flex gap-3">
-                <button 
+                <button
                   onClick={() => setDeleteItemLocation(null)}
                   className="flex-1 bg-white border border-slate-200 text-slate-700 px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-slate-50 transition-colors"
                 >
                   Cancel
                 </button>
-                <button 
+                <button
                   onClick={handleDeleteConfirm}
                   className="flex-1 bg-red-600 text-white px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-red-700 transition-colors shadow-sm"
                 >
