@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+  }
+
+  /* Define base styles */
+  body {
+    @apply antialiased min-h-screen bg-slate-900 overflow-hidden font-['Inter',sans-serif];
+  }
+}
