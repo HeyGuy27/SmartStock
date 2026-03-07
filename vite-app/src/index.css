@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:is(.dark *));
 
 @layer base {
   :root {
@@ -6,8 +7,23 @@
     --foreground: 222.2 84% 4.9%;
   }
 
-  /* Define base styles */
   body {
-    @apply antialiased min-h-screen bg-slate-900 overflow-hidden font-['Inter',sans-serif];
+    @apply antialiased min-h-screen bg-[#F3F4F6] overflow-hidden;
+
+    font-family: 'Inter', sans-serif;
   }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
 }

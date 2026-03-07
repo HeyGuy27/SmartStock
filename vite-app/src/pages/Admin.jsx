@@ -1,0 +1,329 @@
+import React, { useState } from 'react';
+import {
+  Users, Settings, Link as LinkIcon, Building2,
+  Search, Bell, ShieldCheck, Plus, CheckCircle2,
+  AlertCircle, RefreshCw, SlidersHorizontal, UserPlus,
+  PlayCircle
+} from 'lucide-react';
+import Header from '../components/Header';
+
+const mockUsers = [
+  { id: 1, name: 'Jessica Pearson', role: 'System Admin', email: 'jessica.pearson@smartstock.com', status: 'Active', avatar: 'Jessica' },
+  { id: 2, name: 'Guy Grinberg', role: 'Lead Inventory Manager', email: 'guy.grinberg@smartstock.com', status: 'Active', avatar: 'Guy' },
+  { id: 3, name: 'Sarah Chen', role: 'Inventory Staff', email: 'sarah.chen@smartstock.com', status: 'Active', avatar: 'Sarah' },
+  { id: 4, name: 'Mike Ross', role: 'Sales Associate', email: 'mike.ross@smartstock.com', status: 'Active', avatar: 'Mike' }
+];
+
+const mockIntegrations = [
+  { id: 1, name: 'Shopify Store', type: 'E-commerce', status: 'Connected', lastSync: '5 mins ago', icon: '🛍️' },
+  { id: 2, name: 'POS Terminals', type: 'Retail Hardware', status: 'Warning', active: 3, offline: 1, icon: '💳' },
+  { id: 3, name: 'ERP System', type: 'Enterprise', status: 'Syncing', icon: '🏢' }
+];
+
+const mockBranches = [
+  { id: 1, name: 'HQ Branch', isDefault: true, manager: 'Guy Grinberg', totalSkus: 12450, capacity: '85%' },
+  { id: 2, name: 'Downtown Store', isDefault: false, manager: 'Mike Ross', totalSkus: 3200, capacity: '60%' },
+  { id: 3, name: 'Eastside Warehouse', isDefault: false, manager: 'Sarah Chen', totalSkus: 45000, capacity: '92%' }
+];
+
+const Admin = () => {
+  const [activeTab, setActiveTab] = useState('team');
+  const [deadStockDays, setDeadStockDays] = useState(90);
+
+  const tabs = [
+    { id: 'team', label: 'Team Management', icon: Users },
+    { id: 'system', label: 'System Configuration', icon: Settings },
+    { id: 'integrations', label: 'Integrations', icon: LinkIcon },
+    { id: 'branches', label: 'Branches', icon: Building2 }
+  ];
+
+  return (
+    <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[#F3F4F6]">
+      <Header pageTitleSearchPlaceholder="Search settings, users, or branches..." />
+      <div className="flex-1 overflow-auto p-8 font-sans pb-20 animate-in fade-in slide-in-from-bottom-2 duration-300">
+        {/* 2. Header Section */}
+      <div className="flex justify-between items-end mb-8">
+        <div>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-slate-800 tracking-tight">Command Center</h1>
+            <span className="bg-purple-100 text-purple-600 text-[10px] font-black px-3 py-1 rounded-full flex items-center gap-1 uppercase tracking-wider">
+              <ShieldCheck className="w-3 h-3" />
+              Admin Access
+            </span>
+          </div>
+          <p className="text-slate-500 flex items-center gap-2">
+            <SlidersHorizontal className="w-4 h-4" />
+            Manage organization settings, teams, integrations, and global rules.
+          </p>
+        </div>
+      </div>
+
+      {/* 3. Tabs Navigation */}
+      <div className="flex gap-4 mb-8 border-b border-slate-200 pb-px">
+        {tabs.map(tab => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-2 px-6 py-3 font-bold text-sm transition-all relative ${
+                isActive ? 'text-blue-600' : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              {tab.label}
+              {isActive && (
+                <span className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600 rounded-t-full"></span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 4. Tab Content Area */}
+      <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+        
+        {/* TEAM MANAGEMENT TAB */}
+        {activeTab === 'team' && (
+          <div className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-lg font-bold text-slate-800">System Users</h2>
+              <button className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-sm transition-colors text-sm">
+                <UserPlus className="w-4 h-4" />
+                Add New User
+              </button>
+            </div>
+            
+            <div className="bg-white rounded-[24px] shadow-sm border border-slate-100 overflow-hidden">
+              <table className="w-full text-left">
+                <thead className="bg-slate-50 border-b border-slate-100">
+                  <tr>
+                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 uppercase tracking-widest">User</th>
+                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 uppercase tracking-widest">Role</th>
+                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 uppercase tracking-widest">Email Address</th>
+                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 uppercase tracking-widest">Status</th>
+                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 uppercase tracking-widest text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {mockUsers.map(user => (
+                    <tr key={user.id} className="hover:bg-slate-50 transition-colors group">
+                      <td className="px-8 py-5">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-slate-100 border-2 border-white shadow-sm overflow-hidden">
+                            <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.avatar}`} alt={user.name} />
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-slate-800">{user.name}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-8 py-5">
+                        <span className="text-sm font-medium text-slate-600 bg-slate-100 px-3 py-1 rounded-lg">
+                          {user.role}
+                        </span>
+                      </td>
+                      <td className="px-8 py-5">
+                        <span className="text-sm text-slate-500">{user.email}</span>
+                      </td>
+                      <td className="px-8 py-5">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700">
+                          <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
+                          {user.status}
+                        </span>
+                      </td>
+                      <td className="px-8 py-5 text-right">
+                        <button className="text-slate-400 hover:text-blue-600 font-medium text-sm transition-colors">
+                          Edit
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* SYSTEM CONFIGURATION TAB */}
+        {activeTab === 'system' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="bg-white p-8 rounded-[32px] shadow-sm border border-slate-100 flex flex-col group hover:shadow-md transition-all">
+              <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-800 mb-2">Inventory Defaults</h3>
+              <p className="text-sm text-slate-500 mb-6">Set global defaults for new product constraints.</p>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Default Threshold</label>
+                  <input type="number" defaultValue={20} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-800 font-bold outline-none focus:ring-2 focus:ring-blue-500/20" />
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white p-8 rounded-[32px] shadow-sm border border-slate-100 flex flex-col group hover:shadow-md transition-all">
+              <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                <RefreshCw className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-800 mb-2">Smart Restock Params</h3>
+              <p className="text-sm text-slate-500 mb-6">Configure the AI's buffer percentage for predictive restocks.</p>
+              
+              <div className="space-y-4">
+                <div className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+                  <span className="font-bold text-slate-700">Restock Buffer (%)</span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-bold text-emerald-600">10%</span>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input type="checkbox" className="sr-only peer" defaultChecked />
+                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white p-8 rounded-[32px] shadow-sm border border-slate-100 flex flex-col md:col-span-2 group hover:shadow-md transition-all">
+              <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                <AlertCircle className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-800 mb-2">AI Dead Stock Rule</h3>
+              <p className="text-sm text-slate-500 mb-6">Define how many days of inactivity triggers a dead stock alert across the system.</p>
+              
+              <div className="space-y-6">
+                <div>
+                  <div className="flex justify-between items-end mb-2">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Inactivity Period (Days)</label>
+                    <span className="text-lg font-black text-orange-600">{deadStockDays} Days</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="30"
+                    max="180"
+                    step="10"
+                    value={deadStockDays}
+                    onChange={(e) => setDeadStockDays(e.target.value)}
+                    className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-orange-500"
+                  />
+                  <div className="flex justify-between text-xs font-bold text-slate-400 mt-2">
+                    <span>30</span>
+                    <span>180</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* INTEGRATIONS TAB */}
+        {activeTab === 'integrations' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {mockIntegrations.map(integration => (
+              <div key={integration.id} className="bg-white p-6 rounded-[24px] shadow-sm border border-slate-100 hover:shadow-md transition-all flex flex-col h-full">
+                <div className="flex justify-between items-start mb-6">
+                  <div className="text-3xl">{integration.icon}</div>
+                  {integration.status === 'Connected' && (
+                    <span className="flex items-center gap-1 text-[10px] font-bold text-green-700 bg-green-100 px-2.5 py-1 rounded-full uppercase tracking-wider">
+                      <CheckCircle2 className="w-3 h-3" /> Connected
+                    </span>
+                  )}
+                  {integration.status === 'Warning' && (
+                    <span className="flex items-center gap-1 text-[10px] font-bold text-orange-700 bg-orange-100 px-2.5 py-1 rounded-full uppercase tracking-wider">
+                      <AlertCircle className="w-3 h-3" /> Issue Detected
+                    </span>
+                  )}
+                  {integration.status === 'Syncing' && (
+                    <span className="flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-100 px-2.5 py-1 rounded-full uppercase tracking-wider">
+                      <RefreshCw className="w-3 h-3 animate-spin" /> Syncing
+                    </span>
+                  )}
+                </div>
+                
+                <h3 className="text-lg font-bold text-slate-800">{integration.name}</h3>
+                <p className="text-sm font-medium text-slate-400 mb-6">{integration.type}</p>
+                
+                <div className="mt-auto pt-6 border-t border-slate-100">
+                  {integration.lastSync && (
+                    <p className="text-xs text-slate-500 mb-4 flex justify-between">
+                      <span className="font-bold uppercase tracking-wider">Last Sync</span>
+                      <span className="font-medium text-slate-700">{integration.lastSync}</span>
+                    </p>
+                  )}
+                  {integration.active !== undefined && (
+                    <p className="text-xs text-slate-500 mb-4 flex justify-between items-center">
+                      <span className="font-bold uppercase tracking-wider">Device Status</span>
+                      <span className="font-medium flex gap-2">
+                        <span className="text-green-600">{integration.active} Active</span>
+                        <span className="text-slate-300">|</span>
+                        <span className="text-red-500">{integration.offline} Offline</span>
+                      </span>
+                    </p>
+                  )}
+                  
+                  <button className="w-full bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-sm transition-colors flex items-center justify-center gap-2">
+                    {integration.status === 'Syncing' ? 'Managing...' : 'Manage Configuration'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* BRANCHES TAB */}
+        {activeTab === 'branches' && (
+          <div className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-lg font-bold text-slate-800">Branch Locations</h2>
+              <button className="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-sm transition-colors text-sm">
+                <Plus className="w-4 h-4" />
+                Add Branch
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {mockBranches.map(branch => (
+                <div key={branch.id} className="bg-white p-6 rounded-[24px] shadow-sm border border-slate-100 hover:shadow-md transition-all relative overflow-hidden group">
+                  {branch.isDefault && (
+                     <div className="absolute top-0 right-0 bg-blue-500 text-white text-[10px] font-black px-4 py-1.5 rounded-bl-xl uppercase tracking-wider z-10">
+                        Primary Node
+                     </div>
+                  )}
+                  <div className="flex items-start gap-4 mb-6 relative z-10">
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm ${branch.isDefault ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                      <Building2 className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold text-slate-800 leading-tight mb-1">{branch.name}</h3>
+                      <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Manager: {branch.manager}</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4 mb-6 relative z-10">
+                    <div className="flex justify-between items-center bg-slate-50 p-3 rounded-xl">
+                      <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total SKUs</span>
+                      <span className="text-sm font-black text-slate-800">{branch.totalSkus.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between items-center bg-slate-50 p-3 rounded-xl">
+                      <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Storage Cap.</span>
+                      <span className="text-sm font-black text-slate-800">{branch.capacity}</span>
+                    </div>
+                  </div>
+
+                  <button className="w-full bg-white border-2 border-slate-100 hover:border-blue-500 hover:text-blue-600 text-slate-600 font-bold py-2.5 rounded-xl text-sm transition-colors relative z-10">
+                    View Operations
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+      </div>
+    </div>
+    </div>
+  );
+};
+
+export default Admin;

@@ -1,0 +1,435 @@
+import React, { useState } from 'react';
+import {
+  Search,
+  Bell,
+  User,
+  LayoutDashboard,
+  Box,
+  Tags,
+  FileText,
+  Settings,
+  ChevronDown,
+  TicketPercent,
+  Download,
+  Filter,
+  Plus,
+  Minus,
+  Edit2,
+  Trash2,
+  X,
+  AlertTriangle,
+  History,
+  Zap,
+  CheckCircle2
+} from 'lucide-react';
+import Header from '../components/Header';
+
+export default function Inventory({ setCurrentPage, inventoryData, setInventoryData, activeCategoryFilter = 'All Categories', setActiveCategoryFilter, currency }) {
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [deleteItemLocation, setDeleteItemLocation] = useState(null); // stores item ID to delete
+  const [restockSuccess, setRestockSuccess] = useState(null); // stores item ID for success animation
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Filter Data based on activeCategoryFilter and searchQuery
+  const filteredData = inventoryData.filter(item => {
+    const matchesCategory = activeCategoryFilter === 'All Categories' || item.category === activeCategoryFilter;
+    const q = searchQuery.toLowerCase();
+    const matchesSearch = !searchQuery || item.name.toLowerCase().includes(q) || item.id.toLowerCase().includes(q);
+    return matchesCategory && matchesSearch;
+  });
+
+  // Handle Quick Stepper (+/-)
+  const updateStock = (id, change) => {
+    setInventoryData(prevData =>
+      prevData.map(item => {
+        if (item.id === id) {
+          const newStock = Math.max(0, item.stock + change);
+          return { ...item, stock: newStock };
+        }
+        return item;
+      })
+    );
+  };
+
+  // Handle Smart Restock Logic
+  const handleQuickRestock = (id, threshold) => {
+    const newStockAmount = threshold + 5 + Math.ceil(0.1 * threshold);
+    setInventoryData(prevData =>
+      prevData.map(item =>
+        item.id === id ? { ...item, stock: newStockAmount } : item
+      )
+    );
+    // Trigger Success Animation
+    setRestockSuccess(id);
+    setTimeout(() => setRestockSuccess(null), 2000);
+  };
+
+  // Handle Delete Confirmation
+  const handleDeleteConfirm = () => {
+    if (deleteItemLocation) {
+      setInventoryData(prevData => prevData.filter(item => item.id !== deleteItemLocation));
+      setDeleteItemLocation(null);
+    }
+  };
+
+  // Determine Status Badge
+  const getStatusBadge = (stock, threshold) => {
+    if (stock === 0) {
+      return <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700 border border-red-200">Out of Stock</span>;
+    }
+    if (stock < threshold) {
+      return <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-100 text-orange-700 border border-orange-200">Low Stock</span>;
+    }
+    return <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700 border border-green-200">In Stock</span>;
+  };
+
+  // Currency Formatter Helper
+  const formatMoney = (priceStr) => {
+    if (!priceStr) return '';
+    const val = parseFloat(priceStr.replace(/[^0-9.-]+/g,""));
+    if (isNaN(val)) return priceStr;
+    if (currency === 'ILS') return `₪${Math.round(val * 3.6).toLocaleString()}`;
+    return priceStr; // returns original string like "$120.00"
+  };
+
+  return (
+    <>
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col h-screen overflow-hidden bg-[#F3F4F6] dark:bg-slate-900 transition-colors duration-300">
+        <Header pageTitleSearchPlaceholder="Search inventory by Name or SKU..." />
+
+        {/* Scrollable Content Area */}
+        <div className="flex-1 overflow-auto p-6 space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+
+          {/* Action Bar */}
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h1 className="text-2xl font-bold text-[#1e3a8a] dark:text-blue-400 flex items-center gap-3">
+                Inventory List
+                <span className="bg-blue-100 dark:bg-blue-900/40 text-[#1e3a8a] dark:text-blue-300 text-sm px-2.5 py-0.5 rounded-full font-bold">
+                  {inventoryData.length} items
+                </span>
+              </h1>
+              <p className="text-slate-500 dark:text-slate-400 mt-1 text-sm">Manage, track, and update your product catalog.</p>
+            </div>
+
+            <div className="flex items-center gap-3 w-full sm:w-auto">
+              <button className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm inline-flex items-center gap-2">
+                <Download size={16} /> Import / Export <ChevronDown size={14} />
+              </button>
+              <button
+                onClick={() => setIsAddModalOpen(true)}
+                className="bg-[#f97316] hover:bg-[#ea580c] text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm inline-flex items-center gap-2 whitespace-nowrap"
+              >
+                <Plus size={16} /> Add Product
+              </button>
+            </div>
+          </div>
+
+          {/* Filters Section */}
+          <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col md:flex-row gap-4 items-center transition-colors duration-300">
+            <div className="relative flex-1 w-full">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={16} />
+              <input
+                type="text"
+                placeholder="Search by Name or SKU..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2 pl-9 pr-4 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 transition-colors"
+              />
+            </div>
+
+            <div className="flex items-center gap-3 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
+              <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">
+                <Filter size={16} /> Filters:
+              </div>
+              <select 
+                value={activeCategoryFilter}
+                onChange={(e) => setActiveCategoryFilter && setActiveCategoryFilter(e.target.value)}
+                className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 min-w-[140px] transition-colors"
+              >
+                <option>All Categories</option>
+                <option>Electronics</option>
+                <option>Lifestyles</option>
+                <option>Accessories</option>
+              </select>
+              <select className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 min-w-[140px] transition-colors">
+                <option>All Suppliers</option>
+                <option>TechCorp</option>
+                <option>StyleBrand Inc.</option>
+              </select>
+              <select className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 min-w-[140px] transition-colors">
+                <option>Stock Status</option>
+                <option>In Stock</option>
+                <option>Low Stock</option>
+                <option>Out of Stock</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Smart Product Table */}
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors duration-300">
+            <div className="overflow-x-auto w-full">
+              <table className="w-full text-left border-collapse min-w-[1000px]">
+                <thead>
+                  <tr className="bg-slate-50/80 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold text-xs uppercase tracking-wider">
+                    <th className="py-4 px-6 w-[40%]">Product Info</th>
+                    <th className="py-4 px-6">Category</th>
+                    <th className="py-4 px-6">Stock Level</th>
+                    <th className="py-4 px-6">Price</th>
+                    <th className="py-4 px-6 text-center">Status</th>
+                    <th className="py-4 px-6 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
+                  {filteredData.map((item) => (
+                    <tr key={item.id} className={`transition-colors duration-500 group ${restockSuccess === item.id ? 'bg-green-50 dark:bg-green-900/20' : 'hover:bg-slate-50 dark:hover:bg-slate-700/30'}`}>
+                      <td className="py-4 px-6">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-2xl shadow-sm border border-slate-200/50 dark:border-slate-600 shrink-0">
+                            {item.img}
+                          </div>
+                          <div>
+                            <p className="font-bold text-slate-800 dark:text-slate-200 text-sm">{item.name}</p>
+                            <p className="text-xs font-mono text-slate-400 dark:text-slate-500 mt-0.5">{item.id}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-4 px-6">
+                        <span className="inline-flex items-center justify-center px-2.5 py-1 text-xs font-semibold bg-blue-50 dark:bg-blue-900/30 text-[#1e3a8a] dark:text-blue-300 rounded-md border border-blue-100 dark:border-blue-800 whitespace-nowrap">
+                          {item.category}
+                        </span>
+                      </td>
+                      <td className="py-4 px-6">
+                        <div className="flex flex-col gap-1">
+                          <div className="flex items-center gap-3">
+                            <span className="font-bold text-slate-800 dark:text-slate-200 text-base w-8">{item.stock}</span>
+                            {/* Quick Update Stepper */}
+                            <div className="flex items-center border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden shadow-sm opacity-0 group-hover:opacity-100 transition-opacity bg-white dark:bg-slate-800">
+                              <button
+                                onClick={() => updateStock(item.id, -1)}
+                                className="px-2 py-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-800 dark:hover:text-slate-100 transition-colors"
+                              >
+                                <Minus size={14} />
+                              </button>
+                              <div className="w-[1px] h-4 bg-slate-200 dark:bg-slate-700"></div>
+                              <button
+                                onClick={() => updateStock(item.id, 1)}
+                                className="px-2 py-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-800 dark:hover:text-slate-100 transition-colors"
+                              >
+                                <Plus size={14} />
+                              </button>
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-slate-400 dark:text-slate-500 font-medium uppercase tracking-wider">TH: {item.threshold}</p>
+                        </div>
+                      </td>
+                      <td className="py-4 px-6 font-semibold text-slate-700 dark:text-slate-300">{formatMoney(item.price)}</td>
+                      <td className="py-4 px-6 text-center">
+                        {getStatusBadge(item.stock, item.threshold)}
+                      </td>
+                      <td className="py-4 px-6 text-right">
+                        <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                          {item.stock < item.threshold && (
+                            <button
+                              onClick={() => handleQuickRestock(item.id, item.threshold)}
+                              className="p-1.5 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900/40 rounded-lg transition-colors border border-transparent hover:border-orange-200 dark:hover:border-orange-800 shadow-sm flex items-center gap-1"
+                              title="Smart Quick Restock"
+                            >
+                              {restockSuccess === item.id ? (
+                                <CheckCircle2 size={16} className="text-green-500" />
+                              ) : (
+                                <Zap size={16} />
+                              )}
+                            </button>
+                          )}
+                          <button
+                            className="p-1.5 text-slate-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-[#1e3a8a] dark:hover:text-blue-400 rounded-lg transition-colors border border-transparent hover:border-blue-100 dark:hover:border-blue-800 shadow-sm"
+                            title="Edit Product"
+                          >
+                            <Edit2 size={16} />
+                          </button>
+                          <button
+                            onClick={() => setDeleteItemLocation(item.id)}
+                            className="p-1.5 text-slate-400 hover:bg-red-50 dark:hover:bg-red-900/30 hover:text-red-600 dark:hover:text-red-400 rounded-lg transition-colors border border-transparent hover:border-red-100 dark:hover:border-red-800 shadow-sm"
+                            title="Delete Product"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredData.length === 0 && (
+                    <tr>
+                      <td colSpan="6" className="py-16 text-center">
+                        <div className="flex flex-col items-center justify-center">
+                          <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800/50 rounded-2xl flex items-center justify-center text-slate-400 dark:text-slate-500 mb-4 shadow-inner border border-slate-100 dark:border-slate-700">
+                            <Box className="w-8 h-8" />
+                          </div>
+                          <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-1">No products found</h3>
+                          <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 max-w-sm">We couldn't find any products matching your active filters or search phrase.</p>
+                          <button 
+                            onClick={() => { setSearchQuery(''); setActiveCategoryFilter('All Categories'); }}
+                            className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold px-6 py-2.5 rounded-xl transition-colors shadow-sm"
+                          >
+                            Clear Filters
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      {/* Create Product Modal overlay */}
+      {isAddModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
+          <div className="bg-white rounded-2xl w-full max-w-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-slate-50/50">
+              <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <Box size={20} className="text-[#1e3a8a]" /> Add New Product
+              </h3>
+              <button
+                onClick={() => setIsAddModalOpen(false)}
+                className="p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 rounded-lg transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={(e) => { e.preventDefault(); setIsAddModalOpen(false); }}>
+            <div className="p-6 max-h-[70vh] overflow-y-auto space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div className="sm:col-span-2">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Product Name</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Wireless Noise-cancelling Headphones"
+                    className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">SKU</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. SKU-1029"
+                    className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Category</label>
+                  <select className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
+                    <option>Select Category...</option>
+                    <option>Electronics</option>
+                    <option>Lifestyles</option>
+                    <option>Accessories</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Supplier</label>
+                  <input
+                    type="text"
+                    placeholder="Search supplier..."
+                    className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                  />
+                </div>
+
+                <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">Initial Stock</label>
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      placeholder="0"
+                      className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1.5 text-orange-700">Min. Threshold</label>
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      placeholder="10"
+                      className="w-full bg-orange-50/50 border border-orange-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">Unit Price ($)</label>
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      step="0.01"
+                      placeholder="0.00"
+                      className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                    />
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <div className="p-5 border-t border-slate-100 flex items-center justify-end gap-3 bg-slate-50">
+              <button
+                type="button"
+                onClick={() => setIsAddModalOpen(false)}
+                className="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-800 transition-colors"
+              >
+                Cancel
+              </button>
+              <button type="submit" className="bg-[#f97316] hover:bg-[#ea580c] text-white px-6 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm inline-flex items-center gap-2">
+                Save Product
+              </button>
+            </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal overlay */}
+      {deleteItemLocation && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
+          <div className="bg-white rounded-2xl w-full max-w-sm shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="p-6 text-center">
+              <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center text-red-600 mx-auto mb-4">
+                <AlertTriangle size={32} />
+              </div>
+              <h3 className="text-xl font-bold text-slate-800 mb-2">Delete Product?</h3>
+              <p className="text-sm text-slate-500 mb-6">
+                Are you sure you want to delete <span className="font-bold text-slate-700">{deleteItemLocation}</span>? This action cannot be undone.
+              </p>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setDeleteItemLocation(null)}
+                  className="flex-1 bg-white border border-slate-200 text-slate-700 px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-slate-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleDeleteConfirm}
+                  className="flex-1 bg-red-600 text-white px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-red-700 transition-colors shadow-sm"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </>
+  );
+}
