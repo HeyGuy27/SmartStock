@@ -10,6 +10,7 @@ import Categories from './pages/Categories';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 import ErrorBoundary from './components/ErrorBoundary';
+import AtlasChat from './components/AtlasChat';
 import { initialInventory, salesDemandData } from './data';
 
 const initialLogs = [
@@ -150,10 +151,30 @@ function App() {
     return false;
   };
 
+  const handleAtlasAction = (action) => {
+    switch(action.type) {
+      case 'NAVIGATE':
+        setCurrentPage(action.payload);
+        break;
+      case 'THEME':
+        setTheme(action.payload);
+        break;
+      case 'CURRENCY':
+        setCurrency(action.payload);
+        break;
+      case 'EXPORT':
+        // Simulation for an export
+        window.print();
+        break;
+      default:
+        console.warn('Unknown action type from Atlas', action.type);
+    }
+  };
+
   if (currentPage === 'login') return <Login setCurrentPage={setCurrentPage} />;
 
   return (
-    <div className={`${theme === 'dark' ? 'dark' : ''} flex h-screen bg-[#F3F4F6] dark:bg-slate-900 overflow-hidden font-sans transition-colors duration-300`}>
+    <div className={`${theme === 'dark' ? 'dark' : ''} flex h-screen bg-[#F3F4F6] dark:bg-slate-900 overflow-hidden font-sans transition-colors duration-300 relative`}>
       <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} />
 
       {/* Scrollable Content Area */}
@@ -211,6 +232,14 @@ function App() {
         )}
         </ErrorBoundary>
       </div>
+
+      {/* Atlas AI Assistant */}
+      <AtlasChat 
+        inventoryData={inventoryData}
+        activityLogs={activityLogs}
+        appState={{ theme, currency, isDemoMode, activePage: currentPage }}
+        handleAction={handleAtlasAction}
+      />
     </div>
   );
 }

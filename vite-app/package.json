@@ -18,9 +18,12 @@
   "dependencies": {
     "@fontsource/inter": "^5.2.8",
     "@tailwindcss/vite": "^4.2.1",
+    "katex": "^0.16.38",
     "lucide-react": "^0.577.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
+    "react-draggable": "^4.5.0",
+    "react-katex": "^3.1.0",
     "recharts": "^3.7.0",
     "tailwindcss": "^4.2.1"
   }

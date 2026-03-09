@@ -4,6 +4,7 @@
 SmartStock is a modern, high-performance web application designed to track, manage, and optimize retail and warehouse inventory. It features a premium user interface with robust data visualization, global state management, dark mode support, and intelligent AI forecasting to help businesses mitigate stockouts, prevent dead stock, and maximize gross margins.
 
 ## Key Features
+- **Atlas AI Command Center:** A draggable, context-aware AI assistant that parses natural language to execute system routes, evaluate mathematical restock formulas, and perform deep data quality and activity log audits on the fly.
 - **Real-time Central Dashboard:** Instantly view actionable insights including Low Stock Monitors, Top Selling Products, and Dead Stock Risks in one unified view.
 - **Smart Category Analytics:** Filter and analyze inventory performance by category (Electronics, Lifestyles, Accessories), integrated with an AI-strategic insight engine.
 - **Multi-Dimensional Financial Reporting:** A robust financial hub visualizing Net Revenue, Average Order Value (AOV), and Profitability matrices alongside dynamic AI forecasting charts.
