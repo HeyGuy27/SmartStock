@@ -13,9 +13,10 @@ This document outlines the planned future enhancements for the SmartStock platfo
 - [ ] Update `Sidebar.jsx` and `Header.jsx` to use `<Link>` components for navigation, providing real URLs (e.g., `/dashboard`, `/inventory`).
 
 ### Phase 3: Export Functionality (Medium)
-- [ ] Integrate a CSV generation library (like `react-csv` or `xlsx`).
-- [ ] Add a "Download to Excel / CSV" button to the `Reports` and `Inventory` pages.
-- [ ] Wire the buttons to parse the JSON array state into downloadable files.
+- [x] Implement CSV Export using native Blob API (completed for Inventory).
+- [x] Add a "Download CSV" button to the `Inventory` page.
+- [ ] Add a "Download to Excel / CSV" button to the `Reports` page.
+- [x] Wire the buttons to parse the JSON array state into downloadable files.
 
 ### Phase 4: Full-Stack Integration (Hard/Advanced)
 - [ ] Initialize a backend service (Node.js/Express, Python/FastAPI, etc.).
@@ -26,3 +27,7 @@ This document outlines the planned future enhancements for the SmartStock platfo
 - [ ] Integrate an identity provider (Firebase Auth, Clerk, Auth0).
 - [ ] Replace the mock Login page with an actual secure login flow.
 - [ ] Implement Role-Based Access Control (RBAC) to conditionally render views depending on if the user is an Admin or Staff.
+
+### Phase 6: Advanced Intelligence & Alerts (Advanced)
+- [ ] Integrate a real Notification Service (e.g., Email or SMS via Twilio) for critical Low Stock warnings.
+- [ ] Enhance the Atlas AI to support voice commands and broader natural language analytics.

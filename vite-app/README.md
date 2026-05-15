@@ -4,11 +4,11 @@
 SmartStock is a modern, high-performance web application designed to track, manage, and optimize retail and warehouse inventory. It features a premium user interface with robust data visualization, global state management, dark mode support, and intelligent AI forecasting to help businesses mitigate stockouts, prevent dead stock, and maximize gross margins.
 
 ## Key Features
-- **Atlas AI Command Center:** A draggable, context-aware AI assistant that parses natural language to execute system routes, evaluate mathematical restock formulas, and perform deep data quality and activity log audits on the fly.
-- **Real-time Central Dashboard:** Instantly view actionable insights including Low Stock Monitors, Top Selling Products, and Dead Stock Risks in one unified view.
+- **Atlas AI Command Center:** A draggable, context-aware AI assistant that parses natural language to execute system routes, evaluate mathematical restock formulas, perform deep data quality audits, and proactively scan for dead stock to suggest targeted clearance promotions.
+- **Real-time Central Dashboard:** Instantly view actionable insights including Low Stock Monitors, Top Selling Products, Dead Stock Risks, and seamlessly generate and view detailed Purchase Orders upon restocking.
 - **Smart Category Analytics:** Filter and analyze inventory performance by category (Electronics, Lifestyles, Accessories), integrated with an AI-strategic insight engine.
-- **Multi-Dimensional Financial Reporting:** A robust financial hub visualizing Net Revenue, Average Order Value (AOV), and Profitability matrices alongside dynamic AI forecasting charts.
-- **Dynamic Inventory Controls:** Quick-stepper adjustments, intelligent bulk restocking algorithms, and comprehensive addition/deletion safeguards.
+- **Multi-Dimensional Financial Reporting:** A robust financial hub visualizing Net Revenue, Average Order Value (AOV), and Profitability matrices. Includes dynamic BarCharts comparing Revenue vs. Estimated Profit per category and highlights the Top Margin Category.
+- **Dynamic Inventory Controls:** Quick-stepper adjustments, intelligent bulk restocking algorithms, CSV Export capabilities for external auditing, and comprehensive addition/deletion safeguards.
 - **Actionable Activity Logs:** Live auditor views documenting every system mutation (restocks, price changes, threshold updates) filterable by keyword, SKU, or user.
 - **Global Dark Mode & UI Themes:** A built-in user preferences center allowing users to toggle deep dark themes, local currencies (USD/ILS), and simulation environments (Demo Mode) seamlessly.
 - **Resilient Architecture:** Error boundaries are implemented proactively to catch charting or rendering failures, ensuring the app remains stable instead of rendering a blank screen.
@@ -80,3 +80,4 @@ Follow these steps to spin up SmartStock in your local development environment:
 
 5. **View the Application:**
    Open your browser and navigate to `http://localhost:5173` to access the Command Center.
+

@@ -1,8 +1,7 @@
 import React from 'react';
 import {
   ShoppingCart, RefreshCcw, Package, TrendingUp,
-  AlertTriangle, ChevronRight, Bell, Plus, MoreHorizontal,
-  Sparkles, Clock, Activity
+  AlertTriangle, Clock, DollarSign, Box, X
 } from 'lucide-react';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid,
@@ -10,14 +9,26 @@ import {
 } from 'recharts';
 import Header from '../components/Header';
 
-const Dashboard = ({ inventoryData, salesDemandData, setCurrentPage, handleGlobalRestock, isDemoMode, currency }) => {
-  const [showToast, setShowToast] = React.useState(false);
+const Dashboard = ({
+  inventoryData,
+  salesDemandData,
+  setCurrentPage,
+  handleGlobalRestock,
+  isDemoMode,
+  currency,
+  chartMode,
+  setChartMode,
+  handleAction
+}) => {
+  const [purchaseOrders, setPurchaseOrders] = React.useState(null);
 
-  const onGlobalRestock = () => {
-    const success = handleGlobalRestock();
-    if (success) {
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 3000);
+  // State
+  const [visibleCount, setVisibleCount] = React.useState(3);
+
+  const handleRestockClick = () => {
+    const pos = handleGlobalRestock();
+    if (pos && pos.length > 0) {
+      setPurchaseOrders(pos);
     }
   };
 
@@ -26,20 +37,13 @@ const Dashboard = ({ inventoryData, salesDemandData, setCurrentPage, handleGloba
     return `$${value.toLocaleString()}`;
   };
 
-  let lowStockItems = inventoryData.filter(item => item.stock < item.threshold);
+  const formatChartValue = (val) => {
+    if (chartMode === 'revenue') return formatMoney(val);
+    return `${val.toLocaleString()} units`;
+  };
+
+  const lowStockItems = inventoryData.filter(item => item.stock < item.threshold);
   const deadStockItems = inventoryData.filter(item => item.daysUnsold > 90);
-  let capitalAtRisk = deadStockItems.reduce((acc, item) => acc + (item.revenuePotential || 0), 0);
-
-  let activeSalesDemandData = [...salesDemandData];
-  if (isDemoMode) {
-    activeSalesDemandData = activeSalesDemandData.map(d => ({
-      ...d,
-      predicted: Math.round(d.predicted * 1.25)
-    }));
-
-    const extraAlerts = inventoryData.filter(item => item.stock >= item.threshold).slice(0, 2);
-    lowStockItems = [...lowStockItems, ...extraAlerts];
-  }
 
   const stats = [
     { title: 'Total Sales', value: formatMoney(12450), change: '+12%', color: 'bg-[#f97316]', icon: ShoppingCart },
@@ -60,30 +64,45 @@ const Dashboard = ({ inventoryData, salesDemandData, setCurrentPage, handleGloba
     { name: 'Fitness Band', sku: 'SKU-209', sales: 64, growth: '+8%', img: '⌚' },
   ];
 
-  return (
-    <div className="w-full font-sans pb-20 bg-[#F3F4F6] dark:bg-slate-900 transition-colors duration-300">
-      <Header />
+  //(UI Helper)
+  const renderLimitSelector = () => (
+    <div className="flex bg-slate-100 dark:bg-slate-700/50 p-1 rounded-xl border border-slate-200 dark:border-slate-600 scale-90 origin-right">
+      {[3, 5, 10, 'All'].map((val) => {
+        const isSelected = val === 'All' ? visibleCount > 10 : visibleCount === val;
+        return (
+          <button
+            key={val}
+            onClick={() => setVisibleCount(val === 'All' ? 999 : val)}
+            className={`px-3 py-1 rounded-lg text-[10px] font-bold transition-all ${isSelected
+              ? 'bg-white dark:bg-slate-600 text-slate-800 dark:text-white shadow-sm'
+              : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
+              }`}
+          >
+            {val}
+          </button>
+        );
+      })}
+    </div>
+  );
 
+  return (
+    <div className="w-full font-sans pb-20 bg-[#F3F4F6] dark:bg-slate-900 transition-colors">
+      <Header />
       <div className="p-8">
+
         {/* Inventory Warning Banner */}
-        <div className={`${lowStockItems.length > 0 ? 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-900/50' : 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-900/50'} border rounded-[28px] p-6 mb-8 flex items-center justify-between animate-in slide-in-from-top duration-500 shadow-sm transition-colors`}>
+        <div className={`${lowStockItems.length > 0 ? 'bg-orange-50 border-orange-200 dark:bg-orange-900/20' : 'bg-green-50 border-green-200'} border rounded-[28px] p-6 mb-8 flex items-center justify-between shadow-sm transition-colors`}>
           <div className="flex items-center gap-5">
-            <div className={`w-14 h-14 ${lowStockItems.length > 0 ? 'bg-orange-100 dark:bg-orange-900/40' : 'bg-green-100 dark:bg-green-900/40'} rounded-2xl flex items-center justify-center`}>
-              {lowStockItems.length > 0 ? <AlertTriangle className="text-orange-600 w-7 h-7" /> : <TrendingUp className="text-green-600 w-7 h-7" />}
+            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${lowStockItems.length > 0 ? 'bg-orange-100' : 'bg-green-100'}`}>
+              {lowStockItems.length > 0 ? <AlertTriangle className="text-orange-600" /> : <TrendingUp className="text-green-600" />}
             </div>
             <div>
-              <h4 className={`font-bold text-lg ${lowStockItems.length > 0 ? 'text-orange-900 dark:text-orange-400' : 'text-green-900 dark:text-green-400'}`}>
-                {lowStockItems.length > 0 ? 'Inventory Warning' : 'Optimal Levels'}
-              </h4>
-              <p className={lowStockItems.length > 0 ? 'text-orange-700 dark:text-orange-500/80' : 'text-green-700 dark:text-green-500/80'}>
-                {lowStockItems.length > 0
-                  ? `Action required: ${lowStockItems.length} items are performing below threshold.`
-                  : 'All item stocks are performing at or above thresholds.'}
-              </p>
+              <h4 className="font-bold text-lg text-slate-800 dark:text-slate-100">{lowStockItems.length > 0 ? 'Inventory Warning' : 'Optimal Levels'}</h4>
+              <p className="text-slate-500">{lowStockItems.length > 0 ? `Action required: ${lowStockItems.length} items below threshold.` : 'All stocks are optimal.'}</p>
             </div>
           </div>
           {lowStockItems.length > 0 && (
-            <button onClick={onGlobalRestock} className="bg-white dark:bg-slate-800 text-orange-600 dark:text-orange-400 px-6 py-2.5 rounded-xl font-bold border border-orange-200 dark:border-orange-900/50 hover:bg-orange-100 dark:hover:bg-slate-700 transition-colors shadow-sm">
+            <button onClick={handleRestockClick} className="bg-white dark:bg-slate-800 text-orange-600 px-6 py-2.5 rounded-xl font-bold border border-orange-200 shadow-sm hover:bg-orange-50 transition-colors">
               Restock Now
             </button>
           )}
@@ -92,32 +111,55 @@ const Dashboard = ({ inventoryData, salesDemandData, setCurrentPage, handleGloba
         {/* KPI Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
           {stats.map((stat, i) => (
-            <div key={i} className={`${stat.color} rounded-[28px] p-6 text-white shadow-xl shadow-slate-200/40 relative overflow-hidden group hover:translate-y-[-4px] transition-all`}>
+            <div key={i} className={`${stat.color} rounded-[28px] p-6 text-white shadow-xl relative overflow-hidden group hover:translate-y-[-4px] transition-all`}>
               <div className="relative z-10">
-                <p className="text-white/70 text-xs font-bold uppercase tracking-widest mb-1">{stat.title}</p>
+                <p className="text-white/70 text-xs font-bold uppercase mb-1">{stat.title}</p>
                 <h3 className="text-3xl font-bold mb-2">{stat.value}</h3>
-                <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-medium">{stat.change} vs last month</span>
+                <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full">{stat.change} vs last month</span>
               </div>
               <stat.icon className="absolute right-[-10px] bottom-[-10px] w-24 h-24 text-white/10 group-hover:rotate-12 transition-transform" />
             </div>
           ))}
         </div>
 
-        {/* Analytics Section (Charts) */}
+        {/* Charts Section */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
-          <div className="lg:col-span-2 bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100/50 dark:border-slate-700 transition-colors duration-300">
+          <div className="lg:col-span-2 bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100 dark:border-slate-700">
             <div className="flex justify-between items-center mb-8">
               <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                Sales & AI Demand Forecast {isDemoMode && <span className="text-[10px] bg-orange-100 text-orange-600 px-2 py-0.5 rounded-full animate-pulse">Demo Active</span>}
+                {chartMode === 'revenue' ? <DollarSign className="w-5 h-5 text-blue-500" /> : <Box className="w-5 h-5 text-blue-500" />}
+                {chartMode === 'revenue' ? 'Sales Revenue' : 'Units Sold'} Forecast
               </h3>
+              <div className="flex gap-2">
+                <div className="flex bg-slate-100 dark:bg-slate-700 p-1 rounded-xl">
+                  <button onClick={() => setChartMode('units')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${chartMode === 'units' ? 'bg-white shadow-sm text-slate-800' : 'text-slate-400'}`}>Units</button>
+                  <button onClick={() => setChartMode('revenue')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${chartMode === 'revenue' ? 'bg-white shadow-sm text-slate-800' : 'text-slate-400'}`}>Revenue</button>
+                </div>
+                {chartMode === 'revenue' && (
+                  <div className="flex bg-slate-100 dark:bg-slate-700 p-1 rounded-xl">
+                    <button onClick={() => handleAction({ type: 'CURRENCY', payload: 'USD' })} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${currency === 'USD' ? 'bg-white shadow-sm' : 'text-slate-400'}`}>$</button>
+                    <button onClick={() => handleAction({ type: 'CURRENCY', payload: 'ILS' })} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${currency === 'ILS' ? 'bg-white shadow-sm' : 'text-slate-400'}`}>₪</button>
+                  </div>
+                )}
+              </div>
             </div>
-            <div style={{ height: '320px', width: '100%', minHeight: '320px' }}>
-              <ResponsiveContainer width="100%" height="100%" debounce={1}>
-                <AreaChart data={activeSalesDemandData}>
+            <div style={{ height: '320px', width: '100%' }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={salesDemandData}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} dy={10} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
-                  <Tooltip contentStyle={{ borderRadius: '20px', border: 'none', boxShadow: '0 25px 50px -12px rgb(0 0 0 / 0.15)' }} />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
+                  <YAxis
+                    axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }}
+                    tickFormatter={(val) => {
+                      if (chartMode !== 'revenue') return val;
+                      const displayVal = currency === 'ILS' ? val * 3.6 : val;
+                      return displayVal >= 1000 ? (displayVal / 1000).toFixed(1) + 'k' : displayVal;
+                    }}
+                  />
+                  <Tooltip
+                    formatter={(value, name) => [formatChartValue(value), name === 'actual' ? 'Actual Sales' : 'AI Forecast']}
+                    contentStyle={{ borderRadius: '20px', border: 'none', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.1)' }}
+                  />
                   <Area type="monotone" dataKey="actual" stroke="#3b82f6" strokeWidth={4} fill="rgba(59, 130, 246, 0.05)" />
                   <Area type="monotone" dataKey="predicted" stroke="#f97316" strokeWidth={3} strokeDasharray="10 10" fill="transparent" />
                 </AreaChart>
@@ -125,10 +167,10 @@ const Dashboard = ({ inventoryData, salesDemandData, setCurrentPage, handleGloba
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100/50 dark:border-slate-700 flex flex-col transition-colors duration-300">
-            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-6">Top Categories</h3>
-            <div style={{ height: '220px', width: '100%', minHeight: '220px' }}>
-              <ResponsiveContainer width="100%" height="100%" debounce={1}>
+          <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100 dark:border-slate-700">
+            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-6">Categories</h3>
+            <div style={{ height: '220px' }}>
+              <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie data={categoryData} innerRadius={70} outerRadius={90} paddingAngle={8} dataKey="value">
                     {categoryData.map((entry, index) => <Cell key={index} fill={entry.color} cornerRadius={10} />)}
@@ -140,7 +182,7 @@ const Dashboard = ({ inventoryData, salesDemandData, setCurrentPage, handleGloba
             <div className="mt-6 space-y-3">
               {categoryData.map(cat => (
                 <div key={cat.name} className="flex justify-between items-center text-sm font-medium">
-                  <span className="flex items-center gap-2 text-slate-500 dark:text-slate-400"><div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: cat.color }}></div>{cat.name}</span>
+                  <span className="flex items-center gap-2 text-slate-500"><div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: cat.color }}></div>{cat.name}</span>
                   <span className="text-slate-800 dark:text-slate-200 font-bold">{cat.value}%</span>
                 </div>
               ))}
@@ -148,12 +190,17 @@ const Dashboard = ({ inventoryData, salesDemandData, setCurrentPage, handleGloba
           </div>
         </div>
 
-        {/* Bottom Lists */}
+        {/* Bottom Lists*/}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100/50 dark:border-slate-700 transition-colors duration-300">
-            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-8">Top Selling Products</h3>
+
+          {/* Top Selling Products */}
+          <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100 dark:border-slate-700 transition-colors">
+            <div className="flex justify-between items-center mb-8">
+              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">Top Selling</h3>
+              {renderLimitSelector()}
+            </div>
             <div className="space-y-6">
-              {topSelling.map((item, i) => (
+              {topSelling.slice(0, visibleCount).map((item, i) => (
                 <div key={i} className="flex items-center justify-between group hover:bg-slate-50 dark:hover:bg-slate-700/50 p-2 rounded-2xl transition-all">
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 bg-slate-50 dark:bg-slate-700 rounded-2xl flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">{item.img}</div>
@@ -171,10 +218,16 @@ const Dashboard = ({ inventoryData, salesDemandData, setCurrentPage, handleGloba
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100/50 dark:border-slate-700 transition-colors duration-300">
-            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-8 flex items-center gap-2"><Clock className="w-5 h-5 text-orange-500" /> Dead Stock Risk</h3>
+          {/* Dead Stock Risk */}
+          <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100 dark:border-slate-700 transition-colors">
+            <div className="flex justify-between items-center mb-8">
+              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                <Clock className="w-5 h-5 text-orange-500" /> Dead Stock
+              </h3>
+              {renderLimitSelector()}
+            </div>
             <div className="space-y-6">
-              {deadStockItems.length > 0 ? deadStockItems.map((item, i) => (
+              {deadStockItems.length > 0 ? deadStockItems.slice(0, visibleCount).map((item, i) => (
                 <div key={i} className="flex flex-col gap-3 p-3 rounded-2xl border border-slate-50 dark:border-slate-700">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 bg-white dark:bg-slate-700 rounded-xl flex items-center justify-center text-2xl shadow-sm">{item.img}</div>
@@ -183,7 +236,9 @@ const Dashboard = ({ inventoryData, salesDemandData, setCurrentPage, handleGloba
                       <p className="text-xs text-slate-400 dark:text-slate-500 font-mono">{item.id}</p>
                     </div>
                   </div>
-                  <p className="text-xs text-orange-600 dark:text-orange-400 font-bold bg-orange-50 dark:bg-orange-900/20 px-2 py-1 rounded inline-block w-fit">{item.daysUnsold} days unsold</p>
+                  <p className="text-xs text-orange-600 dark:text-orange-400 font-bold bg-orange-50 dark:bg-orange-900/20 px-2 py-1 rounded inline-block w-fit">
+                    {item.daysUnsold} days unsold
+                  </p>
                 </div>
               )) : (
                 <p className="text-slate-400 dark:text-slate-500 italic text-center py-10">No dead stock detected.</p>
@@ -191,10 +246,14 @@ const Dashboard = ({ inventoryData, salesDemandData, setCurrentPage, handleGloba
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100/50 dark:border-slate-700 transition-colors duration-300">
-            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-8">Low Stock Monitor</h3>
+          {/* Low Stock Monitor */}
+          <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100 dark:border-slate-700 transition-colors">
+            <div className="flex justify-between items-center mb-8">
+              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">Low Stock</h3>
+              {renderLimitSelector()}
+            </div>
             <div className="space-y-6">
-              {lowStockItems.length > 0 ? lowStockItems.map((item, i) => (
+              {lowStockItems.length > 0 ? lowStockItems.slice(0, visibleCount).map((item, i) => (
                 <div key={i} className="flex items-center justify-between p-2 rounded-2xl">
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 bg-red-50 dark:bg-red-900/20 rounded-2xl flex items-center justify-center text-3xl">{item.img}</div>
@@ -212,6 +271,65 @@ const Dashboard = ({ inventoryData, salesDemandData, setCurrentPage, handleGloba
           </div>
         </div>
       </div>
+
+      {/* Generated Purchase Orders Modal */}
+      {purchaseOrders && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50">
+              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                <Package className="text-[#1e3a8a] dark:text-blue-400" size={20} /> Generated Purchase Orders
+              </h3>
+              <button
+                onClick={() => setPurchaseOrders(null)}
+                className="p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className="p-6 max-h-[70vh] overflow-y-auto space-y-6">
+              {purchaseOrders.map((po, idx) => (
+                <div key={idx} className="bg-slate-50 dark:bg-slate-900/50 rounded-xl p-5 border border-slate-200 dark:border-slate-700">
+                  <div className="flex justify-between items-center mb-4 pb-4 border-b border-slate-200 dark:border-slate-700">
+                    <div>
+                      <h4 className="font-bold text-slate-800 dark:text-slate-200">{po.supplierName}</h4>
+                      <p className="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-1">
+                        <Clock size={14} /> Expected arrival in {po.leadTime} days
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-1">Total Order Cost</p>
+                      <p className="text-lg font-black text-[#1e3a8a] dark:text-blue-400">{formatMoney(po.totalCost)}</p>
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Ordered Items</p>
+                    {po.items.map((item, i) => (
+                      <div key={i} className="flex justify-between items-center text-sm">
+                        <div className="flex items-center gap-3">
+                          <span className="text-lg">{item.img}</span>
+                          <span className="font-medium text-slate-700 dark:text-slate-300">{item.name}</span>
+                        </div>
+                        <span className="font-bold text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-800 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+                          {item.orderQty} units
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="p-5 border-t border-slate-100 dark:border-slate-700 flex justify-end bg-slate-50 dark:bg-slate-900/50">
+              <button
+                onClick={() => setPurchaseOrders(null)}
+                className="bg-[#1e3a8a] hover:bg-blue-800 text-white px-6 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm"
+              >
+                Close & Proceed
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

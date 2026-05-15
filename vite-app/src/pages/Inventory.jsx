@@ -92,6 +92,27 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
     return priceStr; // returns original string like "$120.00"
   };
 
+  const downloadCSV = () => {
+    const headers = ['Name', 'SKU', 'Category', 'Stock', 'Price'];
+    const rows = filteredData.map(item => [
+      `"${item.name}"`,
+      `"${item.id}"`,
+      `"${item.category}"`,
+      item.stock,
+      `"${item.price}"`
+    ]);
+    const csvContent = [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'SmartStock_Inventory_Export.csv');
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <>
       {/* Main Content */}
@@ -138,6 +159,13 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                 className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2 pl-9 pr-4 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 transition-colors"
               />
             </div>
+            
+            <button
+              onClick={downloadCSV}
+              className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm inline-flex items-center gap-2 whitespace-nowrap"
+            >
+              <Download size={16} /> Download CSV
+            </button>
 
             <div className="flex items-center gap-3 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
               <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">

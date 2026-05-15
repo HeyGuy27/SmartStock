@@ -49,11 +49,65 @@ const profitabilityData = [
   { id: 4, name: 'Water Bottle', sku: 'SKU-311', img: '💧', sold: 14, revenue: 336, margin: 28.2 },
 ];
 
-export default function Reports({ isDemoMode, currency }) {
+export default function Reports({ isDemoMode, currency, inventoryData = [] }) {
   const formatMoney = (value) => {
     if (currency === 'ILS') return `₪${Math.round(value * 3.6).toLocaleString()}`;
     return `$${value.toLocaleString()}`;
   };
+
+  const categoryStats = React.useMemo(() => {
+    const stats = {};
+    inventoryData.forEach(item => {
+      const price = parseFloat(item.price.replace(/[^0-9.-]+/g,"")) || 0;
+      const cost = price * 0.65;
+      const soldUnits = Math.max(0, (parseInt(item.threshold) || 0) - (parseInt(item.stock) || 0));
+      
+      const revenue = soldUnits * price;
+      const profit = revenue - (soldUnits * cost);
+      
+      if (!stats[item.category]) {
+        stats[item.category] = { category: item.category, revenue: 0, profit: 0, sold: 0 };
+      }
+      stats[item.category].revenue += revenue;
+      stats[item.category].profit += profit;
+      stats[item.category].sold += soldUnits;
+    });
+
+    return Object.values(stats).map(stat => {
+      const margin = stat.revenue > 0 ? (stat.profit / stat.revenue) * 100 : 0;
+      return {
+        ...stat,
+        margin: parseFloat(margin.toFixed(1))
+      };
+    });
+  }, [inventoryData]);
+
+  const topMarginCategory = React.useMemo(() => {
+    if (!categoryStats || categoryStats.length === 0) return { category: 'N/A', margin: 0 };
+    return categoryStats.reduce((prev, current) => (current.margin > prev.margin) ? current : prev);
+  }, [categoryStats]);
+
+  const dynamicProfitabilityData = React.useMemo(() => {
+    return inventoryData
+      .map(item => {
+        const price = parseFloat(item.price.replace(/[^0-9.-]+/g,"")) || 0;
+        const soldUnits = Math.max(0, (parseInt(item.threshold) || 0) - (parseInt(item.stock) || 0));
+        const revenue = soldUnits * price;
+        return {
+          id: item.id,
+          name: item.name,
+          sku: item.id,
+          img: item.img,
+          sold: soldUnits,
+          revenue: revenue,
+          margin: 35.0 // Fixed 35% margin based on 65% cost
+        };
+      })
+      .filter(item => item.sold > 0)
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 5); // Top 5 selling items
+  }, [inventoryData]);
+
 
   return (
     <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[#F3F4F6]">
@@ -109,10 +163,11 @@ export default function Reports({ isDemoMode, currency }) {
               <div className="w-12 h-12 bg-teal-100 text-[#14b8a6] rounded-2xl flex items-center justify-center">
                 <Percent className="w-6 h-6" />
               </div>
-              <span className="bg-green-100 text-green-700 text-[10px] font-black px-2.5 py-1 rounded-full uppercase">+1.2% vs PM</span>
+              <span className="bg-green-100 text-green-700 text-[10px] font-black px-2.5 py-1 rounded-full uppercase">Top Performer</span>
             </div>
-            <p className="text-slate-400 text-xs font-bold uppercase tracking-widest mb-1">Gross Margin</p>
-            <h3 className="text-3xl font-black text-slate-800">31.3%</h3>
+            <p className="text-slate-400 text-xs font-bold uppercase tracking-widest mb-1">Top Margin Category</p>
+            <h3 className="text-3xl font-black text-slate-800">{topMarginCategory.category}</h3>
+            <p className="text-sm font-bold text-teal-600 mt-1">{topMarginCategory.margin}% Gross Margin</p>
           </div>
         </div>
 
@@ -135,23 +190,24 @@ export default function Reports({ isDemoMode, currency }) {
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-          {/* Sales Chart with Fix */}
+          {/* Revenue vs Profit Chart */}
           <div className="bg-white rounded-[32px] shadow-sm border border-slate-100 p-8">
             <h3 className="text-lg font-bold text-slate-800 mb-6 flex justify-between items-center">
-              Sales vs. AI Forecast
-              <span className="text-xs font-bold bg-slate-100 text-slate-500 px-3 py-1.5 rounded-lg">Current Month</span>
+              Revenue vs. Estimated Profit
+              <span className="text-xs font-bold bg-slate-100 text-slate-500 px-3 py-1.5 rounded-lg">By Category</span>
             </h3>
             <div className="h-[350px] w-full mt-4">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <ComposedChart data={categoryStats} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} dy={10} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
+                  <XAxis dataKey="category" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} dy={10} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} tickFormatter={(val) => `$${val/1000}k`} />
                   <Tooltip
                     contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)' }}
+                    formatter={(value) => formatMoney(value)}
                   />
-                  <Bar dataKey="actual" fill="#3b82f6" radius={[4, 4, 0, 0]} maxBarSize={40} />
-                  <Line type="monotone" dataKey="predicted" stroke="#f97316" strokeWidth={3} strokeDasharray="5 5" dot={false} />
+                  <Bar dataKey="revenue" name="Total Revenue" fill="#3b82f6" radius={[4, 4, 0, 0]} maxBarSize={40} />
+                  <Bar dataKey="profit" name="Estimated Profit" fill="#14b8a6" radius={[4, 4, 0, 0]} maxBarSize={40} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -173,7 +229,7 @@ export default function Reports({ isDemoMode, currency }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50">
-                  {profitabilityData.map(item => (
+                  {dynamicProfitabilityData.map(item => (
                     <tr key={item.id} className="hover:bg-slate-50/50 transition-all">
                       <td className="px-8 py-5">
                         <div className="flex items-center gap-4">

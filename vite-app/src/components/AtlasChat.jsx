@@ -9,14 +9,10 @@ const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'
 
 const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      sender: 'atlas',
-      text: "Hi there! I'm Atlas, your SmartStock Command Center. How can I assist you today?",
-      options: ['Check Health Score', 'Audit Data', 'Audit Logs', 'Smart Marketing', 'Calculate Restock', 'Category Distribution']
-    }
-  ]);
+  const deadStockCount = inventoryData.filter(item => item.daysUnsold > 90).length;
+  const hasDeadStock = deadStockCount > 0;
+
+  const [messages, setMessages] = useState([]);
   const [inputValue, setInputValue] = useState('');
   const messagesEndRef = useRef(null);
   const draggableIconRef = useRef(null);
@@ -25,6 +21,30 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction }) => {
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
+
+  useEffect(() => {
+    if (messages.length === 0 && inventoryData.length > 0) {
+      if (hasDeadStock) {
+        setMessages([
+          {
+            id: 1,
+            sender: 'atlas',
+            text: `Hi Guy, I noticed ${deadStockCount} items are sitting in storage for too long. Would you like to generate a 20% discount promotion to clear space?`,
+            options: ['Create Clearance Promo', 'Check Health Score', 'Audit Data', 'Audit Logs']
+          }
+        ]);
+      } else {
+        setMessages([
+          {
+            id: 1,
+            sender: 'atlas',
+            text: "Hi there! I'm Atlas, your SmartStock Command Center. How can I assist you today?",
+            options: ['Check Health Score', 'Audit Data', 'Audit Logs', 'Smart Marketing', 'Calculate Restock', 'Category Distribution']
+          }
+        ]);
+      }
+    }
+  }, [inventoryData, hasDeadStock, deadStockCount, messages.length]);
 
   useEffect(() => {
     if (isOpen) {
@@ -354,6 +374,25 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction }) => {
       }
     }
 
+    // 7.5. Dead Stock Analysis
+    const isDeadStockQuery = query.includes('dead stock') || (query.includes('unsold') && (query.includes('long') || query.includes('days')));
+
+    if (isDeadStockQuery) {
+      analysisFired = true;
+      const deadStock = inventoryData.filter(item => (parseInt(item.daysUnsold) || 0) > 90);
+
+      if (deadStock.length === 0) {
+        addMessage('atlas', "I've analyzed the inventory: You currently have **no dead stock**. Everything has moved within the last 90 days.");
+      } else {
+        const topThree = deadStock.slice(0, 3).map(i => i.name).join(', ');
+        addMessage('atlas',
+          `I found **${deadStock.length} items** that haven't sold in over 90 days, including: ${topThree}. This is tying up your capital. Should we create a clearance promotion?`,
+          'text',
+          ['Smart Marketing', 'Audit Data']
+        );
+      }
+    }
+
     // 8. Navigation intent separated from analysis
     if (!analysisFired) {
       if (isNavigationBlocked) {
@@ -377,7 +416,7 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction }) => {
           handleAction({ type: 'NAVIGATE', payload: 'logs' });
           addMessage('atlas', 'Navigating to Activity Logs.');
         }
-        else if (query.includes('promo') || query.includes('marketing') || query.includes('discount')) {
+        else if (query.includes('promo') || query.includes('marketing') || query.includes('discount') || query.includes('clearance')) {
           handleAction({ type: 'NAVIGATE', payload: 'promotions' });
           addMessage('atlas', 'Navigating to Promotions.');
         }
@@ -398,8 +437,8 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction }) => {
         }
       }
     }
-  };
 
+  };
   const fallbackHandler = (query) => {
     // Check if user mentioned a specific product name before falling back
     let matchedItem = null;
@@ -466,10 +505,17 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction }) => {
               className="bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-full shadow-lg shadow-blue-500/30 transition-transform transform hover:scale-105 flex items-center justify-center relative group"
             >
               <Bot size={28} />
-              <span className="absolute -top-1 -right-1 flex h-4 w-4">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-4 w-4 bg-blue-500"></span>
-              </span>
+              {hasDeadStock ? (
+                <span className="absolute -top-1 -right-1 flex h-4 w-4">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-4 w-4 bg-red-500 border border-white dark:border-slate-900"></span>
+                </span>
+              ) : (
+                <span className="absolute -top-1 -right-1 flex h-4 w-4">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-4 w-4 bg-blue-500"></span>
+                </span>
+              )}
 
               {/* Tooltip */}
               <div className="absolute right-full mr-4 top-1/2 -translate-y-1/2 bg-slate-800 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none hidden md:block">
