@@ -20,15 +20,24 @@ import {
   AlertTriangle,
   History,
   Zap,
-  CheckCircle2
+  CheckCircle2,
+  ShoppingCart,
+  PackagePlus,
+  Sparkles
 } from 'lucide-react';
 import Header from '../components/Header';
+import { apiFetch, mapProductFromApi } from '../api';
 
-export default function Inventory({ setCurrentPage, inventoryData, setInventoryData, activeCategoryFilter = 'All Categories', setActiveCategoryFilter, currency }) {
+const RESTOCK_ACTIONS = new Set(['Auto Restock', 'Restock', 'System Restock']);
+
+export default function Inventory({ setCurrentPage, inventoryData, setInventoryData, activeCategoryFilter = 'All Categories', setActiveCategoryFilter, currency, onMutated, recentSales = [], activityLogs = [] }) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deleteItemLocation, setDeleteItemLocation] = useState(null); // stores item ID to delete
   const [restockSuccess, setRestockSuccess] = useState(null); // stores item ID for success animation
   const [searchQuery, setSearchQuery] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [isSavingProduct, setIsSavingProduct] = useState(false);
+  const [newProduct, setNewProduct] = useState({ name: '', sku: '', category: '', stock: '', threshold: '', price: '' });
 
   // Filter Data based on activeCategoryFilter and searchQuery
   const filteredData = inventoryData.filter(item => {
@@ -38,37 +47,83 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
     return matchesCategory && matchesSearch;
   });
 
-  // Handle Quick Stepper (+/-)
-  const updateStock = (id, change) => {
-    setInventoryData(prevData =>
-      prevData.map(item => {
-        if (item.id === id) {
-          const newStock = Math.max(0, item.stock + change);
-          return { ...item, stock: newStock };
-        }
-        return item;
-      })
-    );
+  // Handle Quick Stepper (+/-) — optimistic update, reverted if the API call fails
+  const updateStock = async (id, change) => {
+    const item = inventoryData.find(i => i.id === id);
+    if (!item) return;
+    const previousStock = item.stock;
+    const newStock = Math.max(0, previousStock + change);
+    setInventoryData(prevData => prevData.map(i => (i.id === id ? { ...i, stock: newStock } : i)));
+    setActionError('');
+    try {
+      await apiFetch(`/inventory/${id}`, { method: 'PATCH', body: JSON.stringify({ stock: newStock }) });
+      onMutated?.();
+    } catch (err) {
+      setActionError(err.message);
+      setInventoryData(prevData => prevData.map(i => (i.id === id ? { ...i, stock: previousStock } : i)));
+    }
   };
 
   // Handle Smart Restock Logic
-  const handleQuickRestock = (id, threshold) => {
+  const handleQuickRestock = async (id, threshold) => {
+    const item = inventoryData.find(i => i.id === id);
+    if (!item) return;
+    const previousStock = item.stock;
     const newStockAmount = threshold + 5 + Math.ceil(0.1 * threshold);
-    setInventoryData(prevData =>
-      prevData.map(item =>
-        item.id === id ? { ...item, stock: newStockAmount } : item
-      )
-    );
-    // Trigger Success Animation
-    setRestockSuccess(id);
-    setTimeout(() => setRestockSuccess(null), 2000);
+    setInventoryData(prevData => prevData.map(i => (i.id === id ? { ...i, stock: newStockAmount } : i)));
+    setActionError('');
+    try {
+      await apiFetch(`/inventory/${id}`, { method: 'PATCH', body: JSON.stringify({ stock: newStockAmount }) });
+      onMutated?.();
+      setRestockSuccess(id);
+      setTimeout(() => setRestockSuccess(null), 2000);
+    } catch (err) {
+      setActionError(err.message);
+      setInventoryData(prevData => prevData.map(i => (i.id === id ? { ...i, stock: previousStock } : i)));
+    }
   };
 
   // Handle Delete Confirmation
-  const handleDeleteConfirm = () => {
-    if (deleteItemLocation) {
-      setInventoryData(prevData => prevData.filter(item => item.id !== deleteItemLocation));
-      setDeleteItemLocation(null);
+  const handleDeleteConfirm = async () => {
+    if (!deleteItemLocation) return;
+    const id = deleteItemLocation;
+    setDeleteItemLocation(null);
+    setActionError('');
+    try {
+      await apiFetch(`/inventory/${id}`, { method: 'DELETE' });
+      setInventoryData(prevData => prevData.filter(item => item.id !== id));
+      onMutated?.();
+    } catch (err) {
+      setActionError(err.message);
+    }
+  };
+
+  // Handle Add Product form submit
+  const handleAddProduct = async (e) => {
+    e.preventDefault();
+    setActionError('');
+    setIsSavingProduct(true);
+    try {
+      const created = await apiFetch('/inventory', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: newProduct.sku.trim(),
+          name: newProduct.name.trim(),
+          category: newProduct.category,
+          stock: Number(newProduct.stock) || 0,
+          threshold: Number(newProduct.threshold) || 0,
+          price: Number(newProduct.price) || 0,
+          img: '📦',
+        }),
+      });
+      setInventoryData(prevData => [...prevData, mapProductFromApi(created)]);
+      setIsAddModalOpen(false);
+      setNewProduct({ name: '', sku: '', category: '', stock: '', threshold: '', price: '' });
+      onMutated?.();
+    } catch (err) {
+      setActionError(err.message);
+    } finally {
+      setIsSavingProduct(false);
     }
   };
 
@@ -83,14 +138,16 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
     return <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700 border border-green-200">In Stock</span>;
   };
 
-  // Currency Formatter Helper
-  const formatMoney = (priceStr) => {
-    if (!priceStr) return '';
-    const val = parseFloat(priceStr.replace(/[^0-9.-]+/g,""));
-    if (isNaN(val)) return priceStr;
+  // Currency Formatter Helper (price may arrive as a numeric value from the API or a legacy '$120.00' string)
+  const formatMoney = (price) => {
+    if (price === null || price === undefined || price === '') return '';
+    const val = typeof price === 'string' ? parseFloat(price.replace(/[^0-9.-]+/g, '')) : price;
+    if (isNaN(val)) return String(price);
     if (currency === 'ILS') return `₪${Math.round(val * 3.6).toLocaleString()}`;
-    return priceStr; // returns original string like "$120.00"
+    return `$${val.toFixed(2)}`;
   };
+
+  const recentRestocks = activityLogs.filter(log => RESTOCK_ACTIONS.has(log.action)).slice(0, 15);
 
   const downloadCSV = () => {
     const headers = ['Name', 'SKU', 'Category', 'Stock', 'Price'];
@@ -118,6 +175,12 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
       {/* Main Content */}
       <main className="flex-1 flex flex-col h-screen overflow-hidden bg-[#F3F4F6] dark:bg-slate-900 transition-colors duration-300">
         <Header pageTitleSearchPlaceholder="Search inventory by Name or SKU..." />
+        {actionError && (
+          <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-200 text-sm font-semibold px-6 py-2 text-center flex items-center justify-between">
+            <span>{actionError}</span>
+            <button onClick={() => setActionError('')} className="text-red-400 hover:text-red-600 font-bold px-2">×</button>
+          </div>
+        )}
 
         {/* Scrollable Content Area */}
         <div className="flex-1 overflow-auto p-6 space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
@@ -144,6 +207,72 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
               >
                 <Plus size={16} /> Add Product
               </button>
+            </div>
+          </div>
+
+          {/* Live Activity Row */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Live Sales Feed */}
+            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5">
+              <div className="flex items-center justify-between mb-1">
+                <h3 className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                  <ShoppingCart className="w-5 h-5 text-green-500" /> Live Sales Feed
+                </h3>
+                {recentSales.length > 0 && (
+                  <span className="text-[10px] font-black text-green-600 dark:text-green-400 uppercase tracking-wider flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span> Live
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 flex items-center gap-1 mb-4">
+                <Sparkles className="w-3 h-3" /> Every sale shown here is written straight into the data the AI forecast trains on.
+              </p>
+              <div className="space-y-1 max-h-72 overflow-y-auto">
+                {recentSales.length > 0 ? recentSales.map(sale => (
+                  <div key={sale.id} className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <span className="text-xl">{sale.img}</span>
+                      <div>
+                        <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{sale.name}</p>
+                        <p className="text-xs text-slate-400 dark:text-slate-500 font-mono">{sale.sku} · {sale.date}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {sale.isPromotion && (
+                        <span className="text-[9px] font-black uppercase bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 px-1.5 py-0.5 rounded">Promo</span>
+                      )}
+                      <span className="text-sm font-black text-red-500 dark:text-red-400">-{sale.unitsSold}</span>
+                    </div>
+                  </div>
+                )) : (
+                  <p className="text-sm text-slate-400 dark:text-slate-500 italic text-center py-8">
+                    No sales activity yet. Start the store simulation in Settings to see this feed come alive.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Recent Restocks */}
+            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5">
+              <div className="flex items-center justify-between mb-1">
+                <h3 className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                  <PackagePlus className="w-5 h-5 text-teal-500" /> Recent Restocks
+                </h3>
+              </div>
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-4">Manual, system, and auto-restocks — most recent first.</p>
+              <div className="space-y-1 max-h-72 overflow-y-auto">
+                {recentRestocks.length > 0 ? recentRestocks.map(log => (
+                  <div key={log.id} className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors">
+                    <div>
+                      <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{log.item}</p>
+                      <p className="text-xs text-slate-400 dark:text-slate-500 font-mono">{log.sku} · {log.timestamp}</p>
+                    </div>
+                    <span className="text-sm font-black text-teal-600 dark:text-teal-400">{log.change}</span>
+                  </div>
+                )) : (
+                  <p className="text-sm text-slate-400 dark:text-slate-500 italic text-center py-8">No restocks yet.</p>
+                )}
+              </div>
             </div>
           </div>
 
@@ -330,7 +459,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
               </button>
             </div>
 
-            <form onSubmit={(e) => { e.preventDefault(); setIsAddModalOpen(false); }}>
+            <form onSubmit={handleAddProduct}>
             <div className="p-6 max-h-[70vh] overflow-y-auto space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div className="sm:col-span-2">
@@ -338,6 +467,8 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                   <input
                     type="text"
                     required
+                    value={newProduct.name}
+                    onChange={(e) => setNewProduct(p => ({ ...p, name: e.target.value }))}
                     placeholder="e.g. Wireless Noise-cancelling Headphones"
                     className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
                   />
@@ -348,6 +479,8 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                   <input
                     type="text"
                     required
+                    value={newProduct.sku}
+                    onChange={(e) => setNewProduct(p => ({ ...p, sku: e.target.value }))}
                     placeholder="e.g. SKU-1029"
                     className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
                   />
@@ -355,8 +488,13 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
 
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Category</label>
-                  <select className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
-                    <option>Select Category...</option>
+                  <select
+                    required
+                    value={newProduct.category}
+                    onChange={(e) => setNewProduct(p => ({ ...p, category: e.target.value }))}
+                    className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                  >
+                    <option value="">Select Category...</option>
                     <option>Electronics</option>
                     <option>Lifestyles</option>
                     <option>Accessories</option>
@@ -367,7 +505,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Supplier</label>
                   <input
                     type="text"
-                    placeholder="Search supplier..."
+                    placeholder="Search supplier... (not yet tracked by the backend)"
                     className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
                   />
                 </div>
@@ -379,6 +517,8 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                       type="number"
                       required
                       min="0"
+                      value={newProduct.stock}
+                      onChange={(e) => setNewProduct(p => ({ ...p, stock: e.target.value }))}
                       placeholder="0"
                       className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
                     />
@@ -389,6 +529,8 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                       type="number"
                       required
                       min="1"
+                      value={newProduct.threshold}
+                      onChange={(e) => setNewProduct(p => ({ ...p, threshold: e.target.value }))}
                       placeholder="10"
                       className="w-full bg-orange-50/50 border border-orange-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                     />
@@ -400,6 +542,8 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                       required
                       min="0"
                       step="0.01"
+                      value={newProduct.price}
+                      onChange={(e) => setNewProduct(p => ({ ...p, price: e.target.value }))}
                       placeholder="0.00"
                       className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
                     />
@@ -417,8 +561,12 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
               >
                 Cancel
               </button>
-              <button type="submit" className="bg-[#f97316] hover:bg-[#ea580c] text-white px-6 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm inline-flex items-center gap-2">
-                Save Product
+              <button
+                type="submit"
+                disabled={isSavingProduct}
+                className="bg-[#f97316] hover:bg-[#ea580c] disabled:opacity-60 disabled:cursor-not-allowed text-white px-6 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm inline-flex items-center gap-2"
+              >
+                {isSavingProduct ? 'Saving...' : 'Save Product'}
               </button>
             </div>
             </form>

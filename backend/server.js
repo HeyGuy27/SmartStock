@@ -1,0 +1,42 @@
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import authRouter from './routes/auth.js';
+import inventoryRouter from './routes/inventory.js';
+import activityLogsRouter from './routes/activityLogs.js';
+import dashboardRouter from './routes/dashboard.js';
+import reportsRouter from './routes/reports.js';
+import forecastRouter from './routes/forecast.js';
+import simulationRouter from './routes/simulation.js';
+import salesRouter from './routes/sales.js';
+import { requireAuth } from './middleware/auth.js';
+import { startSimulation, getSimulationStatus } from './simulation.js';
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
+
+app.use('/api/auth', authRouter);
+app.use('/api/inventory', requireAuth, inventoryRouter);
+app.use('/api/activity-logs', requireAuth, activityLogsRouter);
+app.use('/api/dashboard', requireAuth, dashboardRouter);
+app.use('/api/reports', requireAuth, reportsRouter);
+app.use('/api/forecast', requireAuth, forecastRouter);
+app.use('/api/simulation', requireAuth, simulationRouter);
+app.use('/api/sales', requireAuth, salesRouter);
+
+const PORT = process.env.PORT || 4000;
+app.listen(PORT, () => {
+  console.log(`SmartStock backend listening on http://localhost:${PORT}`);
+
+  // Resume the store simulation across dev-server restarts if it was left running
+  const status = getSimulationStatus();
+  if (status?.is_running) {
+    startSimulation(status.tick_interval_ms);
+    console.log(`Resumed store simulation at ${status.current_date} (${status.tick_interval_ms}ms/day).`);
+  }
+});

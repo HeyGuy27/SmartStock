@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import Sidebar from './components/Sidebar';
 import Dashboard from './pages/Dashboard';
 import Inventory from './pages/Inventory';
@@ -11,47 +11,115 @@ import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 import ErrorBoundary from './components/ErrorBoundary';
 import AtlasChat from './components/AtlasChat';
-import { initialInventory } from './data';
-
-const initialLogs = [
-  { id: 1, timestamp: '2023-10-24 14:32:05', user: 'Guy Grinberg', empId: 'EMP-001', action: 'Inventory Update', item: 'Bluetooth Speaker', sku: 'SKU-104', change: '+42', deviceId: 'DEV-WIN-992', actionColor: 'bg-purple-100 text-purple-700', changeColor: 'bg-green-100 text-green-700' },
-  { id: 2, timestamp: '2023-10-24 13:15:22', user: 'System API', empId: 'SYS-001', action: 'New Sale', item: 'Fitness Band', sku: 'SKU-209', change: '-2', deviceId: 'API-SHOPIFY', actionColor: 'bg-green-100 text-green-700', changeColor: 'bg-red-100 text-red-700' }
-];
+import {
+  getToken, login as apiLogin, logout as apiLogout, apiFetch, mapProductFromApi, mapLogFromApi,
+  getSimulationStatus, startSimulation, stopSimulation, setSimulationSpeed,
+  getRecentSales, mapSaleFromApi,
+} from './api';
+import { AuthContext } from './AuthContext';
 
 function App() {
-  const [currentPage, setCurrentPage] = useState('login');
-  const [inventoryData, setInventoryData] = useState(initialInventory);
-  const [activityLogs, setActivityLogs] = useState(initialLogs);
+  const [currentPage, setCurrentPage] = useState('dashboard');
+  const [authToken, setAuthToken] = useState(() => getToken());
+  const [currentUser, setCurrentUser] = useState(null);
+  const [inventoryData, setInventoryData] = useState([]);
+  const [activityLogs, setActivityLogs] = useState([]);
+  const [recentSales, setRecentSales] = useState([]);
+  const [isLoadingData, setIsLoadingData] = useState(false);
+  const [dataError, setDataError] = useState('');
   const [activeCategoryFilter, setActiveCategoryFilter] = useState('All Categories');
-  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [simulationStatus, setSimulationStatus] = useState(null);
+  const isDemoMode = !!simulationStatus?.is_running;
   const [currency, setCurrency] = useState('USD');
   const [chartMode, setChartMode] = useState('units');
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'system');
+  const [dynamicSalesData, setDynamicSalesData] = useState([]);
+  const [forecastError, setForecastError] = useState('');
 
-  const dynamicSalesData = useMemo(() => {
-    const totals = inventoryData.reduce((acc, item) => {
-      const price = typeof item.price === 'string' ? parseFloat(item.price.replace('$', '')) || 0 : item.price;
-      const soldUnits = Math.max(0, (parseInt(item.threshold) || 0) - (parseInt(item.stock) || 0));
+  const handleLogin = async (email, password) => {
+    const user = await apiLogin(email, password);
+    setCurrentUser(user);
+    setAuthToken(getToken());
+    setCurrentPage('dashboard');
+  };
 
-      acc.units += soldUnits;
-      acc.revenue += (soldUnits * price);
-      acc.targetUnits += (parseInt(item.threshold) || 0);
-      acc.targetRevenue += ((parseInt(item.threshold) || 0) * price);
-      return acc;
-    }, { units: 0, revenue: 0, targetUnits: 0, targetRevenue: 0 });
+  const handleLogout = () => {
+    apiLogout();
+    setAuthToken(null);
+    setCurrentUser(null);
+    setInventoryData([]);
+    setActivityLogs([]);
+  };
 
-    const isRev = chartMode === 'revenue';
-    const actualVal = isRev ? totals.revenue : totals.units;
-    const targetVal = isRev ? totals.targetRevenue : totals.targetUnits;
+  const refreshActivityLogs = () => {
+    apiFetch('/activity-logs')
+      .then(logs => setActivityLogs(logs.map(mapLogFromApi)))
+      .catch(() => {});
+  };
 
-    return [
-      { name: 'Week 1', actual: Math.floor(actualVal * 0.7), predicted: Math.floor(targetVal * 0.8) },
-      { name: 'Week 2', actual: Math.floor(actualVal * 0.85), predicted: Math.floor(targetVal * 0.82) },
-      { name: 'Week 3', actual: Math.floor(actualVal * 0.92), predicted: Math.floor(targetVal * 0.85) },
-      { name: 'Week 4', actual: Math.floor(actualVal), predicted: Math.floor(targetVal * 0.90) },
-      { name: 'Week 5', actual: null, predicted: Math.floor(targetVal) },
-    ];
-  }, [inventoryData, chartMode]);
+  const refreshInventoryAndLogs = () => {
+    Promise.all([apiFetch('/inventory'), apiFetch('/activity-logs'), getRecentSales(30)])
+      .then(([products, logs, sales]) => {
+        setInventoryData(products.map(mapProductFromApi));
+        setActivityLogs(logs.map(mapLogFromApi));
+        setRecentSales(sales.map(mapSaleFromApi));
+      })
+      .catch(() => {});
+  };
+
+  const handleStartSimulation = (tickIntervalMs) =>
+    startSimulation(tickIntervalMs).then(setSimulationStatus).catch(err => setDataError(err.message));
+  const handleStopSimulation = () =>
+    stopSimulation().then(setSimulationStatus).catch(err => setDataError(err.message));
+  const handleSetSimulationSpeed = (tickIntervalMs) =>
+    setSimulationSpeed(tickIntervalMs).then(setSimulationStatus).catch(err => setDataError(err.message));
+
+  // Poll the (cheap) simulation status regularly so the running/date indicator stays live
+  useEffect(() => {
+    if (!authToken) return;
+    getSimulationStatus().then(setSimulationStatus).catch(() => {});
+    const statusInterval = setInterval(() => {
+      getSimulationStatus().then(setSimulationStatus).catch(() => {});
+    }, 2000);
+    return () => clearInterval(statusInterval);
+  }, [authToken]);
+
+  // While the simulation is actively running, periodically pull fresh inventory/logs/forecast
+  // so stock, activity, and the AI chart visibly move without a manual refresh.
+  useEffect(() => {
+    if (!authToken || !simulationStatus?.is_running) return;
+    const dataInterval = setInterval(() => {
+      refreshInventoryAndLogs();
+      apiFetch(`/forecast/weekly?mode=${chartMode}`).then(setDynamicSalesData).catch(() => {});
+    }, 4000);
+    return () => clearInterval(dataInterval);
+  }, [authToken, simulationStatus?.is_running, chartMode]);
+
+  useEffect(() => {
+    if (!authToken) return;
+    setIsLoadingData(true);
+    setDataError('');
+    Promise.all([apiFetch('/inventory'), apiFetch('/activity-logs'), apiFetch('/auth/me'), getRecentSales(30)])
+      .then(([products, logs, me, sales]) => {
+        setInventoryData(products.map(mapProductFromApi));
+        setActivityLogs(logs.map(mapLogFromApi));
+        setCurrentUser(me.user);
+        setRecentSales(sales.map(mapSaleFromApi));
+      })
+      .catch((err) => {
+        setDataError(err.message);
+        if (err.message.includes('Session expired')) handleLogout();
+      })
+      .finally(() => setIsLoadingData(false));
+  }, [authToken]);
+
+  useEffect(() => {
+    if (!authToken) return;
+    setForecastError('');
+    apiFetch(`/forecast/weekly?mode=${chartMode}`)
+      .then(setDynamicSalesData)
+      .catch(err => setForecastError(err.message));
+  }, [authToken, chartMode]);
 
   useEffect(() => {
     const root = window.document.documentElement;
@@ -64,22 +132,24 @@ function App() {
   const handleGlobalRestock = () => {
     let itemsRestocked = 0;
     const restockedItems = [];
-    
+    const updates = []; // {id, newStock, previousStock} — applied to the real backend below
+
     setInventoryData(prev => prev.map(item => {
       if (parseInt(item.stock) < parseInt(item.threshold)) {
         itemsRestocked++;
         const newStock = parseInt(item.threshold) + 5 + Math.ceil(0.1 * item.threshold);
-        
+
         // Simulate supplier and lead time
         const supplierName = item.category === 'Electronics' ? 'TechCorp' : (item.category === 'Lifestyles' ? 'HomeEssentials' : 'StyleBrand Inc.');
         const leadTime = item.category === 'Electronics' ? 14 : (item.category === 'Lifestyles' ? 7 : 10);
-        
+
         restockedItems.push({
           ...item,
           orderQty: newStock - parseInt(item.stock),
           supplierName,
           leadTime
         });
+        updates.push({ id: item.id, newStock, previousStock: item.stock });
 
         return { ...item, stock: newStock };
       }
@@ -87,16 +157,23 @@ function App() {
     }));
 
     if (itemsRestocked > 0) {
-      const newLog = { id: Date.now(), timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19), user: 'Guy Grinberg', empId: 'EMP-001', action: 'System Restock', item: `${itemsRestocked} Items Optimized`, sku: 'MULTIPLE', change: '+Bulk', deviceId: 'DEV-WIN-992', actionColor: 'bg-blue-100 text-blue-700', changeColor: 'bg-green-100 text-green-700' };
-      setActivityLogs(prev => [newLog, ...prev]);
-      
+      // Persist each restock to the real backend (each PATCH also creates a real activity log entry server-side),
+      // reverting any item whose update fails, then refresh logs so the new entries appear.
+      Promise.all(
+        updates.map(u =>
+          apiFetch(`/inventory/${u.id}`, { method: 'PATCH', body: JSON.stringify({ stock: u.newStock }) }).catch(() => {
+            setInventoryData(prev => prev.map(i => (i.id === u.id ? { ...i, stock: u.previousStock } : i)));
+          })
+        )
+      ).then(refreshActivityLogs);
+
       // Group by supplier
       const poMap = {};
       restockedItems.forEach(item => {
         if (!poMap[item.supplierName]) {
           poMap[item.supplierName] = { supplierName: item.supplierName, leadTime: item.leadTime, totalCost: 0, items: [] };
         }
-        const price = parseFloat(item.price.replace(/[^0-9.-]+/g,"")) || 0;
+        const price = (typeof item.price === 'string' ? parseFloat(item.price.replace(/[^0-9.-]+/g,"")) : item.price) || 0;
         const cost = price * 0.65; // using the 65% cost simulation
         poMap[item.supplierName].items.push(item);
         poMap[item.supplierName].totalCost += item.orderQty * cost;
@@ -117,25 +194,60 @@ function App() {
     }
   };
 
-  if (currentPage === 'login') return <Login setCurrentPage={setCurrentPage} />;
+  if (!authToken) return <Login onLogin={handleLogin} />;
 
   return (
+    <AuthContext.Provider value={{ currentUser, onLogout: handleLogout, inventoryData, setCurrentPage }}>
     <div className={`${theme === 'dark' ? 'dark' : ''} flex h-screen bg-[#F3F4F6] dark:bg-slate-900 overflow-hidden font-sans transition-colors relative`}>
-      <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} />
+      <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} currentUser={currentUser} onLogout={handleLogout} />
       <div className="flex-1 h-full overflow-y-auto">
+        {isLoadingData && (
+          <div className="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-200 text-sm font-semibold px-6 py-2 text-center">
+            Loading live data from the server...
+          </div>
+        )}
+        {dataError && !isLoadingData && (
+          <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-200 text-sm font-semibold px-6 py-2 text-center">
+            {dataError}
+          </div>
+        )}
+        {forecastError && currentPage === 'dashboard' && (
+          <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-200 text-sm font-semibold px-6 py-2 text-center">
+            AI forecast unavailable: {forecastError}
+          </div>
+        )}
+        {simulationStatus?.is_running && (
+          <div className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 text-sm font-semibold px-6 py-2 text-center flex items-center justify-center gap-3">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+            Store simulation running — Day: {simulationStatus.current_date}
+            <button onClick={handleStopSimulation} className="underline hover:no-underline cursor-pointer">Stop</button>
+          </div>
+        )}
         <ErrorBoundary>
           {currentPage === 'dashboard' && <Dashboard inventoryData={inventoryData} salesDemandData={dynamicSalesData} setCurrentPage={setCurrentPage} handleGlobalRestock={handleGlobalRestock} isDemoMode={isDemoMode} currency={currency} chartMode={chartMode} setChartMode={setChartMode} handleAction={handleAtlasAction} />}
-          {currentPage === 'products' && <Inventory inventoryData={inventoryData} setInventoryData={setInventoryData} activeCategoryFilter={activeCategoryFilter} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} />}
+          {currentPage === 'products' && <Inventory inventoryData={inventoryData} setInventoryData={setInventoryData} activeCategoryFilter={activeCategoryFilter} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} onMutated={refreshActivityLogs} recentSales={recentSales} activityLogs={activityLogs} />}
           {currentPage === 'promotions' && <Promotions inventoryData={inventoryData} setCurrentPage={setCurrentPage} currency={currency} />}
           {currentPage === 'logs' && <ActivityLogs activityLogs={activityLogs} setCurrentPage={setCurrentPage} />}
           {currentPage === 'admin' && <Admin setCurrentPage={setCurrentPage} />}
           {currentPage === 'categories' && <Categories inventoryData={inventoryData} setCurrentPage={setCurrentPage} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} isDemoMode={isDemoMode} />}
           {currentPage === 'reports' && <Reports currency={currency} isDemoMode={isDemoMode} inventoryData={inventoryData} />}
-          {currentPage === 'settings' && <Settings isDemoMode={isDemoMode} setIsDemoMode={setIsDemoMode} currency={currency} setCurrency={setCurrency} theme={theme} setTheme={setTheme} />}
+          {currentPage === 'settings' && (
+            <Settings
+              currency={currency} setCurrency={setCurrency} theme={theme} setTheme={setTheme}
+              simulationStatus={simulationStatus}
+              onStartSimulation={handleStartSimulation}
+              onStopSimulation={handleStopSimulation}
+              onSetSimulationSpeed={handleSetSimulationSpeed}
+            />
+          )}
         </ErrorBoundary>
       </div>
       <AtlasChat inventoryData={inventoryData} activityLogs={activityLogs} appState={{ theme, currency, isDemoMode, activePage: currentPage, chartMode }} handleAction={handleAtlasAction} />
     </div>
+    </AuthContext.Provider>
   );
 }
 

@@ -1,0 +1,134 @@
+const TOKEN_KEY = 'smartstock_token';
+
+export function getToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token) {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+export async function apiFetch(path, options = {}) {
+  const token = getToken();
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(options.headers || {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+
+  const res = await fetch(`/api${path}`, { ...options, headers });
+
+  if (res.status === 401) {
+    setToken(null);
+    throw new Error('Session expired — please log in again');
+  }
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error || `Request failed (${res.status})`);
+  }
+
+  if (res.status === 204) return null;
+  return res.json();
+}
+
+export async function login(email, password) {
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || 'Login failed');
+  setToken(body.token);
+  return body.user;
+}
+
+export function logout() {
+  setToken(null);
+}
+
+export function getSimulationStatus() {
+  return apiFetch('/simulation/status');
+}
+
+export function startSimulation(tickIntervalMs) {
+  return apiFetch('/simulation/start', { method: 'POST', body: JSON.stringify({ tickIntervalMs }) });
+}
+
+export function stopSimulation() {
+  return apiFetch('/simulation/stop', { method: 'POST' });
+}
+
+export function setSimulationSpeed(tickIntervalMs) {
+  return apiFetch('/simulation/speed', { method: 'POST', body: JSON.stringify({ tickIntervalMs }) });
+}
+
+export function getRecentSales(limit = 20) {
+  return apiFetch(`/sales/recent?limit=${limit}`);
+}
+
+export function mapSaleFromApi(s) {
+  return {
+    id: s.id,
+    sku: s.sku_id,
+    name: s.name,
+    img: s.img,
+    date: s.date,
+    unitsSold: s.units_sold,
+    isWeekend: !!s.is_weekend,
+    isPromotion: !!s.is_promotion,
+  };
+}
+
+export function mapProductFromApi(p) {
+  return {
+    id: p.id,
+    name: p.name,
+    category: p.category,
+    price: p.price,
+    stock: p.stock,
+    threshold: p.threshold,
+    img: p.img,
+    lastSoldDate: p.last_sold_date,
+    daysUnsold: p.days_unsold,
+    revenuePotential: p.revenue_potential,
+  };
+}
+
+const ACTION_COLORS = {
+  'Product Added': 'bg-blue-100 text-blue-700',
+  'Restock': 'bg-purple-100 text-purple-700',
+  'Inventory Update': 'bg-purple-100 text-purple-700',
+  'System Restock': 'bg-blue-100 text-blue-700',
+  'Auto Restock': 'bg-teal-100 text-teal-700',
+  'Product Removed': 'bg-red-100 text-red-700',
+  'New Sale': 'bg-green-100 text-green-700',
+};
+
+function actionColorFor(action) {
+  return ACTION_COLORS[action] || 'bg-slate-100 text-slate-700';
+}
+
+function changeColorFor(change) {
+  if (typeof change === 'string' && change.trim().startsWith('-')) return 'bg-red-100 text-red-700';
+  if (typeof change === 'string' && change.trim().startsWith('+')) return 'bg-green-100 text-green-700';
+  return 'bg-slate-100 text-slate-700';
+}
+
+export function mapLogFromApi(l) {
+  return {
+    id: l.id,
+    timestamp: l.timestamp,
+    user: l.user,
+    empId: l.emp_id,
+    action: l.action,
+    item: l.item,
+    sku: l.sku,
+    change: l.change,
+    deviceId: l.device_id,
+    actionColor: actionColorFor(l.action),
+    changeColor: changeColorFor(l.change),
+  };
+}

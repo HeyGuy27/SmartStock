@@ -60,7 +60,7 @@ export const initialInventory = [
   { id: 'SKU-L24', name: 'Wine Aerator', category: 'Lifestyles', stock: 28, threshold: 10, price: '$120.00', img: '🍷', lastSoldDate: '2023-10-19', daysUnsold: 5, revenuePotential: 3360 },
   { id: 'SKU-L25', name: 'Desktop Zen Garden', category: 'Lifestyles', stock: 16, threshold: 8, price: '$145.00', img: '⛩️', lastSoldDate: '2023-10-04', daysUnsold: 20, revenuePotential: 2320 },
 
-  // Accessories (25 items) 
+  // Accessories (25 items)
   { id: 'SKU-A01', name: 'Classic Sunglasses', category: 'Accessories', stock: 10, threshold: 20, price: '$450.00', img: '🕶️', lastSoldDate: '2023-10-20', daysUnsold: 4, revenuePotential: 4500 },
   { id: 'SKU-A02', name: 'Leather Wallet Black', category: 'Accessories', stock: 22, threshold: 10, price: '$220.00', img: '👛', lastSoldDate: '2023-09-29', daysUnsold: 25, revenuePotential: 4840 },
   { id: 'SKU-A03', name: 'Canvas Backpack', category: 'Accessories', stock: 14, threshold: 15, price: '$350.00', img: '🎒', lastSoldDate: '2023-10-16', daysUnsold: 8, revenuePotential: 4900 },

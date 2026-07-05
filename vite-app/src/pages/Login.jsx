@@ -1,17 +1,24 @@
 import React, { useState } from 'react';
 import { Mail, Lock, UserCircle } from 'lucide-react';
 
-const Login = ({ setCurrentPage }) => {
+const Login = ({ onLogin }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-
-    console.log('Credentials entered:', { email, password });
-
-    setCurrentPage('dashboard');
+    setError('');
+    setIsSubmitting(true);
+    try {
+      await onLogin(email, password);
+    } catch (err) {
+      setError(err.message || 'Login failed');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -84,13 +91,21 @@ const Login = ({ setCurrentPage }) => {
             </a>
           </div>
 
+          {/* Error message */}
+          {error && (
+            <p className="text-red-100 bg-red-900/30 border border-red-200/30 rounded-lg px-4 py-2 text-sm text-center -mt-2">
+              {error}
+            </p>
+          )}
+
           {/* Submit Button */}
           <div className="pt-3">
             <button
               type="submit"
-              className="w-full bg-[#0A3D73] hover:bg-[#07305c] text-white font-bold text-[15px] py-[16px] tracking-[0.2em] transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0 shadow-lg"
+              disabled={isSubmitting}
+              className="w-full bg-[#0A3D73] hover:bg-[#07305c] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-[15px] py-[16px] tracking-[0.2em] transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0 shadow-lg"
             >
-              LOGIN
+              {isSubmitting ? 'SIGNING IN...' : 'LOGIN'}
             </button>
           </div>
         </form>

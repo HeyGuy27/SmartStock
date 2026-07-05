@@ -8,6 +8,9 @@ import {
   Tooltip, ResponsiveContainer, PieChart, Pie, Cell
 } from 'recharts';
 import Header from '../components/Header';
+import { apiFetch } from '../api';
+
+const CATEGORY_COLORS = { Electronics: '#3b82f6', Lifestyles: '#14b8a6', Accessories: '#f97316' };
 
 const Dashboard = ({
   inventoryData,
@@ -24,6 +27,14 @@ const Dashboard = ({
 
   // State
   const [visibleCount, setVisibleCount] = React.useState(3);
+  const [summary, setSummary] = React.useState(null);
+  const [summaryError, setSummaryError] = React.useState('');
+
+  React.useEffect(() => {
+    apiFetch('/dashboard/summary')
+      .then(setSummary)
+      .catch(err => setSummaryError(err.message));
+  }, []);
 
   const handleRestockClick = () => {
     const pos = handleGlobalRestock();
@@ -45,24 +56,29 @@ const Dashboard = ({
   const lowStockItems = inventoryData.filter(item => item.stock < item.threshold);
   const deadStockItems = inventoryData.filter(item => item.daysUnsold > 90);
 
+  const formatPct = (pct) => `${pct > 0 ? '+' : ''}${pct}%`;
+
+  // Real aggregates from /api/dashboard/summary (last 30 days of actual historical sales vs. the prior 30)
   const stats = [
-    { title: 'Total Sales', value: formatMoney(12450), change: '+12%', color: 'bg-[#f97316]', icon: ShoppingCart },
-    { title: 'Total Returns', value: formatMoney(450), change: '-2%', color: 'bg-[#1e3a8a]', icon: RefreshCcw },
-    { title: 'Total Purchase', value: formatMoney(8100), change: '+5%', color: 'bg-[#14b8a6]', icon: Package },
-    { title: 'Profit', value: formatMoney(3900), change: '+35%', color: 'bg-[#3b82f6]', icon: TrendingUp },
+    { title: 'Total Sales', value: formatMoney(summary?.totalSales ?? 0), change: formatPct(summary?.trends?.sales ?? 0), color: 'bg-[#f97316]', icon: ShoppingCart },
+    { title: 'Total Returns', value: formatMoney(summary?.totalReturns ?? 0), change: formatPct(summary?.trends?.returns ?? 0), color: 'bg-[#1e3a8a]', icon: RefreshCcw },
+    { title: 'Total Purchase', value: formatMoney(summary?.totalPurchase ?? 0), change: formatPct(summary?.trends?.purchase ?? 0), color: 'bg-[#14b8a6]', icon: Package },
+    { title: 'Profit', value: formatMoney(summary?.profit ?? 0), change: formatPct(summary?.trends?.profit ?? 0), color: 'bg-[#3b82f6]', icon: TrendingUp },
   ];
 
-  const categoryData = [
-    { name: 'Electronics', value: 45, color: '#3b82f6' },
-    { name: 'Lifestyles', value: 25, color: '#14b8a6' },
-    { name: 'Accessories', value: 30, color: '#f97316' },
-  ];
+  const categoryData = (summary?.categoryBreakdown ?? []).map(c => ({
+    name: c.name,
+    value: c.value,
+    color: CATEGORY_COLORS[c.name] || '#94a3b8',
+  }));
 
-  const topSelling = [
-    { name: 'Classic Sunglasses', sku: 'SKU-099', sales: 120, growth: '+15%', img: '🕶️' },
-    { name: 'Bluetooth Speaker', sku: 'SKU-104', sales: 85, growth: '+10%', img: '🔊' },
-    { name: 'Fitness Band', sku: 'SKU-209', sales: 64, growth: '+8%', img: '⌚' },
-  ];
+  const topSelling = (summary?.topSelling ?? []).map(t => ({
+    name: t.name,
+    sku: t.sku,
+    sales: t.unitsSold,
+    growth: formatPct(t.trendPct),
+    img: t.img,
+  }));
 
   //(UI Helper)
   const renderLimitSelector = () => (
@@ -88,17 +104,22 @@ const Dashboard = ({
   return (
     <div className="w-full font-sans pb-20 bg-[#F3F4F6] dark:bg-slate-900 transition-colors">
       <Header />
+      {summaryError && (
+        <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-200 text-sm font-semibold px-6 py-2 text-center">
+          Could not load live dashboard summary: {summaryError}
+        </div>
+      )}
       <div className="p-8">
 
         {/* Inventory Warning Banner */}
-        <div className={`${lowStockItems.length > 0 ? 'bg-orange-50 border-orange-200 dark:bg-orange-900/20' : 'bg-green-50 border-green-200'} border rounded-[28px] p-6 mb-8 flex items-center justify-between shadow-sm transition-colors`}>
+        <div className={`${lowStockItems.length > 0 ? 'bg-orange-50 border-orange-200 dark:bg-orange-900/20 dark:border-orange-800/40' : 'bg-green-50 border-green-200 dark:bg-green-900/20 dark:border-green-800/40'} border rounded-[28px] p-6 mb-8 flex items-center justify-between shadow-sm transition-colors`}>
           <div className="flex items-center gap-5">
-            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${lowStockItems.length > 0 ? 'bg-orange-100' : 'bg-green-100'}`}>
-              {lowStockItems.length > 0 ? <AlertTriangle className="text-orange-600" /> : <TrendingUp className="text-green-600" />}
+            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${lowStockItems.length > 0 ? 'bg-orange-100 dark:bg-orange-900/40' : 'bg-green-100 dark:bg-green-900/40'}`}>
+              {lowStockItems.length > 0 ? <AlertTriangle className="text-orange-600 dark:text-orange-400" /> : <TrendingUp className="text-green-600 dark:text-green-400" />}
             </div>
             <div>
               <h4 className="font-bold text-lg text-slate-800 dark:text-slate-100">{lowStockItems.length > 0 ? 'Inventory Warning' : 'Optimal Levels'}</h4>
-              <p className="text-slate-500">{lowStockItems.length > 0 ? `Action required: ${lowStockItems.length} items below threshold.` : 'All stocks are optimal.'}</p>
+              <p className="text-slate-500 dark:text-slate-400">{lowStockItems.length > 0 ? `Action required: ${lowStockItems.length} items below threshold.` : 'All stocks are optimal.'}</p>
             </div>
           </div>
           {lowStockItems.length > 0 && (

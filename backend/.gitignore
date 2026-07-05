@@ -1,0 +1,5 @@
+node_modules
+.env
+db/smartstock.db
+db/smartstock.db-shm
+db/smartstock.db-wal
