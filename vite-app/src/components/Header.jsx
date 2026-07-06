@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, ChevronDown, Bell, AlertTriangle, Clock, Settings, LogOut, CheckCircle2 } from 'lucide-react';
+import { ChevronDown, Bell, AlertTriangle, Clock, Settings, LogOut, CheckCircle2, Building2 } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 
-export default function Header({ pageTitleSearchPlaceholder = 'Search...' }) {
-  const { currentUser, onLogout, inventoryData, setCurrentPage } = useAuth();
+export default function Header() {
+  const { currentUser, onLogout, inventoryData, setCurrentPage, deadStockDays = 90 } = useAuth();
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const notifRef = useRef(null);
@@ -23,8 +23,8 @@ export default function Header({ pageTitleSearchPlaceholder = 'Search...' }) {
     [inventoryData]
   );
   const deadStockItems = useMemo(
-    () => (inventoryData || []).filter(item => item.daysUnsold > 90),
-    [inventoryData]
+    () => (inventoryData || []).filter(item => item.daysUnsold > deadStockDays),
+    [inventoryData, deadStockDays]
   );
   const alertCount = lowStockItems.length + deadStockItems.length;
 
@@ -37,18 +37,12 @@ export default function Header({ pageTitleSearchPlaceholder = 'Search...' }) {
   return (
     <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-6 py-4 shrink-0 shadow-sm z-10 w-full transition-colors duration-300">
       <div className="flex items-center gap-6 flex-1">
-        <div className="relative w-72 hidden xl:block">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={18} />
-          <input
-            type="text"
-            placeholder={pageTitleSearchPlaceholder}
-            className="w-full bg-slate-100 dark:bg-slate-800 border-none rounded-md py-2 pl-10 pr-12 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-colors"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 px-2 py-1 rounded-md transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-700">
-          <span className="text-sm font-medium text-slate-700 dark:text-slate-300">HQ Branch</span>
-          <ChevronDown size={16} className="text-slate-500 dark:text-slate-400" />
+        <div
+          className="flex items-center gap-2 px-2 py-1 rounded-md border border-transparent"
+          title="Multi-branch support isn't built yet — single branch for now"
+        >
+          <Building2 size={16} className="text-slate-400 dark:text-slate-500" />
+          <span className="text-sm font-medium text-slate-500 dark:text-slate-400">HQ Branch</span>
         </div>
       </div>
 
@@ -133,7 +127,7 @@ export default function Header({ pageTitleSearchPlaceholder = 'Search...' }) {
               <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase mt-1">{currentUser?.role || ''}</span>
             </div>
             <div className="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 font-bold overflow-hidden shrink-0">
-              <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?.name || 'Guest'}`} alt="Profile" />
+              <img src={currentUser?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?.name || 'Guest'}`} alt="Profile" />
             </div>
             <ChevronDown size={14} className="text-slate-500 dark:text-slate-400" />
           </button>

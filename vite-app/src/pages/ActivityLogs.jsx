@@ -2,22 +2,79 @@ import React, { useState, useMemo } from 'react';
 import {
   Search, Download, Bell,
   Calendar, Users, Zap,
-  Monitor, ShieldCheck
+  Monitor, ShieldCheck, Trash2, AlertTriangle
 } from 'lucide-react';
 import Header from '../components/Header';
 
-const ActivityLogs = ({ activityLogs }) => {
+const ActivityLogs = ({ activityLogs, onClearLogs }) => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
+  const [last24hOnly, setLast24hOnly] = useState(false);
+  const [userFilter, setUserFilter] = useState('All Users');
+  const [actionFilter, setActionFilter] = useState('All Action Types');
+
+  const handleClearLogs = async () => {
+    setIsClearing(true);
+    try {
+      await onClearLogs();
+      setIsClearConfirmOpen(false);
+    } finally {
+      setIsClearing(false);
+    }
+  };
+
+  const uniqueUsers = useMemo(
+    () => [...new Set(activityLogs.map(l => l.user))].sort(),
+    [activityLogs]
+  );
+  const uniqueActions = useMemo(
+    () => [...new Set(activityLogs.map(l => l.action))].sort(),
+    [activityLogs]
+  );
+
+  // "Last 24 Hours" is measured against the most recent log entry's own timestamp, not the
+  // real-world clock — log timestamps mix real wall-clock time (manual UI actions) with the
+  // store simulator's in-game date (which can be years away), so comparing to Date.now() would
+  // silently hide almost everything.
+  const latestTimestamp = useMemo(() => {
+    if (activityLogs.length === 0) return null;
+    return activityLogs.reduce((max, l) => (l.timestamp > max ? l.timestamp : max), activityLogs[0].timestamp);
+  }, [activityLogs]);
 
   const filteredLogs = useMemo(() => {
-    if (!searchQuery) return activityLogs;
     const q = searchQuery.toLowerCase();
-    return activityLogs.filter(log => 
-      log.item.toLowerCase().includes(q) || 
-      log.sku.toLowerCase().includes(q) ||
-      log.action.toLowerCase().includes(q)
-    );
-  }, [activityLogs, searchQuery]);
+    const cutoff = latestTimestamp ? new Date(latestTimestamp).getTime() - 24 * 60 * 60 * 1000 : null;
+    return activityLogs.filter(log => {
+      const matchesSearch = !searchQuery
+        || log.item.toLowerCase().includes(q)
+        || log.sku.toLowerCase().includes(q)
+        || log.action.toLowerCase().includes(q);
+      const matchesUser = userFilter === 'All Users' || log.user === userFilter;
+      const matchesAction = actionFilter === 'All Action Types' || log.action === actionFilter;
+      const matchesTime = !last24hOnly || (cutoff !== null && new Date(log.timestamp).getTime() >= cutoff);
+      return matchesSearch && matchesUser && matchesAction && matchesTime;
+    });
+  }, [activityLogs, searchQuery, userFilter, actionFilter, last24hOnly, latestTimestamp]);
+
+  const handleExportCsv = () => {
+    const headers = ['Timestamp', 'User', 'Emp ID', 'Action', 'Item', 'SKU', 'Change', 'Device ID'];
+    const rows = filteredLogs.map(log => [
+      `"${log.timestamp}"`, `"${log.user}"`, `"${log.empId}"`, `"${log.action}"`,
+      `"${log.item}"`, `"${log.sku}"`, `"${log.change}"`, `"${log.deviceId}"`,
+    ]);
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'SmartStock_Activity_Logs.csv';
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[#F3F4F6] dark:bg-slate-900 transition-colors duration-300">
@@ -50,23 +107,53 @@ const ActivityLogs = ({ activityLogs }) => {
                 className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500/20 outline-none transition-colors"
               />
             </div>
-            <button className="bg-[#f97316] text-white px-6 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-orange-100 dark:shadow-none hover:bg-[#ea580c] transition-all whitespace-nowrap">
+            <button
+              onClick={handleExportCsv}
+              className="bg-[#f97316] text-white px-6 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-orange-100 dark:shadow-none hover:bg-[#ea580c] transition-all whitespace-nowrap cursor-pointer"
+            >
               <Download className="w-5 h-5" /> <span className="hidden sm:inline">Export</span>
+            </button>
+            <button
+              onClick={() => setIsClearConfirmOpen(true)}
+              className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-red-50 dark:hover:bg-red-900/20 hover:border-red-200 dark:hover:border-red-800 text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 px-6 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 shadow-sm transition-all whitespace-nowrap cursor-pointer"
+            >
+              <Trash2 className="w-5 h-5" /> <span className="hidden sm:inline">Clear Logs</span>
             </button>
           </div>
         </div>
 
         {/* Filters Row */}
         <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 mb-8 flex flex-wrap gap-4 transition-colors duration-300">
-          <button className="flex items-center gap-2 px-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <button
+            onClick={() => setLast24hOnly(v => !v)}
+            className={`flex items-center gap-2 px-4 py-2 border rounded-lg text-sm font-bold transition-colors ${last24hOnly
+              ? 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800/40 text-orange-700 dark:text-orange-300'
+              : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+          >
             <Calendar className="w-4 h-4" /> Last 24 Hours
           </button>
-          <button className="flex items-center gap-2 px-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-            <Users className="w-4 h-4" /> All Users
-          </button>
-          <button className="flex items-center gap-2 px-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-            <Zap className="w-4 h-4" /> All Action Types
-          </button>
+          <div className="relative">
+            <Users className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-4 h-4 pointer-events-none" />
+            <select
+              value={userFilter}
+              onChange={(e) => setUserFilter(e.target.value)}
+              className="pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors appearance-none focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+            >
+              <option>All Users</option>
+              {uniqueUsers.map(u => <option key={u} value={u}>{u}</option>)}
+            </select>
+          </div>
+          <div className="relative">
+            <Zap className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-4 h-4 pointer-events-none" />
+            <select
+              value={actionFilter}
+              onChange={(e) => setActionFilter(e.target.value)}
+              className="pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors appearance-none focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+            >
+              <option>All Action Types</option>
+              {uniqueActions.map(a => <option key={a} value={a}>{a}</option>)}
+            </select>
+          </div>
         </div>
 
         {/* Logs Table */}
@@ -142,6 +229,38 @@ const ActivityLogs = ({ activityLogs }) => {
           </div>
         </div>
       </div>
+
+      {/* Clear Logs Confirmation Modal */}
+      {isClearConfirmOpen && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-sm shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="p-6 text-center">
+              <div className="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-red-600 dark:text-red-400 mx-auto mb-4">
+                <AlertTriangle size={32} />
+              </div>
+              <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-2">Clear all activity logs?</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
+                This permanently deletes every log entry (restocks, product changes, etc). Inventory, sales history, and the AI training data are not affected.
+              </p>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setIsClearConfirmOpen(false)}
+                  className="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleClearLogs}
+                  disabled={isClearing}
+                  className="flex-1 bg-red-600 text-white px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-red-700 disabled:opacity-60 transition-colors shadow-sm cursor-pointer"
+                >
+                  {isClearing ? 'Clearing...' : 'Clear Logs'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

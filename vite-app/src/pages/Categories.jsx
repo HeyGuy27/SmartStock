@@ -35,7 +35,7 @@ const CATEGORY_CONFIG = {
   }
 };
 
-export default function Categories({ inventoryData, setCurrentPage, setActiveCategoryFilter, currency, isDemoMode }) {
+export default function Categories({ inventoryData, setCurrentPage, setActiveCategoryFilter, currency, isDemoMode, deadStockDays = 90 }) {
   const categoryStats = useMemo(() => {
     const stats = {
       'Electronics': { skus: 0, value: 0, items: [], lowStockCount: 0, outOfStockCount: 0, deadStockRisk: null, lowStockItem: null, outOfStockItem: null },
@@ -60,7 +60,7 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
         stats[cat].lowStockItem = item;
       }
 
-      if (item.daysUnsold >= 90) {
+      if (item.daysUnsold >= deadStockDays) {
         if (!stats[cat].deadStockRisk || item.daysUnsold > stats[cat].deadStockRisk.daysUnsold) {
           stats[cat].deadStockRisk = item;
         }
@@ -68,7 +68,7 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
     });
 
     return stats;
-  }, [inventoryData]);
+  }, [inventoryData, deadStockDays]);
 
   const handleManageItems = (category) => {
     setActiveCategoryFilter(category);

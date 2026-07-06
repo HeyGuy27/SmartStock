@@ -65,8 +65,28 @@ export function setSimulationSpeed(tickIntervalMs) {
   return apiFetch('/simulation/speed', { method: 'POST', body: JSON.stringify({ tickIntervalMs }) });
 }
 
+export function clearActivityLogs() {
+  return apiFetch('/activity-logs', { method: 'DELETE' });
+}
+
 export function getRecentSales(limit = 20) {
   return apiFetch(`/sales/recent?limit=${limit}`);
+}
+
+export function getProductForecast(sku) {
+  return apiFetch(`/forecast/product/${encodeURIComponent(sku)}`);
+}
+
+export function getProductsTrend() {
+  return apiFetch('/forecast/products-trend');
+}
+
+export function getAppSettings() {
+  return apiFetch('/settings');
+}
+
+export function updateAppSettings(patch) {
+  return apiFetch('/settings', { method: 'PATCH', body: JSON.stringify(patch) });
 }
 
 export function mapSaleFromApi(s) {
@@ -103,6 +123,7 @@ const ACTION_COLORS = {
   'Inventory Update': 'bg-purple-100 text-purple-700',
   'System Restock': 'bg-blue-100 text-blue-700',
   'Auto Restock': 'bg-teal-100 text-teal-700',
+  'Return': 'bg-amber-100 text-amber-700',
   'Product Removed': 'bg-red-100 text-red-700',
   'New Sale': 'bg-green-100 text-green-700',
 };

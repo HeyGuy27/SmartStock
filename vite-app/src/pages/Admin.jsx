@@ -3,10 +3,11 @@ import {
   Users, Settings, Link as LinkIcon, Building2,
   Search, Bell, ShieldCheck, Plus, CheckCircle2,
   AlertCircle, RefreshCw, SlidersHorizontal, UserPlus,
-  PlayCircle
+  PlayCircle, Check
 } from 'lucide-react';
 import Header from '../components/Header';
 import Toggle from '../components/Toggle';
+import { updateAppSettings } from '../api';
 
 const mockUsers = [
   { id: 1, name: 'Jessica Pearson', role: 'System Admin', email: 'jessica.pearson@smartstock.com', status: 'Active', avatar: 'Jessica' },
@@ -27,10 +28,25 @@ const mockBranches = [
   { id: 3, name: 'Eastside Warehouse', isDefault: false, manager: 'Sarah Chen', totalSkus: 45000, capacity: '92%' }
 ];
 
-const Admin = () => {
+const Admin = ({ appSettings, setAppSettings }) => {
   const [activeTab, setActiveTab] = useState('team');
-  const [deadStockDays, setDeadStockDays] = useState(90);
+  const [deadStockDays, setDeadStockDays] = useState(appSettings?.deadStockDays ?? 90);
+  const [defaultThreshold, setDefaultThreshold] = useState(appSettings?.defaultThreshold ?? 20);
   const [restockBufferEnabled, setRestockBufferEnabled] = useState(true);
+  const [savedField, setSavedField] = useState('');
+  const [settingsError, setSettingsError] = useState('');
+
+  const persistSettings = async (patch, fieldKey) => {
+    setSettingsError('');
+    try {
+      const updated = await updateAppSettings(patch);
+      setAppSettings?.(prev => ({ ...prev, ...updated }));
+      setSavedField(fieldKey);
+      setTimeout(() => setSavedField(''), 2000);
+    } catch (err) {
+      setSettingsError(err.message);
+    }
+  };
 
   const tabs = [
     { id: 'team', label: 'Team Management', icon: Users },
@@ -91,11 +107,17 @@ const Admin = () => {
           <div className="space-y-6">
             <div className="flex justify-between items-center">
               <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">System Users</h2>
-              <button className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-sm transition-colors text-sm">
+              <button
+                disabled
+                title="Multi-user management isn't built yet — the app currently supports a single admin account"
+                className="bg-slate-200 dark:bg-slate-700 text-slate-400 dark:text-slate-500 px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 text-sm cursor-not-allowed"
+              >
                 <UserPlus className="w-4 h-4" />
                 Add New User
               </button>
             </div>
+
+            <p className="text-xs text-slate-400 dark:text-slate-500 -mt-2">Example roster shown for illustration — user management isn't wired to the backend yet.</p>
 
             <div className="bg-white dark:bg-slate-800 rounded-[24px] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
               <table className="w-full text-left">
@@ -136,7 +158,7 @@ const Admin = () => {
                         </span>
                       </td>
                       <td className="px-8 py-5 text-right">
-                        <button className="text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 font-medium text-sm transition-colors">
+                        <button disabled title="User management isn't built yet" className="text-slate-300 dark:text-slate-600 font-medium text-sm cursor-not-allowed">
                           Edit
                         </button>
                       </td>
@@ -150,6 +172,10 @@ const Admin = () => {
 
         {/* SYSTEM CONFIGURATION TAB */}
         {activeTab === 'system' && (
+          <div>
+          {settingsError && (
+            <p className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-4 py-2.5 rounded-xl mb-6">Could not save: {settingsError}</p>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="bg-white dark:bg-slate-800 p-8 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col group hover:shadow-md transition-all">
               <div className="w-12 h-12 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
@@ -160,8 +186,19 @@ const Admin = () => {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Default Threshold</label>
-                  <input type="number" defaultValue={20} className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-800 dark:text-slate-200 font-bold outline-none focus:ring-2 focus:ring-blue-500/20" />
+                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-2">
+                    Default Threshold
+                    {savedField === 'defaultThreshold' && <span className="text-green-600 dark:text-green-400 normal-case flex items-center gap-1"><Check className="w-3 h-3" /> Saved</span>}
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={defaultThreshold}
+                    onChange={(e) => setDefaultThreshold(Number(e.target.value))}
+                    onBlur={() => persistSettings({ defaultThreshold }, 'defaultThreshold')}
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-800 dark:text-slate-200 font-bold outline-none focus:ring-2 focus:ring-blue-500/20"
+                  />
+                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1.5">Used to pre-fill the threshold field when adding a new product.</p>
                 </div>
               </div>
             </div>
@@ -174,7 +211,7 @@ const Admin = () => {
               <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">Configure the AI's buffer percentage for predictive restocks.</p>
 
               <div className="space-y-4">
-                <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3">
+                <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3" title="This matches the +10% buffer already baked into the restock formula used across the app — the toggle is for reference, not yet wired to disable it dynamically">
                   <span className="font-bold text-slate-700 dark:text-slate-300">Restock Buffer (%)</span>
                   <div className="flex items-center gap-3">
                     <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">10%</span>
@@ -199,7 +236,10 @@ const Admin = () => {
               <div className="space-y-6">
                 <div>
                   <div className="flex justify-between items-end mb-2">
-                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Inactivity Period (Days)</label>
+                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                      Inactivity Period (Days)
+                      {savedField === 'deadStockDays' && <span className="text-green-600 dark:text-green-400 normal-case flex items-center gap-1"><Check className="w-3 h-3" /> Saved</span>}
+                    </label>
                     <span className="text-lg font-black text-orange-600 dark:text-orange-400">{deadStockDays} Days</span>
                   </div>
                   <input
@@ -208,9 +248,12 @@ const Admin = () => {
                     max="180"
                     step="10"
                     value={deadStockDays}
-                    onChange={(e) => setDeadStockDays(e.target.value)}
+                    onChange={(e) => setDeadStockDays(Number(e.target.value))}
+                    onMouseUp={() => persistSettings({ deadStockDays }, 'deadStockDays')}
+                    onTouchEnd={() => persistSettings({ deadStockDays }, 'deadStockDays')}
                     className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
                   />
+                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1.5">Affects the Dead Stock alerts on Dashboard, Categories, and the notification bell everywhere in the app.</p>
                   <div className="flex justify-between text-xs font-bold text-slate-400 dark:text-slate-500 mt-2">
                     <span>30</span>
                     <span>180</span>
@@ -218,6 +261,7 @@ const Admin = () => {
                 </div>
               </div>
             </div>
+          </div>
           </div>
         )}
 
@@ -266,7 +310,11 @@ const Admin = () => {
                     </p>
                   )}
 
-                  <button className="w-full bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold py-2.5 rounded-xl text-sm transition-colors flex items-center justify-center gap-2">
+                  <button
+                    disabled
+                    title="Third-party integrations aren't wired up yet — this is example data"
+                    className="w-full bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-600 font-bold py-2.5 rounded-xl text-sm cursor-not-allowed flex items-center justify-center gap-2"
+                  >
                     {integration.status === 'Syncing' ? 'Managing...' : 'Manage Configuration'}
                   </button>
                 </div>
@@ -280,11 +328,16 @@ const Admin = () => {
           <div className="space-y-6">
             <div className="flex justify-between items-center">
               <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">Branch Locations</h2>
-              <button className="bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-sm transition-colors text-sm">
+              <button
+                disabled
+                title="Multi-branch support isn't built yet — single branch for now"
+                className="bg-slate-200 dark:bg-slate-700 text-slate-400 dark:text-slate-500 px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 text-sm cursor-not-allowed"
+              >
                 <Plus className="w-4 h-4" />
                 Add Branch
               </button>
             </div>
+            <p className="text-xs text-slate-400 dark:text-slate-500 -mt-4">Example branches shown for illustration — multi-branch data isn't tracked by the backend yet.</p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {mockBranches.map(branch => (
@@ -315,7 +368,11 @@ const Admin = () => {
                     </div>
                   </div>
 
-                  <button className="w-full bg-white dark:bg-slate-800 border-2 border-slate-100 dark:border-slate-700 hover:border-blue-500 dark:hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 text-slate-600 dark:text-slate-300 font-bold py-2.5 rounded-xl text-sm transition-colors relative z-10">
+                  <button
+                    disabled
+                    title="Multi-branch support isn't built yet"
+                    className="w-full bg-slate-50 dark:bg-slate-900/60 border-2 border-slate-100 dark:border-slate-700 text-slate-300 dark:text-slate-600 font-bold py-2.5 rounded-xl text-sm cursor-not-allowed relative z-10"
+                  >
                     View Operations
                   </button>
                 </div>

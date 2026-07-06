@@ -40,7 +40,7 @@ const Sidebar = ({ currentPage, setCurrentPage, currentUser, onLogout }) => {
       {/* Persistent User Profile */}
       <div className="mt-auto pt-6 border-t border-slate-200 dark:border-slate-800 flex items-center gap-3">
         <div className="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden shrink-0">
-          <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?.name || 'Guest'}`} alt="Profile" className="w-full h-full object-cover" />
+          <img src={currentUser?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?.name || 'Guest'}`} alt="Profile" className="w-full h-full object-cover" />
         </div>
         <div className="flex flex-col overflow-hidden flex-1">
           <span className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{currentUser?.name || 'Guest'}</span>

@@ -19,8 +19,30 @@ import {
 import { BarChart, Bar, ResponsiveContainer, Tooltip } from 'recharts';
 import Header from '../components/Header';
 
+const INITIAL_PROMOTIONS = [
+  {
+    id: 'PRM-001', name: 'Winter Clearance', category: 'All Apparel', system: 'Shopify',
+    discount: '15%', start: 'Oct 01, 2023', end: 'Nov 01, 2023',
+    syncStatus: 'Synced', uses: 120, performance: [{ value: 45 }, { value: 60 }, { value: 80 }, { value: 120 }]
+  },
+  {
+    id: 'PRM-002', name: 'Dead Stock Sale', category: 'Accessories', system: 'Shopify',
+    discount: '25%', start: 'Oct 15, 2023', end: 'Nov 15, 2023',
+    syncStatus: 'Synced', uses: 50, performance: [{ value: 20 }, { value: 30 }, { value: 35 }, { value: 50 }]
+  },
+  {
+    id: 'PRM-003', name: 'Weekend Flash', category: 'Electronics', system: 'POS',
+    discount: '$20 off', start: 'Oct 20, 2023', end: 'Oct 22, 2023',
+    syncStatus: 'Pending', uses: 0, performance: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }]
+  },
+];
+
 export default function Promotions({ inventoryData, setCurrentPage, currency }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [promotionsData, setPromotionsData] = useState(INITIAL_PROMOTIONS);
+  const [systemFilter, setSystemFilter] = useState('All Systems');
+  const [dismissedRecIds, setDismissedRecIds] = useState(() => new Set());
+  const [newPromo, setNewPromo] = useState({ product: '', discountType: 'Percentage (%)', value: '', expiry: '' });
 
   const formatMoney = (value) => {
     if (!value) return '$0';
@@ -30,7 +52,7 @@ export default function Promotions({ inventoryData, setCurrentPage, currency }) 
 
   // Dynamically generate AI recommendations based on inventoryData
   // Finding products with daysUnsold > 60
-  const aiRecommendations = inventoryData
+  const aiRecommendations = (inventoryData
     ?.filter(item => item.daysUnsold > 60)
     .map((item, idx) => {
       const isDeadStock = item.daysUnsold > 100;
@@ -43,25 +65,56 @@ export default function Promotions({ inventoryData, setCurrentPage, currency }) 
         clearUnits: item.stock,
         revenuePotential: item.stock * priceVal * (isDeadStock ? 0.8 : 0.85)
       };
-    }) || [];
+    }) || []).filter(rec => !dismissedRecIds.has(rec.id));
 
-  const promotionsData = [
-    {
-      id: 'PRM-001', name: 'Winter Clearance', category: 'All Apparel',
-      discount: '15%', start: 'Oct 01, 2023', end: 'Nov 01, 2023',
-      syncStatus: 'Synced', uses: 120, performance: [{ value: 45 }, { value: 60 }, { value: 80 }, { value: 120 }]
-    },
-    {
-      id: 'PRM-002', name: 'Dead Stock Sale', category: 'Accessories',
-      discount: '25%', start: 'Oct 15, 2023', end: 'Nov 15, 2023',
-      syncStatus: 'Synced', uses: 50, performance: [{ value: 20 }, { value: 30 }, { value: 35 }, { value: 50 }]
-    },
-    {
-      id: 'PRM-003', name: 'Weekend Flash', category: 'Electronics',
-      discount: '$20 off', start: 'Oct 20, 2023', end: 'Oct 22, 2023',
-      syncStatus: 'Pending', uses: 0, performance: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }]
-    },
-  ];
+  const visiblePromotions = systemFilter === 'All Systems'
+    ? promotionsData
+    : promotionsData.filter(p => p.system === systemFilter);
+
+  const handleDismissRec = (id) => {
+    setDismissedRecIds(prev => new Set(prev).add(id));
+  };
+
+  const handleApproveRec = (rec) => {
+    setPromotionsData(prev => [
+      {
+        id: `PRM-${String(prev.length + 1).padStart(3, '0')}`,
+        name: `${rec.product} Clearance`,
+        category: rec.product,
+        system: 'POS',
+        discount: rec.suggestDiscount,
+        start: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+        end: '—',
+        syncStatus: 'Pending',
+        uses: 0,
+        performance: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
+      },
+      ...prev,
+    ]);
+    handleDismissRec(rec.id);
+  };
+
+  const handleCreateCampaign = () => {
+    if (!newPromo.product.trim() || !newPromo.value) return;
+    const discountLabel = newPromo.discountType.startsWith('Percentage') ? `${newPromo.value}%` : `$${newPromo.value} off`;
+    setPromotionsData(prev => [
+      {
+        id: `PRM-${String(prev.length + 1).padStart(3, '0')}`,
+        name: `${newPromo.product} Promotion`,
+        category: newPromo.product,
+        system: 'POS',
+        discount: discountLabel,
+        start: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+        end: newPromo.expiry || '—',
+        syncStatus: 'Pending',
+        uses: 0,
+        performance: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
+      },
+      ...prev,
+    ]);
+    setNewPromo({ product: '', discountType: 'Percentage (%)', value: '', expiry: '' });
+    setIsModalOpen(false);
+  };
 
   return (
     <>
@@ -141,10 +194,16 @@ export default function Promotions({ inventoryData, setCurrentPage, currency }) 
                     </p>
                   </div>
                   <div className="flex items-center gap-3 mt-5">
-                    <button className="flex-1 bg-[#f97316] hover:bg-[#ea580c] text-white px-3 py-2 rounded-lg text-sm font-semibold transition-colors shadow-sm">
+                    <button
+                      onClick={() => handleApproveRec(rec)}
+                      className="flex-1 bg-[#f97316] hover:bg-[#ea580c] text-white px-3 py-2 rounded-lg text-sm font-semibold transition-colors shadow-sm"
+                    >
                       Approve & Sync
                     </button>
-                    <button className="flex-1 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700/50 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 px-3 py-2 rounded-lg text-sm font-semibold transition-colors">
+                    <button
+                      onClick={() => handleDismissRec(rec.id)}
+                      className="flex-1 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700/50 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 px-3 py-2 rounded-lg text-sm font-semibold transition-colors"
+                    >
                       Dismiss
                     </button>
                   </div>
@@ -160,7 +219,11 @@ export default function Promotions({ inventoryData, setCurrentPage, currency }) 
             <div className="p-5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
               <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">Active Campaigns</h2>
               <div className="flex gap-2">
-                <select className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm rounded-lg py-1.5 px-3 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
+                <select
+                  value={systemFilter}
+                  onChange={(e) => setSystemFilter(e.target.value)}
+                  className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm rounded-lg py-1.5 px-3 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                >
                   <option>All Systems</option>
                   <option>Shopify</option>
                   <option>POS</option>
@@ -181,7 +244,7 @@ export default function Promotions({ inventoryData, setCurrentPage, currency }) 
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">
-                  {promotionsData.map((prm) => (
+                  {visiblePromotions.map((prm) => (
                     <tr key={prm.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
                       <td className="py-4 px-6">
                         <p className="font-semibold text-slate-800 dark:text-slate-200">{prm.name}</p>
@@ -246,6 +309,8 @@ export default function Promotions({ inventoryData, setCurrentPage, currency }) 
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={16} />
                   <input
                     type="text"
+                    value={newPromo.product}
+                    onChange={(e) => setNewPromo(p => ({ ...p, product: e.target.value }))}
                     placeholder="Search by SKU or Name..."
                     className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 pl-9 pr-4 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
                   />
@@ -255,7 +320,11 @@ export default function Promotions({ inventoryData, setCurrentPage, currency }) 
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Discount Type</label>
-                  <select className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
+                  <select
+                    value={newPromo.discountType}
+                    onChange={(e) => setNewPromo(p => ({ ...p, discountType: e.target.value }))}
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                  >
                     <option>Percentage (%)</option>
                     <option>Fixed Amount ($)</option>
                   </select>
@@ -264,6 +333,8 @@ export default function Promotions({ inventoryData, setCurrentPage, currency }) 
                   <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Value</label>
                   <input
                     type="number"
+                    value={newPromo.value}
+                    onChange={(e) => setNewPromo(p => ({ ...p, value: e.target.value }))}
                     placeholder="e.g. 15"
                     className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
                   />
@@ -274,6 +345,8 @@ export default function Promotions({ inventoryData, setCurrentPage, currency }) 
                 <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Expiry Date</label>
                 <input
                   type="date"
+                  value={newPromo.expiry}
+                  onChange={(e) => setNewPromo(p => ({ ...p, expiry: e.target.value }))}
                   className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 text-slate-600 dark:text-slate-300"
                 />
               </div>
@@ -304,7 +377,11 @@ export default function Promotions({ inventoryData, setCurrentPage, currency }) 
               >
                 Cancel
               </button>
-              <button className="bg-[#f97316] hover:bg-[#ea580c] text-white px-5 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm">
+              <button
+                onClick={handleCreateCampaign}
+                disabled={!newPromo.product.trim() || !newPromo.value}
+                className="bg-[#f97316] hover:bg-[#ea580c] disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm"
+              >
                 Create Campaign
               </button>
             </div>

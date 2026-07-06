@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  ShoppingCart, RefreshCcw, Package, TrendingUp,
+  ShoppingCart, RefreshCcw, Package, TrendingUp, TrendingDown,
   AlertTriangle, Clock, DollarSign, Box, X
 } from 'lucide-react';
 import {
@@ -8,7 +8,8 @@ import {
   Tooltip, ResponsiveContainer, PieChart, Pie, Cell
 } from 'recharts';
 import Header from '../components/Header';
-import { apiFetch } from '../api';
+import ProductInsightModal from '../components/ProductInsightModal';
+import { apiFetch, getProductsTrend } from '../api';
 
 const CATEGORY_COLORS = { Electronics: '#3b82f6', Lifestyles: '#14b8a6', Accessories: '#f97316' };
 
@@ -21,7 +22,8 @@ const Dashboard = ({
   currency,
   chartMode,
   setChartMode,
-  handleAction
+  handleAction,
+  deadStockDays = 90
 }) => {
   const [purchaseOrders, setPurchaseOrders] = React.useState(null);
 
@@ -29,11 +31,17 @@ const Dashboard = ({
   const [visibleCount, setVisibleCount] = React.useState(3);
   const [summary, setSummary] = React.useState(null);
   const [summaryError, setSummaryError] = React.useState('');
+  const [insightSku, setInsightSku] = React.useState(null);
+  const [trendData, setTrendData] = React.useState(null);
+  const [trendError, setTrendError] = React.useState('');
 
   React.useEffect(() => {
     apiFetch('/dashboard/summary')
       .then(setSummary)
       .catch(err => setSummaryError(err.message));
+    getProductsTrend()
+      .then(setTrendData)
+      .catch(err => setTrendError(err.message));
   }, []);
 
   const handleRestockClick = () => {
@@ -54,7 +62,7 @@ const Dashboard = ({
   };
 
   const lowStockItems = inventoryData.filter(item => item.stock < item.threshold);
-  const deadStockItems = inventoryData.filter(item => item.daysUnsold > 90);
+  const deadStockItems = inventoryData.filter(item => item.daysUnsold > deadStockDays);
 
   const formatPct = (pct) => `${pct > 0 ? '+' : ''}${pct}%`;
 
@@ -181,8 +189,8 @@ const Dashboard = ({
                     formatter={(value, name) => [formatChartValue(value), name === 'actual' ? 'Actual Sales' : 'AI Forecast']}
                     contentStyle={{ borderRadius: '20px', border: 'none', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.1)' }}
                   />
-                  <Area type="monotone" dataKey="actual" stroke="#3b82f6" strokeWidth={4} fill="rgba(59, 130, 246, 0.05)" />
-                  <Area type="monotone" dataKey="predicted" stroke="#f97316" strokeWidth={3} strokeDasharray="10 10" fill="transparent" />
+                  <Area type="monotone" dataKey="actual" stroke="#3b82f6" strokeWidth={4} fill="rgba(59, 130, 246, 0.05)" isAnimationActive={false} />
+                  <Area type="monotone" dataKey="predicted" stroke="#f97316" strokeWidth={3} strokeDasharray="10 10" fill="transparent" isAnimationActive={false} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -193,7 +201,7 @@ const Dashboard = ({
             <div style={{ height: '220px' }}>
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={categoryData} innerRadius={70} outerRadius={90} paddingAngle={8} dataKey="value">
+                  <Pie data={categoryData} innerRadius={70} outerRadius={90} paddingAngle={8} dataKey="value" isAnimationActive={false}>
                     {categoryData.map((entry, index) => <Cell key={index} fill={entry.color} cornerRadius={10} />)}
                   </Pie>
                   <Tooltip />
@@ -222,11 +230,15 @@ const Dashboard = ({
             </div>
             <div className="space-y-6">
               {topSelling.slice(0, visibleCount).map((item, i) => (
-                <div key={i} className="flex items-center justify-between group hover:bg-slate-50 dark:hover:bg-slate-700/50 p-2 rounded-2xl transition-all">
+                <button
+                  key={i}
+                  onClick={() => setInsightSku(item.sku)}
+                  className="w-full flex items-center justify-between group hover:bg-slate-50 dark:hover:bg-slate-700/50 p-2 rounded-2xl transition-all text-left cursor-pointer"
+                >
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 bg-slate-50 dark:bg-slate-700 rounded-2xl flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">{item.img}</div>
                     <div>
-                      <p className="font-bold text-slate-800 dark:text-slate-200">{item.name}</p>
+                      <p className="font-bold text-slate-800 dark:text-slate-200 group-hover:underline">{item.name}</p>
                       <p className="text-xs text-slate-400 dark:text-slate-500 font-mono">{item.sku}</p>
                     </div>
                   </div>
@@ -234,7 +246,7 @@ const Dashboard = ({
                     <p className="text-green-500 font-bold text-sm">{item.growth}</p>
                     <p className="text-[10px] text-slate-300 uppercase font-black tracking-widest">Trend</p>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           </div>
@@ -249,18 +261,22 @@ const Dashboard = ({
             </div>
             <div className="space-y-6">
               {deadStockItems.length > 0 ? deadStockItems.slice(0, visibleCount).map((item, i) => (
-                <div key={i} className="flex flex-col gap-3 p-3 rounded-2xl border border-slate-50 dark:border-slate-700">
+                <button
+                  key={i}
+                  onClick={() => setInsightSku(item.id)}
+                  className="w-full flex flex-col gap-3 p-3 rounded-2xl border border-slate-50 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors text-left group cursor-pointer"
+                >
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 bg-white dark:bg-slate-700 rounded-xl flex items-center justify-center text-2xl shadow-sm">{item.img}</div>
                     <div>
-                      <p className="font-bold text-slate-800 dark:text-slate-200">{item.name}</p>
+                      <p className="font-bold text-slate-800 dark:text-slate-200 group-hover:underline">{item.name}</p>
                       <p className="text-xs text-slate-400 dark:text-slate-500 font-mono">{item.id}</p>
                     </div>
                   </div>
                   <p className="text-xs text-orange-600 dark:text-orange-400 font-bold bg-orange-50 dark:bg-orange-900/20 px-2 py-1 rounded inline-block w-fit">
                     {item.daysUnsold} days unsold
                   </p>
-                </div>
+                </button>
               )) : (
                 <p className="text-slate-400 dark:text-slate-500 italic text-center py-10">No dead stock detected.</p>
               )}
@@ -275,18 +291,82 @@ const Dashboard = ({
             </div>
             <div className="space-y-6">
               {lowStockItems.length > 0 ? lowStockItems.slice(0, visibleCount).map((item, i) => (
-                <div key={i} className="flex items-center justify-between p-2 rounded-2xl">
+                <button
+                  key={i}
+                  onClick={() => setInsightSku(item.id)}
+                  className="w-full flex items-center justify-between p-2 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors text-left group cursor-pointer"
+                >
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 bg-red-50 dark:bg-red-900/20 rounded-2xl flex items-center justify-center text-3xl">{item.img}</div>
                     <div>
-                      <p className="font-bold text-slate-800 dark:text-slate-200">{item.name}</p>
+                      <p className="font-bold text-slate-800 dark:text-slate-200 group-hover:underline">{item.name}</p>
                       <p className="text-xs text-slate-400 dark:text-slate-500 font-mono">{item.id}</p>
                     </div>
                   </div>
                   <p className="text-red-500 dark:text-red-400 font-black text-sm">{item.stock} left</p>
-                </div>
+                </button>
               )) : (
                 <p className="text-green-500 dark:text-green-400 font-bold italic text-center py-10">All stock levels optimal.</p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* AI Trend Signals */}
+        {trendError && (
+          <p className="text-sm text-red-500 dark:text-red-400 mt-8">Could not load AI trend signals: {trendError}</p>
+        )}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+          {/* On the Rise */}
+          <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100 dark:border-slate-700 transition-colors">
+            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 mb-8">
+              <TrendingUp className="w-5 h-5 text-green-500" /> On the Rise
+            </h3>
+            <div className="space-y-6">
+              {trendData?.rising?.length > 0 ? trendData.rising.slice(0, 5).map((item) => (
+                <button
+                  key={item.sku}
+                  onClick={() => setInsightSku(item.sku)}
+                  className="w-full flex items-center justify-between group hover:bg-slate-50 dark:hover:bg-slate-700/50 p-2 rounded-2xl transition-all text-left cursor-pointer"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 bg-green-50 dark:bg-green-900/20 rounded-2xl flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">{item.img}</div>
+                    <div>
+                      <p className="font-bold text-slate-800 dark:text-slate-200 group-hover:underline">{item.name}</p>
+                      <p className="text-xs text-slate-400 dark:text-slate-500 font-mono">{item.sku}</p>
+                    </div>
+                  </div>
+                  <p className="text-green-500 font-bold text-sm">+{item.pctChange}%</p>
+                </button>
+              )) : (
+                <p className="text-slate-400 dark:text-slate-500 italic text-center py-10">No products trending up right now.</p>
+              )}
+            </div>
+          </div>
+
+          {/* In Decline */}
+          <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100 dark:border-slate-700 transition-colors">
+            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 mb-8">
+              <TrendingDown className="w-5 h-5 text-red-500" /> In Decline
+            </h3>
+            <div className="space-y-6">
+              {trendData?.declining?.length > 0 ? trendData.declining.slice(0, 5).map((item) => (
+                <button
+                  key={item.sku}
+                  onClick={() => setInsightSku(item.sku)}
+                  className="w-full flex items-center justify-between group hover:bg-slate-50 dark:hover:bg-slate-700/50 p-2 rounded-2xl transition-all text-left cursor-pointer"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 bg-red-50 dark:bg-red-900/20 rounded-2xl flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">{item.img}</div>
+                    <div>
+                      <p className="font-bold text-slate-800 dark:text-slate-200 group-hover:underline">{item.name}</p>
+                      <p className="text-xs text-slate-400 dark:text-slate-500 font-mono">{item.sku}</p>
+                    </div>
+                  </div>
+                  <p className="text-red-500 font-bold text-sm">{item.pctChange}%</p>
+                </button>
+              )) : (
+                <p className="text-slate-400 dark:text-slate-500 italic text-center py-10">No products trending down right now.</p>
               )}
             </div>
           </div>
@@ -351,6 +431,8 @@ const Dashboard = ({
           </div>
         </div>
       )}
+
+      <ProductInsightModal sku={insightSku} onClose={() => setInsightSku(null)} />
     </div>
   );
 };

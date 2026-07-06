@@ -14,7 +14,7 @@ import AtlasChat from './components/AtlasChat';
 import {
   getToken, login as apiLogin, logout as apiLogout, apiFetch, mapProductFromApi, mapLogFromApi,
   getSimulationStatus, startSimulation, stopSimulation, setSimulationSpeed,
-  getRecentSales, mapSaleFromApi,
+  getRecentSales, mapSaleFromApi, clearActivityLogs,
 } from './api';
 import { AuthContext } from './AuthContext';
 
@@ -33,6 +33,7 @@ function App() {
   const [currency, setCurrency] = useState('USD');
   const [chartMode, setChartMode] = useState('units');
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'system');
+  const [appSettings, setAppSettings] = useState({ deadStockDays: 90, defaultThreshold: 20 });
   const [dynamicSalesData, setDynamicSalesData] = useState([]);
   const [forecastError, setForecastError] = useState('');
 
@@ -56,6 +57,8 @@ function App() {
       .then(logs => setActivityLogs(logs.map(mapLogFromApi)))
       .catch(() => {});
   };
+
+  const handleClearLogs = () => clearActivityLogs().then(refreshActivityLogs);
 
   const refreshInventoryAndLogs = () => {
     Promise.all([apiFetch('/inventory'), apiFetch('/activity-logs'), getRecentSales(30)])
@@ -99,12 +102,13 @@ function App() {
     if (!authToken) return;
     setIsLoadingData(true);
     setDataError('');
-    Promise.all([apiFetch('/inventory'), apiFetch('/activity-logs'), apiFetch('/auth/me'), getRecentSales(30)])
-      .then(([products, logs, me, sales]) => {
+    Promise.all([apiFetch('/inventory'), apiFetch('/activity-logs'), apiFetch('/auth/me'), getRecentSales(30), apiFetch('/settings')])
+      .then(([products, logs, me, sales, settings]) => {
         setInventoryData(products.map(mapProductFromApi));
         setActivityLogs(logs.map(mapLogFromApi));
         setCurrentUser(me.user);
         setRecentSales(sales.map(mapSaleFromApi));
+        setAppSettings(settings);
       })
       .catch((err) => {
         setDataError(err.message);
@@ -197,7 +201,7 @@ function App() {
   if (!authToken) return <Login onLogin={handleLogin} />;
 
   return (
-    <AuthContext.Provider value={{ currentUser, onLogout: handleLogout, inventoryData, setCurrentPage }}>
+    <AuthContext.Provider value={{ currentUser, setCurrentUser, onLogout: handleLogout, inventoryData, setCurrentPage, deadStockDays: appSettings.deadStockDays }}>
     <div className={`${theme === 'dark' ? 'dark' : ''} flex h-screen bg-[#F3F4F6] dark:bg-slate-900 overflow-hidden font-sans transition-colors relative`}>
       <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} currentUser={currentUser} onLogout={handleLogout} />
       <div className="flex-1 h-full overflow-y-auto">
@@ -227,12 +231,12 @@ function App() {
           </div>
         )}
         <ErrorBoundary>
-          {currentPage === 'dashboard' && <Dashboard inventoryData={inventoryData} salesDemandData={dynamicSalesData} setCurrentPage={setCurrentPage} handleGlobalRestock={handleGlobalRestock} isDemoMode={isDemoMode} currency={currency} chartMode={chartMode} setChartMode={setChartMode} handleAction={handleAtlasAction} />}
-          {currentPage === 'products' && <Inventory inventoryData={inventoryData} setInventoryData={setInventoryData} activeCategoryFilter={activeCategoryFilter} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} onMutated={refreshActivityLogs} recentSales={recentSales} activityLogs={activityLogs} />}
+          {currentPage === 'dashboard' && <Dashboard inventoryData={inventoryData} salesDemandData={dynamicSalesData} setCurrentPage={setCurrentPage} handleGlobalRestock={handleGlobalRestock} isDemoMode={isDemoMode} currency={currency} chartMode={chartMode} setChartMode={setChartMode} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} />}
+          {currentPage === 'products' && <Inventory inventoryData={inventoryData} setInventoryData={setInventoryData} activeCategoryFilter={activeCategoryFilter} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} onMutated={refreshActivityLogs} recentSales={recentSales} activityLogs={activityLogs} defaultThreshold={appSettings.defaultThreshold} />}
           {currentPage === 'promotions' && <Promotions inventoryData={inventoryData} setCurrentPage={setCurrentPage} currency={currency} />}
-          {currentPage === 'logs' && <ActivityLogs activityLogs={activityLogs} setCurrentPage={setCurrentPage} />}
-          {currentPage === 'admin' && <Admin setCurrentPage={setCurrentPage} />}
-          {currentPage === 'categories' && <Categories inventoryData={inventoryData} setCurrentPage={setCurrentPage} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} isDemoMode={isDemoMode} />}
+          {currentPage === 'logs' && <ActivityLogs activityLogs={activityLogs} setCurrentPage={setCurrentPage} onClearLogs={handleClearLogs} />}
+          {currentPage === 'admin' && <Admin setCurrentPage={setCurrentPage} appSettings={appSettings} setAppSettings={setAppSettings} />}
+          {currentPage === 'categories' && <Categories inventoryData={inventoryData} setCurrentPage={setCurrentPage} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} isDemoMode={isDemoMode} deadStockDays={appSettings.deadStockDays} />}
           {currentPage === 'reports' && <Reports currency={currency} isDemoMode={isDemoMode} inventoryData={inventoryData} />}
           {currentPage === 'settings' && (
             <Settings
@@ -245,7 +249,7 @@ function App() {
           )}
         </ErrorBoundary>
       </div>
-      <AtlasChat inventoryData={inventoryData} activityLogs={activityLogs} appState={{ theme, currency, isDemoMode, activePage: currentPage, chartMode }} handleAction={handleAtlasAction} />
+      <AtlasChat inventoryData={inventoryData} activityLogs={activityLogs} appState={{ theme, currency, isDemoMode, activePage: currentPage, chartMode }} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} />
     </div>
     </AuthContext.Provider>
   );

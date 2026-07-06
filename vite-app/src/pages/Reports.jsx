@@ -60,6 +60,27 @@ export default function Reports({ isDemoMode, currency, inventoryData = [] }) {
     return totalUnits > 0 ? netRevenue / totalUnits : 0;
   }, [categoryStats, netRevenue]);
 
+  const handleExportPdf = () => {
+    window.print();
+  };
+
+  const handleExportExcel = () => {
+    const headers = ['Product', 'SKU', 'Sold', 'Revenue', 'Margin %'];
+    const rows = dynamicProfitabilityData.map(item => [
+      `"${item.name}"`, `"${item.sku}"`, item.sold, item.revenue, item.margin,
+    ]);
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'SmartStock_Product_Performance.csv';
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[#F3F4F6] dark:bg-slate-900 transition-colors duration-300">
@@ -82,10 +103,16 @@ export default function Reports({ isDemoMode, currency, inventoryData = [] }) {
             </p>
           </div>
           <div className="flex gap-3">
-            <button className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-red-400 hover:text-red-500 text-slate-600 dark:text-slate-300 font-bold px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2 shadow-sm text-sm">
+            <button
+              onClick={handleExportPdf}
+              className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-red-400 hover:text-red-500 text-slate-600 dark:text-slate-300 font-bold px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2 shadow-sm text-sm"
+            >
               <FileText className="w-4 h-4" /> Export to PDF
             </button>
-            <button className="bg-[#14b8a6] hover:bg-[#0d9488] text-white font-bold px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2 shadow-sm text-sm">
+            <button
+              onClick={handleExportExcel}
+              className="bg-[#14b8a6] hover:bg-[#0d9488] text-white font-bold px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2 shadow-sm text-sm"
+            >
               <Download className="w-4 h-4" /> Export to Excel
             </button>
           </div>

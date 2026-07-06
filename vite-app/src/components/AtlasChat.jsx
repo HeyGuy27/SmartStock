@@ -7,9 +7,9 @@ import 'katex/dist/katex.min.css';
 
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
-const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction }) => {
+const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadStockDays = 90 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const deadStockCount = inventoryData.filter(item => item.daysUnsold > 90).length;
+  const deadStockCount = inventoryData.filter(item => item.daysUnsold > deadStockDays).length;
   const hasDeadStock = deadStockCount > 0;
 
   const [messages, setMessages] = useState([]);
