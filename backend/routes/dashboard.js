@@ -26,6 +26,16 @@ function periodTotals(startDate, endDate) {
   `).get(startDate, endDate);
 }
 
+function periodReturns(startDate, endDate) {
+  const row = db.prepare(`
+    SELECT COALESCE(SUM(r.units_returned * p.price), 0) as value
+    FROM returns r
+    JOIN products p ON p.id = r.sku_id
+    WHERE r.date BETWEEN ? AND ?
+  `).get(startDate, endDate);
+  return row.value;
+}
+
 function pctChange(current, previous) {
   if (!previous) return current > 0 ? 100 : 0;
   return Math.round(((current - previous) / previous) * 1000) / 10;
@@ -48,8 +58,11 @@ router.get('/summary', (req, res) => {
 
   const recent = periodTotals(recentStart, recentEnd);
   const previous = periodTotals(prevStart, prevEnd);
+  const recentReturns = periodReturns(recentStart, recentEnd);
+  const prevReturns = periodReturns(prevStart, prevEnd);
 
   const totalSales = Math.round(recent.revenue);
+  const totalReturns = Math.round(recentReturns);
   const totalPurchase = Math.round(recent.revenue * COGS_RATE);
   const profit = totalSales - totalPurchase;
 
@@ -100,12 +113,12 @@ router.get('/summary', (req, res) => {
 
   res.json({
     totalSales,
-    totalReturns: 0,
+    totalReturns,
     totalPurchase,
     profit,
     trends: {
       sales: pctChange(totalSales, prevSales),
-      returns: 0,
+      returns: pctChange(totalReturns, prevReturns),
       purchase: pctChange(totalPurchase, prevPurchase),
       profit: pctChange(profit, prevProfit),
     },

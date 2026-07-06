@@ -9,6 +9,7 @@ import reportsRouter from './routes/reports.js';
 import forecastRouter from './routes/forecast.js';
 import simulationRouter from './routes/simulation.js';
 import salesRouter from './routes/sales.js';
+import settingsRouter from './routes/settings.js';
 import { requireAuth } from './middleware/auth.js';
 import { startSimulation, getSimulationStatus } from './simulation.js';
 
@@ -28,6 +29,7 @@ app.use('/api/reports', requireAuth, reportsRouter);
 app.use('/api/forecast', requireAuth, forecastRouter);
 app.use('/api/simulation', requireAuth, simulationRouter);
 app.use('/api/sales', requireAuth, salesRouter);
+app.use('/api/settings', requireAuth, settingsRouter);
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {

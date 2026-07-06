@@ -75,4 +75,7 @@ db.prepare(`
 `).run(simStartDate.toISOString().slice(0, 10));
 console.log(`Simulation clock initialized at ${simStartDate.toISOString().slice(0, 10)} (stopped).`);
 
+db.prepare(`INSERT INTO app_settings (id, dead_stock_days, default_threshold) VALUES (1, 90, 20)`).run();
+console.log('App settings initialized (dead_stock_days=90, default_threshold=20).');
+
 console.log('--- Seed complete ---');

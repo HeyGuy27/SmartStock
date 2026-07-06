@@ -1,8 +1,11 @@
 DROP TABLE IF EXISTS activity_logs;
+DROP TABLE IF EXISTS returns;
+DROP TABLE IF EXISTS pending_returns;
 DROP TABLE IF EXISTS sales;
 DROP TABLE IF EXISTS products;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS simulation_state;
+DROP TABLE IF EXISTS app_settings;
 
 CREATE TABLE products (
   id                TEXT PRIMARY KEY,
@@ -29,6 +32,27 @@ CREATE TABLE sales (
 CREATE INDEX idx_sales_sku_date ON sales(sku_id, date);
 CREATE INDEX idx_sales_date ON sales(date);
 
+-- Returns that have actually happened (a customer brought something back on this date)
+CREATE TABLE returns (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  sku_id         TEXT NOT NULL REFERENCES products(id),
+  date           TEXT NOT NULL,
+  units_returned INTEGER NOT NULL
+);
+CREATE INDEX idx_returns_sku_date ON returns(sku_id, date);
+CREATE INDEX idx_returns_date ON returns(date);
+
+-- Returns that have been "decided" (a sale triggered one) but whose date hasn't arrived yet —
+-- real returns happen days after purchase, not instantly, so these mature over time as the
+-- simulation's clock advances past return_date.
+CREATE TABLE pending_returns (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  sku_id      TEXT NOT NULL REFERENCES products(id),
+  return_date TEXT NOT NULL,
+  units       INTEGER NOT NULL
+);
+CREATE INDEX idx_pending_returns_date ON pending_returns(return_date);
+
 CREATE TABLE activity_logs (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   timestamp  TEXT NOT NULL,
@@ -42,11 +66,21 @@ CREATE TABLE activity_logs (
 );
 
 CREATE TABLE users (
-  id            INTEGER PRIMARY KEY AUTOINCREMENT,
-  email         TEXT NOT NULL UNIQUE,
-  password_hash TEXT NOT NULL,
-  name          TEXT NOT NULL,
-  role          TEXT NOT NULL DEFAULT 'admin'
+  id                INTEGER PRIMARY KEY AUTOINCREMENT,
+  email             TEXT NOT NULL UNIQUE,
+  password_hash     TEXT NOT NULL,
+  name              TEXT NOT NULL,
+  role              TEXT NOT NULL DEFAULT 'admin',
+  avatar            TEXT,
+  notification_prefs TEXT
+);
+
+-- Single-row table for app-wide settings that used to be hardcoded (e.g. the dead-stock
+-- inactivity threshold), so the Admin page's controls have something real to read/write.
+CREATE TABLE app_settings (
+  id                 INTEGER PRIMARY KEY CHECK (id = 1),
+  dead_stock_days    INTEGER NOT NULL DEFAULT 90,
+  default_threshold  INTEGER NOT NULL DEFAULT 20
 );
 
 -- Single-row table tracking the store simulation's in-game clock and run state
