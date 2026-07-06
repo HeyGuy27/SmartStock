@@ -7,6 +7,7 @@ import xgboost as xgb
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
 from sklearn.metrics import mean_absolute_error
+from jewish_holidays import holiday_flags
 
 print("--- Starting SmartStock Model Training Process ---")
 
@@ -31,9 +32,12 @@ df['year'] = df['date'].dt.year
 df['month'] = df['date'].dt.month
 df['day'] = df['date'].dt.day
 df['dayofweek'] = df['date'].dt.dayofweek
-# Matches generate_data.py's own Nov/Dec (Black Friday/holiday) +50% demand multiplier —
-# giving the model this directly is easier than making it rediscover the exact month cutoff via splits.
-df['is_holiday_season'] = df['month'].isin([11, 12]).astype(int)
+# Matches jewish_holidays.py's demand windows (Passover/Rosh Hashanah/Hanukkah pre-holiday
+# spikes + a sharper Black Friday/Cyber Monday window + a residual general Nov/Dec season) —
+# giving the model these directly is easier than making it rediscover the exact date windows
+# via splits, especially since Jewish holidays shift every year (lunisolar calendar).
+_flags = df['date'].dt.date.apply(holiday_flags).apply(pd.Series)
+df = pd.concat([df, _flags], axis=1)
 
 # 3. Categorical Encoding (Label Encoding)
 le_sku = LabelEncoder()
@@ -59,7 +63,9 @@ df = df.sort_values('date').reset_index(drop=True)
 
 # 4. Define features (X) and target (y)
 features = [
-    'sku_encoded', 'cat_encoded', 'price', 'is_weekend', 'is_promotion', 'is_holiday_season',
+    'sku_encoded', 'cat_encoded', 'price', 'is_weekend', 'is_promotion',
+    'is_passover_window', 'is_rosh_hashanah_window', 'is_hanukkah_window',
+    'is_black_friday_window', 'is_holiday_season',
     'year', 'month', 'day', 'dayofweek', 'lag_7', 'rolling_mean_14', 'rolling_mean_28',
 ]
 X = df[features]

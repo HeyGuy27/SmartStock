@@ -1,45 +1,8 @@
 import { Router } from 'express';
 import db from '../db/connection.js';
+import { getReferenceDate, dateOffset, periodTotals, periodReturns, pctChange } from '../lib/period.js';
 
 const router = Router();
-const COGS_RATE = 0.65;
-
-function getReferenceDate() {
-  const row = db.prepare('SELECT MAX(date) as maxDate FROM sales').get();
-  return row.maxDate;
-}
-
-function dateOffset(dateStr, days) {
-  const d = new Date(`${dateStr}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
-function periodTotals(startDate, endDate) {
-  return db.prepare(`
-    SELECT
-      COALESCE(SUM(s.units_sold * p.price), 0) as revenue,
-      COALESCE(SUM(s.units_sold), 0) as units
-    FROM sales s
-    JOIN products p ON p.id = s.sku_id
-    WHERE s.date BETWEEN ? AND ?
-  `).get(startDate, endDate);
-}
-
-function periodReturns(startDate, endDate) {
-  const row = db.prepare(`
-    SELECT COALESCE(SUM(r.units_returned * p.price), 0) as value
-    FROM returns r
-    JOIN products p ON p.id = r.sku_id
-    WHERE r.date BETWEEN ? AND ?
-  `).get(startDate, endDate);
-  return row.value;
-}
-
-function pctChange(current, previous) {
-  if (!previous) return current > 0 ? 100 : 0;
-  return Math.round(((current - previous) / previous) * 1000) / 10;
-}
 
 router.get('/summary', (req, res) => {
   const referenceDate = getReferenceDate();
@@ -63,11 +26,11 @@ router.get('/summary', (req, res) => {
 
   const totalSales = Math.round(recent.revenue);
   const totalReturns = Math.round(recentReturns);
-  const totalPurchase = Math.round(recent.revenue * COGS_RATE);
+  const totalPurchase = Math.round(recent.cost);
   const profit = totalSales - totalPurchase;
 
   const prevSales = previous.revenue;
-  const prevPurchase = previous.revenue * COGS_RATE;
+  const prevPurchase = previous.cost;
   const prevProfit = prevSales - prevPurchase;
 
   const categoryRows = db.prepare(`

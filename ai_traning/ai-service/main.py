@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 from datetime import datetime
 from typing import List
 
@@ -9,14 +10,20 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# jewish_holidays.py lives one level up, in ai_traning/ (shared with train_model.py).
+sys.path.insert(0, os.path.join(BASE_DIR, ".."))
+from jewish_holidays import holiday_flags
+
 # Must match train_model.py's `features` list in content (order doesn't matter here since
 # we predict from a named DataFrame, which XGBoost aligns to the columns seen during fit).
 FEATURE_COLUMNS = [
-    'sku_encoded', 'cat_encoded', 'price', 'is_weekend', 'is_promotion', 'is_holiday_season',
+    'sku_encoded', 'cat_encoded', 'price', 'is_weekend', 'is_promotion',
+    'is_passover_window', 'is_rosh_hashanah_window', 'is_hanukkah_window',
+    'is_black_friday_window', 'is_holiday_season',
     'year', 'month', 'day', 'dayofweek', 'lag_7', 'rolling_mean_14', 'rolling_mean_28',
 ]
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(BASE_DIR, "..", "smartstock_xgb_model.json")
 ENCODERS_PATH = os.path.join(BASE_DIR, "..", "encoders.json")
 
@@ -64,13 +71,12 @@ def predict(req: ForecastRequest):
     rows = []
     for item in req.items:
         d = datetime.strptime(item.date, "%Y-%m-%d")
-        rows.append({
+        row = {
             'sku_encoded': sku_index.get(item.sku_id, 0),
             'cat_encoded': cat_index.get(item.category, 0),
             'price': item.price,
             'is_weekend': item.is_weekend,
             'is_promotion': item.is_promotion,
-            'is_holiday_season': 1 if d.month in (11, 12) else 0,
             'year': d.year,
             'month': d.month,
             'day': d.day,
@@ -78,7 +84,9 @@ def predict(req: ForecastRequest):
             'lag_7': item.lag_7,
             'rolling_mean_14': item.rolling_mean_14,
             'rolling_mean_28': item.rolling_mean_28,
-        })
+        }
+        row.update(holiday_flags(d.date()))
+        rows.append(row)
 
     X = pd.DataFrame(rows, columns=FEATURE_COLUMNS)
     preds = model.predict(X)

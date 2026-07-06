@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   ShoppingCart, RefreshCcw, Package, TrendingUp, TrendingDown,
-  AlertTriangle, Clock, DollarSign, Box, X
+  AlertTriangle, Clock, DollarSign, Box, X, Loader2
 } from 'lucide-react';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid,
@@ -22,6 +22,9 @@ const Dashboard = ({
   currency,
   chartMode,
   setChartMode,
+  chartPeriod = 'weekly',
+  setChartPeriod,
+  isForecastLoading = false,
   handleAction,
   deadStockDays = 90
 }) => {
@@ -44,8 +47,8 @@ const Dashboard = ({
       .catch(err => setTrendError(err.message));
   }, []);
 
-  const handleRestockClick = () => {
-    const pos = handleGlobalRestock();
+  const handleRestockClick = async () => {
+    const pos = await handleGlobalRestock();
     if (pos && pos.length > 0) {
       setPurchaseOrders(pos);
     }
@@ -158,8 +161,13 @@ const Dashboard = ({
               <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 {chartMode === 'revenue' ? <DollarSign className="w-5 h-5 text-blue-500" /> : <Box className="w-5 h-5 text-blue-500" />}
                 {chartMode === 'revenue' ? 'Sales Revenue' : 'Units Sold'} Forecast
+                {isForecastLoading && <Loader2 className="w-4 h-4 text-slate-300 dark:text-slate-500 animate-spin" />}
               </h3>
               <div className="flex gap-2">
+                <div className="flex bg-slate-100 dark:bg-slate-700 p-1 rounded-xl">
+                  <button onClick={() => setChartPeriod?.('weekly')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${chartPeriod === 'weekly' ? 'bg-white shadow-sm text-slate-800' : 'text-slate-400'}`}>Weekly</button>
+                  <button onClick={() => setChartPeriod?.('monthly')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${chartPeriod === 'monthly' ? 'bg-white shadow-sm text-slate-800' : 'text-slate-400'}`}>Monthly</button>
+                </div>
                 <div className="flex bg-slate-100 dark:bg-slate-700 p-1 rounded-xl">
                   <button onClick={() => setChartMode('units')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${chartMode === 'units' ? 'bg-white shadow-sm text-slate-800' : 'text-slate-400'}`}>Units</button>
                   <button onClick={() => setChartMode('revenue')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${chartMode === 'revenue' ? 'bg-white shadow-sm text-slate-800' : 'text-slate-400'}`}>Revenue</button>
@@ -189,8 +197,8 @@ const Dashboard = ({
                     formatter={(value, name) => [formatChartValue(value), name === 'actual' ? 'Actual Sales' : 'AI Forecast']}
                     contentStyle={{ borderRadius: '20px', border: 'none', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.1)' }}
                   />
-                  <Area type="monotone" dataKey="actual" stroke="#3b82f6" strokeWidth={4} fill="rgba(59, 130, 246, 0.05)" isAnimationActive={false} />
-                  <Area type="monotone" dataKey="predicted" stroke="#f97316" strokeWidth={3} strokeDasharray="10 10" fill="transparent" isAnimationActive={false} />
+                  <Area type="monotone" dataKey="actual" stroke="#3b82f6" strokeWidth={4} fill="rgba(59, 130, 246, 0.05)" animationDuration={600} />
+                  <Area type="monotone" dataKey="predicted" stroke="#f97316" strokeWidth={3} strokeDasharray="10 10" fill="transparent" animationDuration={600} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>

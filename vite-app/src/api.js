@@ -77,6 +77,14 @@ export function getProductForecast(sku) {
   return apiFetch(`/forecast/product/${encodeURIComponent(sku)}`);
 }
 
+export function getPeriodReports(type) {
+  return apiFetch(`/reports/periods?type=${type}`);
+}
+
+export function getProductSalesHistory(sku) {
+  return apiFetch(`/reports/product/${encodeURIComponent(sku)}`);
+}
+
 export function getProductsTrend() {
   return apiFetch('/forecast/products-trend');
 }

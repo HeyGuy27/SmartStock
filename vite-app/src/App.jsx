@@ -32,10 +32,12 @@ function App() {
   const isDemoMode = !!simulationStatus?.is_running;
   const [currency, setCurrency] = useState('USD');
   const [chartMode, setChartMode] = useState('units');
+  const [chartPeriod, setChartPeriod] = useState('weekly');
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'system');
   const [appSettings, setAppSettings] = useState({ deadStockDays: 90, defaultThreshold: 20 });
   const [dynamicSalesData, setDynamicSalesData] = useState([]);
   const [forecastError, setForecastError] = useState('');
+  const [isForecastLoading, setIsForecastLoading] = useState(false);
 
   const handleLogin = async (email, password) => {
     const user = await apiLogin(email, password);
@@ -93,10 +95,10 @@ function App() {
     if (!authToken || !simulationStatus?.is_running) return;
     const dataInterval = setInterval(() => {
       refreshInventoryAndLogs();
-      apiFetch(`/forecast/weekly?mode=${chartMode}`).then(setDynamicSalesData).catch(() => {});
+      apiFetch(`/forecast/weekly?mode=${chartMode}&period=${chartPeriod}`).then(setDynamicSalesData).catch(() => {});
     }, 4000);
     return () => clearInterval(dataInterval);
-  }, [authToken, simulationStatus?.is_running, chartMode]);
+  }, [authToken, simulationStatus?.is_running, chartMode, chartPeriod]);
 
   useEffect(() => {
     if (!authToken) return;
@@ -120,10 +122,18 @@ function App() {
   useEffect(() => {
     if (!authToken) return;
     setForecastError('');
-    apiFetch(`/forecast/weekly?mode=${chartMode}`)
+    // Only show the loading spinner if the request is still pending after 200ms — cached
+    // responses return in ~50ms, so a fast toggle never flashes a spinner at all.
+    const showLoadingTimer = setTimeout(() => setIsForecastLoading(true), 200);
+    apiFetch(`/forecast/weekly?mode=${chartMode}&period=${chartPeriod}`)
       .then(setDynamicSalesData)
-      .catch(err => setForecastError(err.message));
-  }, [authToken, chartMode]);
+      .catch(err => setForecastError(err.message))
+      .finally(() => {
+        clearTimeout(showLoadingTimer);
+        setIsForecastLoading(false);
+      });
+    return () => clearTimeout(showLoadingTimer);
+  }, [authToken, chartMode, chartPeriod]);
 
   useEffect(() => {
     const root = window.document.documentElement;
@@ -133,59 +143,39 @@ function App() {
     localStorage.setItem('theme', theme);
   }, [theme]);
 
-  const handleGlobalRestock = () => {
-    let itemsRestocked = 0;
-    const restockedItems = [];
-    const updates = []; // {id, newStock, previousStock} — applied to the real backend below
+  // AI-driven global restock: the server sizes every below-threshold product's reorder from
+  // the forecasting model in one batched call (see backend/lib/restockRecommendation.js), so
+  // this is now async — no more optimistic client-side formula.
+  const handleGlobalRestock = async () => {
+    let restocked;
+    try {
+      restocked = await apiFetch('/inventory/restock-all', { method: 'POST' });
+    } catch {
+      return false;
+    }
+    if (!restocked || restocked.length === 0) return false;
 
     setInventoryData(prev => prev.map(item => {
-      if (parseInt(item.stock) < parseInt(item.threshold)) {
-        itemsRestocked++;
-        const newStock = parseInt(item.threshold) + 5 + Math.ceil(0.1 * item.threshold);
-
-        // Simulate supplier and lead time
-        const supplierName = item.category === 'Electronics' ? 'TechCorp' : (item.category === 'Lifestyles' ? 'HomeEssentials' : 'StyleBrand Inc.');
-        const leadTime = item.category === 'Electronics' ? 14 : (item.category === 'Lifestyles' ? 7 : 10);
-
-        restockedItems.push({
-          ...item,
-          orderQty: newStock - parseInt(item.stock),
-          supplierName,
-          leadTime
-        });
-        updates.push({ id: item.id, newStock, previousStock: item.stock });
-
-        return { ...item, stock: newStock };
-      }
-      return item;
+      const match = restocked.find(r => r.id === item.id);
+      return match ? { ...item, stock: match.newStock } : item;
     }));
 
-    if (itemsRestocked > 0) {
-      // Persist each restock to the real backend (each PATCH also creates a real activity log entry server-side),
-      // reverting any item whose update fails, then refresh logs so the new entries appear.
-      Promise.all(
-        updates.map(u =>
-          apiFetch(`/inventory/${u.id}`, { method: 'PATCH', body: JSON.stringify({ stock: u.newStock }) }).catch(() => {
-            setInventoryData(prev => prev.map(i => (i.id === u.id ? { ...i, stock: u.previousStock } : i)));
-          })
-        )
-      ).then(refreshActivityLogs);
+    // Group by supplier (cosmetic only — lead time itself now comes from the server's single
+    // shared source of truth in backend/lib/leadTime.js, not a separate client-side guess).
+    const poMap = {};
+    restocked.forEach(item => {
+      const supplierName = item.category === 'Electronics' ? 'TechCorp' : (item.category === 'Lifestyles' ? 'HomeEssentials' : 'StyleBrand Inc.');
+      if (!poMap[supplierName]) {
+        poMap[supplierName] = { supplierName, leadTime: item.leadTimeDays, totalCost: 0, items: [] };
+      }
+      const cost = item.price * 0.65; // using the 65% cost simulation
+      poMap[supplierName].items.push(item);
+      poMap[supplierName].totalCost += item.orderQty * cost;
+    });
 
-      // Group by supplier
-      const poMap = {};
-      restockedItems.forEach(item => {
-        if (!poMap[item.supplierName]) {
-          poMap[item.supplierName] = { supplierName: item.supplierName, leadTime: item.leadTime, totalCost: 0, items: [] };
-        }
-        const price = (typeof item.price === 'string' ? parseFloat(item.price.replace(/[^0-9.-]+/g,"")) : item.price) || 0;
-        const cost = price * 0.65; // using the 65% cost simulation
-        poMap[item.supplierName].items.push(item);
-        poMap[item.supplierName].totalCost += item.orderQty * cost;
-      });
+    refreshActivityLogs();
 
-      return Object.values(poMap);
-    }
-    return false;
+    return Object.values(poMap);
   };
 
   const handleAtlasAction = (action) => {
@@ -231,7 +221,7 @@ function App() {
           </div>
         )}
         <ErrorBoundary>
-          {currentPage === 'dashboard' && <Dashboard inventoryData={inventoryData} salesDemandData={dynamicSalesData} setCurrentPage={setCurrentPage} handleGlobalRestock={handleGlobalRestock} isDemoMode={isDemoMode} currency={currency} chartMode={chartMode} setChartMode={setChartMode} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} />}
+          {currentPage === 'dashboard' && <Dashboard inventoryData={inventoryData} salesDemandData={dynamicSalesData} setCurrentPage={setCurrentPage} handleGlobalRestock={handleGlobalRestock} isDemoMode={isDemoMode} currency={currency} chartMode={chartMode} setChartMode={setChartMode} chartPeriod={chartPeriod} setChartPeriod={setChartPeriod} isForecastLoading={isForecastLoading} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} />}
           {currentPage === 'products' && <Inventory inventoryData={inventoryData} setInventoryData={setInventoryData} activeCategoryFilter={activeCategoryFilter} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} onMutated={refreshActivityLogs} recentSales={recentSales} activityLogs={activityLogs} defaultThreshold={appSettings.defaultThreshold} />}
           {currentPage === 'promotions' && <Promotions inventoryData={inventoryData} setCurrentPage={setCurrentPage} currency={currency} />}
           {currentPage === 'logs' && <ActivityLogs activityLogs={activityLogs} setCurrentPage={setCurrentPage} onClearLogs={handleClearLogs} />}

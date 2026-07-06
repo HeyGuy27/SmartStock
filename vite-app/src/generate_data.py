@@ -1,8 +1,14 @@
 import pandas as pd
 import numpy as np
 import random
+import sys
+import os
 from datetime import datetime, timedelta
 import json
+
+# jewish_holidays.py lives in ai_traning/, a sibling of this file's parent directory.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'ai_traning'))
+from jewish_holidays import demand_multiplier
 
 # 1. Load the Data
 items_data = [
@@ -104,19 +110,21 @@ all_records = []
 for current_date in date_range:
     is_weekend = current_date.weekday() >= 5 # 5 is Saturday, 6 is Sunday
     month = current_date.month
+    holiday_multiplier = demand_multiplier(current_date.date())
 
     for item in items_data:
         # Base expected sales (Poisson distribution handles count data well)
         expected_sales = item['baseline_demand']
-        
+
         # Add Weekly Seasonality: Increase sales on weekends by ~30%
         if is_weekend:
             expected_sales *= 1.3
-            
-        # Add Annual Seasonality: Spike in Nov/Dec (Black Friday / Holidays)
-        if month in [11, 12]:
-            expected_sales *= 1.5
-            
+
+        # Add Seasonality: Passover/Rosh Hashanah/Hanukkah pre-holiday spikes + a sharper
+        # Black Friday/Cyber Monday window (see ai_traning/jewish_holidays.py for the exact
+        # windows/multipliers) — replaces the old flat "any day in Nov/Dec" +50% rule.
+        expected_sales *= holiday_multiplier
+
         # Add Promotions: 5% chance of a promotion on any given day for an item (boosts sales)
         is_promo = 1 if random.random() < 0.05 else 0
         if is_promo:

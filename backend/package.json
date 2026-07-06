@@ -9,8 +9,9 @@
     "seed": "node db/seed.js"
   },
   "dependencies": {
-    "better-sqlite3": "^11.9.1",
+    "@hebcal/core": "^6.6.0",
     "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.9.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",

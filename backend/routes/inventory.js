@@ -1,7 +1,24 @@
 import { Router } from 'express';
 import db from '../db/connection.js';
+import { getReferenceDate } from '../lib/demandForecast.js';
+import { getLeadTimeDays } from '../lib/leadTime.js';
+import {
+  getRecommendedRestockQty,
+  getRecommendedRestockQtyBatch,
+  staticFallbackTarget,
+} from '../lib/restockRecommendation.js';
 
 const router = Router();
+
+// No sales history yet (e.g. a freshly seeded DB) means there's nothing for the AI model to
+// forecast from — fall back straight to the static formula rather than calling the AI service.
+function fallbackRecommendation(product) {
+  return {
+    recommendedQty: staticFallbackTarget(product.threshold) - product.stock,
+    leadTimeDays: getLeadTimeDays(product.category),
+    usedFallback: true,
+  };
+}
 
 function logActivity({ user, action, item, sku, change }) {
   db.prepare(`
@@ -95,6 +112,79 @@ router.patch('/:id', (req, res) => {
 
   const result = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
   res.json(result);
+});
+
+// AI-driven single-product restock: sizes the reorder to cover predicted demand over the
+// product's lead time (see backend/lib/restockRecommendation.js), replacing the old flat
+// threshold+5+10% formula that used to live client-side in Inventory.jsx.
+router.post('/:id/restock', async (req, res) => {
+  const { id } = req.params;
+  const product = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
+  if (!product) return res.status(404).json({ error: `Product ${id} not found` });
+
+  const referenceDate = getReferenceDate();
+  const rec = referenceDate
+    ? await getRecommendedRestockQty(product, referenceDate)
+    : fallbackRecommendation(product);
+
+  const restockAmount = Math.max(1, rec.recommendedQty);
+  const newStock = product.stock + restockAmount;
+  db.prepare('UPDATE products SET stock = ? WHERE id = ?').run(newStock, id);
+
+  logActivity({
+    user: req.user,
+    action: 'Restock',
+    item: product.name,
+    sku: id,
+    change: `+${restockAmount}`,
+  });
+
+  const updated = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
+  res.json({
+    ...updated,
+    restockMeta: { recommendedQty: restockAmount, leadTimeDays: rec.leadTimeDays, usedFallback: rec.usedFallback },
+  });
+});
+
+// AI-driven bulk restock: one batched AI call across every below-threshold product (not one
+// call per product), then a single fast synchronous transaction applies all the results —
+// replaces the old per-item flat formula that used to live client-side in App.jsx.
+router.post('/restock-all', async (req, res) => {
+  const products = db.prepare('SELECT * FROM products WHERE stock < threshold').all();
+  if (products.length === 0) return res.json([]);
+
+  const referenceDate = getReferenceDate();
+  const recMap = referenceDate
+    ? await getRecommendedRestockQtyBatch(products, referenceDate)
+    : new Map(products.map((p) => [p.id, fallbackRecommendation(p)]));
+
+  const results = [];
+  const applyRestocks = db.transaction(() => {
+    for (const p of products) {
+      const rec = recMap.get(p.id);
+      const restockAmount = Math.max(1, rec.recommendedQty);
+      const newStock = p.stock + restockAmount;
+      db.prepare('UPDATE products SET stock = ? WHERE id = ?').run(newStock, p.id);
+      results.push({
+        id: p.id,
+        name: p.name,
+        category: p.category,
+        img: p.img,
+        price: p.price,
+        orderQty: restockAmount,
+        leadTimeDays: rec.leadTimeDays,
+        usedFallback: rec.usedFallback,
+        newStock,
+      });
+    }
+  });
+  applyRestocks();
+
+  results.forEach((r) => {
+    logActivity({ user: req.user, action: 'Restock', item: r.name, sku: r.id, change: `+${r.orderQty}` });
+  });
+
+  res.json(results);
 });
 
 router.delete('/:id', (req, res) => {

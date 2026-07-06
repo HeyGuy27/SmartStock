@@ -14,16 +14,34 @@ console.log('--- Seeding SmartStock database ---');
 db.exec(schemaSql);
 console.log('Schema created.');
 
+// Realistic, category-differentiated cost-as-fraction-of-price ranges, so margin actually varies
+// by category and product instead of being a single flat rate for all 75 SKUs. Electronics run
+// thinner margins (competitive, commoditized); Lifestyles/Accessories carry more markup — matches
+// typical real-world retail margin bands for these kinds of goods.
+const COST_RATIO_RANGE = {
+  Electronics: [0.72, 0.82],
+  Lifestyles: [0.58, 0.68],
+  Accessories: [0.52, 0.62],
+};
+
+function costFor(price, category) {
+  const [lo, hi] = COST_RATIO_RANGE[category] || [0.65, 0.65];
+  const ratio = lo + Math.random() * (hi - lo);
+  return Math.round(price * ratio * 100) / 100;
+}
+
 const insertProduct = db.prepare(`
-  INSERT INTO products (id, name, category, price, stock, threshold, img, last_sold_date, days_unsold, revenue_potential)
-  VALUES (@id, @name, @category, @price, @stock, @threshold, @img, @lastSoldDate, @daysUnsold, @revenuePotential)
+  INSERT INTO products (id, name, category, price, cost, stock, threshold, img, last_sold_date, days_unsold, revenue_potential)
+  VALUES (@id, @name, @category, @price, @cost, @stock, @threshold, @img, @lastSoldDate, @daysUnsold, @revenuePotential)
 `);
 
 const seedProducts = db.transaction((items) => {
   for (const item of items) {
+    const price = Number(String(item.price).replace(/[^0-9.-]+/g, ''));
     insertProduct.run({
       ...item,
-      price: Number(String(item.price).replace(/[^0-9.-]+/g, '')),
+      price,
+      cost: costFor(price, item.category),
     });
   }
 });

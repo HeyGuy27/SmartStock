@@ -12,6 +12,7 @@ CREATE TABLE products (
   name              TEXT NOT NULL,
   category          TEXT NOT NULL,
   price             REAL NOT NULL,
+  cost              REAL NOT NULL DEFAULT 0,
   stock             INTEGER NOT NULL,
   threshold         INTEGER NOT NULL,
   img               TEXT,

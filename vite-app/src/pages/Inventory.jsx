@@ -23,7 +23,8 @@ import {
   CheckCircle2,
   ShoppingCart,
   PackagePlus,
-  Sparkles
+  Sparkles,
+  Loader2
 } from 'lucide-react';
 import Header from '../components/Header';
 import ProductInsightModal from '../components/ProductInsightModal';
@@ -35,6 +36,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deleteItemLocation, setDeleteItemLocation] = useState(null); // stores item ID to delete
   const [restockSuccess, setRestockSuccess] = useState(null); // stores item ID for success animation
+  const [restockPendingIds, setRestockPendingIds] = useState(() => new Set()); // item IDs awaiting the AI-driven restock response
   const [searchQuery, setSearchQuery] = useState('');
   const [actionError, setActionError] = useState('');
   const [isSavingProduct, setIsSavingProduct] = useState(false);
@@ -107,22 +109,26 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
     }
   };
 
-  // Handle Smart Restock Logic
-  const handleQuickRestock = async (id, threshold) => {
-    const item = inventoryData.find(i => i.id === id);
-    if (!item) return;
-    const previousStock = item.stock;
-    const newStockAmount = threshold + 5 + Math.ceil(0.1 * threshold);
-    setInventoryData(prevData => prevData.map(i => (i.id === id ? { ...i, stock: newStockAmount } : i)));
+  // AI-driven restock: the server sizes the reorder from the forecasting model (see
+  // backend/lib/restockRecommendation.js), so the quantity isn't known until it responds —
+  // no more optimistic update, just a pending state while the AI round-trip is in flight.
+  const handleQuickRestock = async (id) => {
     setActionError('');
+    setRestockPendingIds(prev => new Set(prev).add(id));
     try {
-      await apiFetch(`/inventory/${id}`, { method: 'PATCH', body: JSON.stringify({ stock: newStockAmount }) });
+      const updated = await apiFetch(`/inventory/${id}/restock`, { method: 'POST' });
+      setInventoryData(prevData => prevData.map(i => (i.id === id ? mapProductFromApi(updated) : i)));
       onMutated?.();
       setRestockSuccess(id);
       setTimeout(() => setRestockSuccess(null), 2000);
     } catch (err) {
       setActionError(err.message);
-      setInventoryData(prevData => prevData.map(i => (i.id === id ? { ...i, stock: previousStock } : i)));
+    } finally {
+      setRestockPendingIds(prev => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
     }
   };
 
@@ -433,11 +439,14 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                         <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                           {item.stock < item.threshold && (
                             <button
-                              onClick={(e) => { e.stopPropagation(); handleQuickRestock(item.id, item.threshold); }}
-                              className="p-1.5 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900/40 rounded-lg transition-colors border border-transparent hover:border-orange-200 dark:hover:border-orange-800 shadow-sm flex items-center gap-1"
-                              title="Smart Quick Restock"
+                              onClick={(e) => { e.stopPropagation(); handleQuickRestock(item.id); }}
+                              disabled={restockPendingIds.has(item.id)}
+                              className="p-1.5 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900/40 rounded-lg transition-colors border border-transparent hover:border-orange-200 dark:hover:border-orange-800 shadow-sm flex items-center gap-1 disabled:opacity-50 disabled:cursor-wait"
+                              title="Smart Quick Restock (AI-sized)"
                             >
-                              {restockSuccess === item.id ? (
+                              {restockPendingIds.has(item.id) ? (
+                                <Loader2 size={16} className="animate-spin" />
+                              ) : restockSuccess === item.id ? (
                                 <CheckCircle2 size={16} className="text-green-500" />
                               ) : (
                                 <Zap size={16} />

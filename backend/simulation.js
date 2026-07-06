@@ -1,16 +1,14 @@
 import db from './db/connection.js';
+import { getRecommendedRestockQtyBatch } from './lib/restockRecommendation.js';
+import { getHolidayMultiplier } from './lib/jewishHolidays.js';
 
-let intervalHandle = null;
+let tickTimeoutHandle = null;
+let isRunning = false;
 let baselineDemandCache = null;
 
 function isWeekend(dateStr) {
   const day = new Date(`${dateStr}T00:00:00Z`).getUTCDay(); // 0=Sun..6=Sat
   return day === 0 || day === 6;
-}
-
-function isHolidaySeason(dateStr) {
-  const month = new Date(`${dateStr}T00:00:00Z`).getUTCMonth() + 1;
-  return month === 11 || month === 12;
 }
 
 function dateOffset(dateStr, days) {
@@ -101,11 +99,11 @@ function getBaselineDemand() {
   return baselineDemandCache;
 }
 
-function advanceOneDay() {
+async function advanceOneDay() {
   const state = db.prepare('SELECT * FROM simulation_state WHERE id = 1').get();
   const simDate = state.current_date;
   const weekend = isWeekend(simDate) ? 1 : 0;
-  const holidaySeason = isHolidaySeason(simDate);
+  const holidayMultiplier = getHolidayMultiplier(simDate);
 
   // Apply any returns whose delay has matured as of today, BEFORE today's sales are computed,
   // so returned stock is genuinely available to sell again the same day.
@@ -144,12 +142,13 @@ function advanceOneDay() {
   `);
 
   const restocked = [];
+  const needsRestock = []; // staged inside the transaction below, resolved via an AI call after it commits
 
   const runDay = db.transaction(() => {
     for (const p of products) {
       let expected = demand.get(p.id) ?? 2;
       if (weekend) expected *= 1.3;
-      if (holidaySeason) expected *= 1.5;
+      expected *= holidayMultiplier;
       const isPromo = Math.random() < 0.05 ? 1 : 0;
       if (isPromo) expected *= 2.0;
 
@@ -175,12 +174,10 @@ function advanceOneDay() {
       const newLastSoldDate = unitsSold > 0 ? simDate : p.last_sold_date;
       const newDaysUnsold = unitsSold > 0 ? 0 : (p.days_unsold || 0) + 1;
 
+      // The actual restock amount depends on an AI forecast call, which can't happen inside this
+      // synchronous transaction — just stage which products need it and at what stock they're at.
       if (newStock < p.threshold) {
-        const idealTarget = p.threshold + 5 + Math.ceil(0.1 * p.threshold);
-        const idealAmount = idealTarget - newStock;
-        const restockAmount = Math.max(1, Math.round(idealAmount * pickOrderAccuracy()));
-        restocked.push({ id: p.id, name: p.name, amount: restockAmount });
-        newStock += restockAmount;
+        needsRestock.push({ id: p.id, name: p.name, category: p.category, price: p.price, threshold: p.threshold, stock: newStock });
       }
 
       updateProduct.run(newStock, newLastSoldDate, newDaysUnsold, p.id);
@@ -191,6 +188,28 @@ function advanceOneDay() {
 
   runDay();
 
+  // Outside any transaction: getRecommendedRestockQtyBatch already falls back to the static
+  // formula per lead-time bucket if the AI service times out or errors, so it should never throw
+  // in practice — this catch is a last-resort safety net (e.g. a genuine bug) that skips
+  // restocking for today rather than crashing the tick. Self-healing: any product left
+  // understocked will simply reappear in needsRestock on tomorrow's tick.
+  if (needsRestock.length > 0) {
+    try {
+      const recMap = await getRecommendedRestockQtyBatch(needsRestock, simDate);
+      const applyRestocks = db.transaction(() => {
+        for (const p of needsRestock) {
+          const rec = recMap.get(p.id);
+          const restockAmount = Math.max(1, Math.round(rec.recommendedQty * pickOrderAccuracy()));
+          db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(restockAmount, p.id);
+          restocked.push({ id: p.id, name: p.name, amount: restockAmount });
+        }
+      });
+      applyRestocks();
+    } catch (err) {
+      console.error(`Restock batch failed for ${simDate}, will retry next tick:`, err);
+    }
+  }
+
   restocked.forEach(r => {
     logActivity({ action: 'Auto Restock', item: r.name, sku: r.id, change: `+${r.amount}`, timestamp: `${simDate} 00:00:00` });
   });
@@ -198,36 +217,49 @@ function advanceOneDay() {
   return { simDate, restockedCount: restocked.length };
 }
 
-export function startSimulation(tickIntervalMs) {
-  stopSimulation();
-  db.prepare('UPDATE simulation_state SET is_running = 1, tick_interval_ms = ? WHERE id = 1').run(tickIntervalMs);
-  intervalHandle = setInterval(() => {
+// advanceOneDay now awaits an AI call on restock-heavy days, so a fixed-clock setInterval could
+// start tick N+1 before tick N finishes — two overlapping ticks racing on simulation_state/products
+// would be a real correctness bug. Instead, self-reschedule: only queue the next tick once the
+// current one (including its AI work) has fully resolved. `generation` guards against a rarer
+// case too: if stop() then start() both fire while a tick is still mid-AI-call, the stale tick's
+// own reschedule check must not fire once it finally resolves — otherwise a stop/restart could
+// spawn two independent overlapping tick chains.
+let currentTickIntervalMs = 3000;
+let simulationGeneration = 0;
+
+function scheduleNextTick(generation) {
+  tickTimeoutHandle = setTimeout(async () => {
     try {
-      advanceOneDay();
+      await advanceOneDay();
     } catch (err) {
       console.error('Simulation tick failed:', err);
     }
-  }, tickIntervalMs);
+    if (isRunning && generation === simulationGeneration) scheduleNextTick(generation);
+  }, currentTickIntervalMs);
+}
+
+export function startSimulation(tickIntervalMs) {
+  stopSimulation();
+  currentTickIntervalMs = tickIntervalMs;
+  isRunning = true;
+  simulationGeneration += 1;
+  db.prepare('UPDATE simulation_state SET is_running = 1, tick_interval_ms = ? WHERE id = 1').run(tickIntervalMs);
+  scheduleNextTick(simulationGeneration);
 }
 
 export function setTickInterval(tickIntervalMs) {
+  currentTickIntervalMs = tickIntervalMs;
   db.prepare('UPDATE simulation_state SET tick_interval_ms = ? WHERE id = 1').run(tickIntervalMs);
-  if (intervalHandle) {
-    clearInterval(intervalHandle);
-    intervalHandle = setInterval(() => {
-      try {
-        advanceOneDay();
-      } catch (err) {
-        console.error('Simulation tick failed:', err);
-      }
-    }, tickIntervalMs);
-  }
+  // Takes effect on the next scheduled tick — same "eventually consistent" behavior as before,
+  // but without cancelling a tick that's already in flight.
 }
 
 export function stopSimulation() {
-  if (intervalHandle) {
-    clearInterval(intervalHandle);
-    intervalHandle = null;
+  isRunning = false;
+  simulationGeneration += 1; // invalidates any in-flight tick's reschedule check
+  if (tickTimeoutHandle) {
+    clearTimeout(tickTimeoutHandle);
+    tickTimeoutHandle = null;
   }
   db.prepare('UPDATE simulation_state SET is_running = 0 WHERE id = 1').run();
 }
