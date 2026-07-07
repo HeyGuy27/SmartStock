@@ -1,11 +1,22 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Bell, AlertTriangle, Clock, Settings, LogOut, CheckCircle2, Building2 } from 'lucide-react';
+import { ChevronDown, Bell, AlertTriangle, Clock, Settings, LogOut, CheckCircle2, Building2, TrendingUp, TrendingDown, ShieldAlert, ArrowRight, Trash2 } from 'lucide-react';
 import { useAuth } from '../AuthContext';
+import ProductInsightModal from './ProductInsightModal';
+import ConfirmModal from './ConfirmModal';
+
+const ALERT_ICONS = {
+  anomaly_spike: { Icon: TrendingUp, color: 'text-orange-500' },
+  anomaly_drop: { Icon: TrendingDown, color: 'text-red-500' },
+  shrinkage: { Icon: ShieldAlert, color: 'text-purple-600' },
+};
 
 export default function Header() {
-  const { currentUser, onLogout, inventoryData, setCurrentPage, deadStockDays = 90 } = useAuth();
+  const { currentUser, onLogout, inventoryData, setCurrentPage, deadStockDays = 90, serverAlerts = [], onMarkAlertRead, onClearAllAlerts } = useAuth();
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [insightSku, setInsightSku] = useState(null);
+  const [insightAlertContext, setInsightAlertContext] = useState(null);
+  const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
   const notifRef = useRef(null);
   const profileRef = useRef(null);
 
@@ -26,12 +37,18 @@ export default function Header() {
     () => (inventoryData || []).filter(item => item.daysUnsold > deadStockDays),
     [inventoryData, deadStockDays]
   );
-  const alertCount = lowStockItems.length + deadStockItems.length;
+  const alertCount = lowStockItems.length + deadStockItems.length + serverAlerts.length;
 
   const goTo = (page) => {
     setCurrentPage(page);
     setIsNotifOpen(false);
     setIsProfileOpen(false);
+  };
+
+  const openInsight = (sku, alertContext = null) => {
+    setInsightSku(sku);
+    setInsightAlertContext(alertContext);
+    setIsNotifOpen(false);
   };
 
   return (
@@ -74,7 +91,18 @@ export default function Header() {
             <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-700 overflow-hidden z-50 animate-in fade-in zoom-in duration-150">
               <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
                 <h4 className="font-bold text-sm text-slate-800 dark:text-slate-200">Notifications</h4>
-                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">{alertCount} active</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">{alertCount} active</span>
+                  {serverAlerts.length > 0 && (
+                    <button
+                      onClick={() => setIsClearConfirmOpen(true)}
+                      title="Clear all alerts"
+                      className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors cursor-pointer"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="max-h-80 overflow-y-auto divide-y divide-slate-50 dark:divide-slate-700/50">
                 {alertCount === 0 && (
@@ -86,7 +114,7 @@ export default function Header() {
                 {lowStockItems.map(item => (
                   <button
                     key={`low-${item.id}`}
-                    onClick={() => goTo('products')}
+                    onClick={() => openInsight(item.id, { type: 'low_stock', detail: { stock: item.stock, threshold: item.threshold } })}
                     className="w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors cursor-pointer"
                   >
                     <AlertTriangle className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
@@ -99,7 +127,7 @@ export default function Header() {
                 {deadStockItems.map(item => (
                   <button
                     key={`dead-${item.id}`}
-                    onClick={() => goTo('products')}
+                    onClick={() => openInsight(item.id, { type: 'dead_stock', detail: { daysUnsold: item.daysUnsold } })}
                     className="w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors cursor-pointer"
                   >
                     <Clock className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
@@ -109,10 +137,49 @@ export default function Header() {
                     </div>
                   </button>
                 ))}
+                {serverAlerts.map(alert => {
+                  const { Icon, color } = ALERT_ICONS[alert.type] || { Icon: AlertTriangle, color: 'text-slate-500' };
+                  return (
+                    <button
+                      key={`server-${alert.id}`}
+                      onClick={() => { openInsight(alert.sku_id, alert); onMarkAlertRead?.(alert.id); }}
+                      className="w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors cursor-pointer"
+                    >
+                      <Icon className={`w-4 h-4 ${color} shrink-0 mt-0.5`} />
+                      <div>
+                        <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">{alert.message}</p>
+                        <p className="text-xs text-slate-400 dark:text-slate-500">{alert.sku_id} &middot; {alert.created_at}</p>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
+              {alertCount > 0 && (
+                <button
+                  onClick={() => goTo('alerts')}
+                  className="w-full text-center px-4 py-2.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors cursor-pointer border-t border-slate-100 dark:border-slate-700 flex items-center justify-center gap-1.5"
+                >
+                  View all alerts <ArrowRight size={12} />
+                </button>
+              )}
             </div>
           )}
         </div>
+
+        <ProductInsightModal
+          sku={insightSku}
+          alertContext={insightAlertContext}
+          onClose={() => { setInsightSku(null); setInsightAlertContext(null); }}
+        />
+
+        <ConfirmModal
+          open={isClearConfirmOpen}
+          title="Clear all alerts?"
+          message="This permanently deletes every sales-anomaly and shrinkage alert. Low-stock and dead-stock warnings are based on live inventory and are not affected."
+          confirmLabel="Clear All"
+          onCancel={() => setIsClearConfirmOpen(false)}
+          onConfirm={() => { onClearAllAlerts?.(); setIsClearConfirmOpen(false); }}
+        />
 
         <div className="h-8 w-[1px] bg-slate-200 dark:bg-slate-700 mx-1"></div>
 

@@ -4,6 +4,7 @@ import { MessageCircle, X, Send, Bot, User, BarChart2, Activity, ShieldAlert, Za
 import { BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer, Cell } from 'recharts';
 import { InlineMath, BlockMath } from 'react-katex';
 import 'katex/dist/katex.min.css';
+import { formatMoney } from '../utils/formatMoney';
 
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
@@ -254,7 +255,7 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadSt
             {suggestions.map((item, idx) => (
               <div key={idx} className="flex flex-col gap-1 text-sm p-2 bg-slate-50 dark:bg-slate-800 rounded">
                 <div className="font-semibold">{item.name} ({item.id})</div>
-                <div className="text-slate-500 dark:text-slate-400">Unsold: {item.daysUnsold} days | Potential: {appState.currency === 'USD' ? '$' : '€'}{item.revenuePotential}</div>
+                <div className="text-slate-500 dark:text-slate-400">Unsold: {item.daysUnsold} days | Potential: {formatMoney(item.revenuePotential, appState.currency, appState.exchangeRateUsdToIls)}</div>
                 <div className="text-emerald-600 dark:text-emerald-400 font-medium">Suggested Discount: {item.suggestedDiscount}%</div>
               </div>
             ))}

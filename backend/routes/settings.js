@@ -1,13 +1,16 @@
 import { Router } from 'express';
 import db from '../db/connection.js';
+import { getUsdToIlsRate } from '../lib/exchangeRate.js';
 
 const router = Router();
 
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   const row = db.prepare('SELECT dead_stock_days, default_threshold FROM app_settings WHERE id = 1').get();
+  const exchangeRateUsdToIls = await getUsdToIlsRate();
   res.json({
     deadStockDays: row?.dead_stock_days ?? 90,
     defaultThreshold: row?.default_threshold ?? 20,
+    exchangeRateUsdToIls,
   });
 });
 

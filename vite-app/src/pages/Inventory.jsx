@@ -28,11 +28,23 @@ import {
 } from 'lucide-react';
 import Header from '../components/Header';
 import ProductInsightModal from '../components/ProductInsightModal';
+import SortableTh from '../components/SortableTh';
 import { apiFetch, mapProductFromApi } from '../api';
+import { formatMoney as sharedFormatMoney } from '../utils/formatMoney';
+
+const STATUS_RANK = { 'Out of Stock': 0, 'Low Stock': 1, 'In Stock': 2 };
+
+// Matches the category color scheme used on the Categories page (colorTokens in Categories.jsx).
+const CATEGORY_BADGE = {
+  Electronics: 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-300 border-blue-200 dark:border-blue-800/50',
+  Lifestyles: 'bg-teal-50 dark:bg-teal-900/20 text-teal-600 dark:text-teal-300 border-teal-200 dark:border-teal-800/50',
+  Accessories: 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-300 border-orange-200 dark:border-orange-800/50',
+};
+const DEFAULT_CATEGORY_BADGE = 'bg-slate-50 dark:bg-slate-900/20 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
 
 const RESTOCK_ACTIONS = new Set(['Auto Restock', 'Restock', 'System Restock']);
 
-export default function Inventory({ setCurrentPage, inventoryData, setInventoryData, activeCategoryFilter = 'All Categories', setActiveCategoryFilter, currency, onMutated, recentSales = [], activityLogs = [], defaultThreshold = 20 }) {
+export default function Inventory({ setCurrentPage, inventoryData, setInventoryData, activeCategoryFilter = 'All Categories', setActiveCategoryFilter, currency, exchangeRateUsdToIls, onMutated, recentSales = [], activityLogs = [], defaultThreshold = 20 }) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deleteItemLocation, setDeleteItemLocation] = useState(null); // stores item ID to delete
   const [restockSuccess, setRestockSuccess] = useState(null); // stores item ID for success animation
@@ -46,6 +58,8 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
   const [editItem, setEditItem] = useState(null);
   const [editForm, setEditForm] = useState({ name: '', category: '', price: '', threshold: '' });
   const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [sortBy, setSortBy] = useState(null);
+  const [sortDir, setSortDir] = useState('desc');
 
   const statusOf = (item) => {
     if (item.stock === 0) return 'Out of Stock';
@@ -61,6 +75,23 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
     const matchesStatus = stockStatusFilter === 'All' || statusOf(item) === stockStatusFilter;
     return matchesCategory && matchesSearch && matchesStatus;
   });
+
+  const sortedData = sortBy ? [...filteredData].sort((a, b) => {
+    const dir = sortDir === 'asc' ? 1 : -1;
+    switch (sortBy) {
+      case 'name': return a.name.localeCompare(b.name) * dir;
+      case 'category': return a.category.localeCompare(b.category) * dir;
+      case 'stock': return (a.stock - b.stock) * dir;
+      case 'price': return (Number(a.price) - Number(b.price)) * dir;
+      case 'status': return (STATUS_RANK[statusOf(a)] - STATUS_RANK[statusOf(b)]) * dir;
+      default: return 0;
+    }
+  }) : filteredData;
+
+  const handleSort = (key) => {
+    if (sortBy === key) setSortDir(d => (d === 'desc' ? 'asc' : 'desc'));
+    else { setSortBy(key); setSortDir('desc'); }
+  };
 
   const openEditModal = (item) => {
     setEditForm({ name: item.name, category: item.category, price: item.price, threshold: item.threshold });
@@ -192,15 +223,14 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
     if (price === null || price === undefined || price === '') return '';
     const val = typeof price === 'string' ? parseFloat(price.replace(/[^0-9.-]+/g, '')) : price;
     if (isNaN(val)) return String(price);
-    if (currency === 'ILS') return `₪${Math.round(val * 3.6).toLocaleString()}`;
-    return `$${val.toFixed(2)}`;
+    return sharedFormatMoney(val, currency, exchangeRateUsdToIls);
   };
 
   const recentRestocks = activityLogs.filter(log => RESTOCK_ACTIONS.has(log.action)).slice(0, 15);
 
   const downloadCSV = () => {
     const headers = ['Name', 'SKU', 'Category', 'Stock', 'Price'];
-    const rows = filteredData.map(item => [
+    const rows = sortedData.map(item => [
       `"${item.name}"`,
       `"${item.id}"`,
       `"${item.category}"`,
@@ -375,16 +405,16 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
               <table className="w-full text-left border-collapse min-w-[1000px]">
                 <thead>
                   <tr className="bg-slate-50/80 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold text-xs uppercase tracking-wider">
-                    <th className="py-4 px-6 w-[40%]">Product Info</th>
-                    <th className="py-4 px-6">Category</th>
-                    <th className="py-4 px-6">Stock Level</th>
-                    <th className="py-4 px-6">Price</th>
-                    <th className="py-4 px-6 text-center">Status</th>
+                    <SortableTh label="Product Info" sortKey="name" activeSort={sortBy} activeDir={sortDir} onSort={handleSort} className="py-4 px-6 w-[40%]" />
+                    <SortableTh label="Category" sortKey="category" activeSort={sortBy} activeDir={sortDir} onSort={handleSort} className="py-4 px-6" />
+                    <SortableTh label="Stock Level" sortKey="stock" activeSort={sortBy} activeDir={sortDir} onSort={handleSort} className="py-4 px-6" />
+                    <SortableTh label="Price" sortKey="price" activeSort={sortBy} activeDir={sortDir} onSort={handleSort} className="py-4 px-6" />
+                    <SortableTh label="Status" sortKey="status" activeSort={sortBy} activeDir={sortDir} onSort={handleSort} className="py-4 px-6 text-center" />
                     <th className="py-4 px-6 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
-                  {filteredData.map((item) => (
+                  {sortedData.map((item) => (
                     <tr
                       key={item.id}
                       onClick={() => setInsightSku(item.id)}
@@ -403,7 +433,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                         </div>
                       </td>
                       <td className="py-4 px-6">
-                        <span className="inline-flex items-center justify-center px-2.5 py-1 text-xs font-semibold bg-blue-50 dark:bg-blue-900/30 text-[#1e3a8a] dark:text-blue-300 rounded-md border border-blue-100 dark:border-blue-800 whitespace-nowrap">
+                        <span className={`inline-flex items-center justify-center px-2.5 py-1 text-xs font-semibold rounded-md border whitespace-nowrap ${CATEGORY_BADGE[item.category] || DEFAULT_CATEGORY_BADGE}`}>
                           {item.category}
                         </span>
                       </td>
@@ -471,7 +501,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                       </td>
                     </tr>
                   ))}
-                  {filteredData.length === 0 && (
+                  {sortedData.length === 0 && (
                     <tr>
                       <td colSpan="6" className="py-16 text-center">
                         <div className="flex flex-col items-center justify-center">

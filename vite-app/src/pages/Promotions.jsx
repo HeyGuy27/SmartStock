@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { BarChart, Bar, ResponsiveContainer, Tooltip } from 'recharts';
 import Header from '../components/Header';
+import { formatMoney as sharedFormatMoney } from '../utils/formatMoney';
 
 const INITIAL_PROMOTIONS = [
   {
@@ -37,18 +38,14 @@ const INITIAL_PROMOTIONS = [
   },
 ];
 
-export default function Promotions({ inventoryData, setCurrentPage, currency }) {
+export default function Promotions({ inventoryData, setCurrentPage, currency, exchangeRateUsdToIls }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [promotionsData, setPromotionsData] = useState(INITIAL_PROMOTIONS);
   const [systemFilter, setSystemFilter] = useState('All Systems');
   const [dismissedRecIds, setDismissedRecIds] = useState(() => new Set());
   const [newPromo, setNewPromo] = useState({ product: '', discountType: 'Percentage (%)', value: '', expiry: '' });
 
-  const formatMoney = (value) => {
-    if (!value) return '$0';
-    if (currency === 'ILS') return `₪${Math.round(value * 3.6).toLocaleString()}`;
-    return `$${Math.round(value).toLocaleString()}`;
-  };
+  const formatMoney = (value) => sharedFormatMoney(value, currency, exchangeRateUsdToIls);
 
   // Dynamically generate AI recommendations based on inventoryData
   // Finding products with daysUnsold > 60

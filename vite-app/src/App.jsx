@@ -9,12 +9,14 @@ import Admin from './pages/Admin';
 import Categories from './pages/Categories';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
+import Alerts from './pages/Alerts';
 import ErrorBoundary from './components/ErrorBoundary';
 import AtlasChat from './components/AtlasChat';
 import {
   getToken, login as apiLogin, logout as apiLogout, apiFetch, mapProductFromApi, mapLogFromApi,
   getSimulationStatus, startSimulation, stopSimulation, setSimulationSpeed,
-  getRecentSales, mapSaleFromApi, clearActivityLogs,
+  getRecentSales, mapSaleFromApi, clearActivityLogs, getAlerts, markAlertRead,
+  clearAllAlerts, markAllAlertsRead,
 } from './api';
 import { AuthContext } from './AuthContext';
 
@@ -34,10 +36,11 @@ function App() {
   const [chartMode, setChartMode] = useState('units');
   const [chartPeriod, setChartPeriod] = useState('weekly');
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'system');
-  const [appSettings, setAppSettings] = useState({ deadStockDays: 90, defaultThreshold: 20 });
+  const [appSettings, setAppSettings] = useState({ deadStockDays: 90, defaultThreshold: 20, exchangeRateUsdToIls: null });
   const [dynamicSalesData, setDynamicSalesData] = useState([]);
   const [forecastError, setForecastError] = useState('');
   const [isForecastLoading, setIsForecastLoading] = useState(false);
+  const [serverAlerts, setServerAlerts] = useState([]);
 
   const handleLogin = async (email, password) => {
     const user = await apiLogin(email, password);
@@ -72,6 +75,25 @@ function App() {
       .catch(() => {});
   };
 
+  const refreshServerAlerts = () => {
+    getAlerts(true).then(setServerAlerts).catch(() => {});
+  };
+
+  const handleMarkAlertRead = (id) => {
+    setServerAlerts(prev => prev.filter(a => a.id !== id));
+    markAlertRead(id).catch(() => {});
+  };
+
+  const handleClearAllAlerts = () => {
+    setServerAlerts([]);
+    clearAllAlerts().catch(() => {});
+  };
+
+  const handleMarkAllAlertsRead = () => {
+    setServerAlerts([]);
+    markAllAlertsRead().catch(() => {});
+  };
+
   const handleStartSimulation = (tickIntervalMs) =>
     startSimulation(tickIntervalMs).then(setSimulationStatus).catch(err => setDataError(err.message));
   const handleStopSimulation = () =>
@@ -95,6 +117,7 @@ function App() {
     if (!authToken || !simulationStatus?.is_running) return;
     const dataInterval = setInterval(() => {
       refreshInventoryAndLogs();
+      refreshServerAlerts();
       apiFetch(`/forecast/weekly?mode=${chartMode}&period=${chartPeriod}`).then(setDynamicSalesData).catch(() => {});
     }, 4000);
     return () => clearInterval(dataInterval);
@@ -117,6 +140,7 @@ function App() {
         if (err.message.includes('Session expired')) handleLogout();
       })
       .finally(() => setIsLoadingData(false));
+    refreshServerAlerts();
   }, [authToken]);
 
   useEffect(() => {
@@ -191,7 +215,7 @@ function App() {
   if (!authToken) return <Login onLogin={handleLogin} />;
 
   return (
-    <AuthContext.Provider value={{ currentUser, setCurrentUser, onLogout: handleLogout, inventoryData, setCurrentPage, deadStockDays: appSettings.deadStockDays }}>
+    <AuthContext.Provider value={{ currentUser, setCurrentUser, onLogout: handleLogout, inventoryData, setCurrentPage, deadStockDays: appSettings.deadStockDays, serverAlerts, onMarkAlertRead: handleMarkAlertRead, onClearAllAlerts: handleClearAllAlerts, onMarkAllAlertsRead: handleMarkAllAlertsRead }}>
     <div className={`${theme === 'dark' ? 'dark' : ''} flex h-screen bg-[#F3F4F6] dark:bg-slate-900 overflow-hidden font-sans transition-colors relative`}>
       <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} currentUser={currentUser} onLogout={handleLogout} />
       <div className="flex-1 h-full overflow-y-auto">
@@ -221,13 +245,14 @@ function App() {
           </div>
         )}
         <ErrorBoundary>
-          {currentPage === 'dashboard' && <Dashboard inventoryData={inventoryData} salesDemandData={dynamicSalesData} setCurrentPage={setCurrentPage} handleGlobalRestock={handleGlobalRestock} isDemoMode={isDemoMode} currency={currency} chartMode={chartMode} setChartMode={setChartMode} chartPeriod={chartPeriod} setChartPeriod={setChartPeriod} isForecastLoading={isForecastLoading} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} />}
-          {currentPage === 'products' && <Inventory inventoryData={inventoryData} setInventoryData={setInventoryData} activeCategoryFilter={activeCategoryFilter} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} onMutated={refreshActivityLogs} recentSales={recentSales} activityLogs={activityLogs} defaultThreshold={appSettings.defaultThreshold} />}
-          {currentPage === 'promotions' && <Promotions inventoryData={inventoryData} setCurrentPage={setCurrentPage} currency={currency} />}
+          {currentPage === 'dashboard' && <Dashboard inventoryData={inventoryData} salesDemandData={dynamicSalesData} setCurrentPage={setCurrentPage} handleGlobalRestock={handleGlobalRestock} isDemoMode={isDemoMode} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} chartMode={chartMode} setChartMode={setChartMode} chartPeriod={chartPeriod} setChartPeriod={setChartPeriod} isForecastLoading={isForecastLoading} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} serverAlerts={serverAlerts} />}
+          {currentPage === 'products' && <Inventory inventoryData={inventoryData} setInventoryData={setInventoryData} activeCategoryFilter={activeCategoryFilter} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} onMutated={refreshActivityLogs} recentSales={recentSales} activityLogs={activityLogs} defaultThreshold={appSettings.defaultThreshold} />}
+          {currentPage === 'promotions' && <Promotions inventoryData={inventoryData} setCurrentPage={setCurrentPage} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} />}
           {currentPage === 'logs' && <ActivityLogs activityLogs={activityLogs} setCurrentPage={setCurrentPage} onClearLogs={handleClearLogs} />}
           {currentPage === 'admin' && <Admin setCurrentPage={setCurrentPage} appSettings={appSettings} setAppSettings={setAppSettings} />}
-          {currentPage === 'categories' && <Categories inventoryData={inventoryData} setCurrentPage={setCurrentPage} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} isDemoMode={isDemoMode} deadStockDays={appSettings.deadStockDays} />}
-          {currentPage === 'reports' && <Reports currency={currency} isDemoMode={isDemoMode} inventoryData={inventoryData} />}
+          {currentPage === 'categories' && <Categories inventoryData={inventoryData} setCurrentPage={setCurrentPage} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} isDemoMode={isDemoMode} deadStockDays={appSettings.deadStockDays} />}
+          {currentPage === 'reports' && <Reports currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} isDemoMode={isDemoMode} inventoryData={inventoryData} />}
+          {currentPage === 'alerts' && <Alerts inventoryData={inventoryData} deadStockDays={appSettings.deadStockDays} />}
           {currentPage === 'settings' && (
             <Settings
               currency={currency} setCurrency={setCurrency} theme={theme} setTheme={setTheme}
@@ -239,7 +264,7 @@ function App() {
           )}
         </ErrorBoundary>
       </div>
-      <AtlasChat inventoryData={inventoryData} activityLogs={activityLogs} appState={{ theme, currency, isDemoMode, activePage: currentPage, chartMode }} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} />
+      <AtlasChat inventoryData={inventoryData} activityLogs={activityLogs} appState={{ theme, currency, exchangeRateUsdToIls: appSettings.exchangeRateUsdToIls, isDemoMode, activePage: currentPage, chartMode }} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} />
     </div>
     </AuthContext.Provider>
   );

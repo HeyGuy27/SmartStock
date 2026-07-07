@@ -1,9 +1,9 @@
 import React from 'react';
-import { X, TrendingUp, TrendingDown, Minus, PackageSearch, Clock } from 'lucide-react';
+import { X, TrendingUp, TrendingDown, Minus, PackageSearch, Clock, AlertTriangle, ShieldAlert, History } from 'lucide-react';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
-import { getProductForecast } from '../api';
+import { getProductForecast, getActivityLogsForSku, mapLogFromApi } from '../api';
 
 const TREND_STYLES = {
   rising: {
@@ -23,10 +23,61 @@ const TREND_STYLES = {
   },
 };
 
-export default function ProductInsightModal({ sku, onClose }) {
+const SEVERITY_BANNER = {
+  low: 'bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-900/20 dark:border-amber-800/40 dark:text-amber-400',
+  medium: 'bg-orange-50 border-orange-200 text-orange-700 dark:bg-orange-900/20 dark:border-orange-800/40 dark:text-orange-400',
+  high: 'bg-red-50 border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-800/40 dark:text-red-400',
+};
+
+const SHRINKAGE_BANNER = 'bg-purple-50 border-purple-200 text-purple-700 dark:bg-purple-900/20 dark:border-purple-800/40 dark:text-purple-400';
+
+// Builds the "why you're seeing this" banner. Server alerts (anomaly/shrinkage) already carry a
+// good message with the right numbers baked in — reuse it verbatim so the modal never says
+// something different from what the bell dropdown showed. The two client-only types have no
+// server message, so their copy is built from `detail` here.
+function describeAlert(alertContext) {
+  if (!alertContext) return null;
+  const { type, severity, message, detail = {} } = alertContext;
+
+  if (type === 'low_stock') {
+    return {
+      Icon: AlertTriangle,
+      bannerClass: SEVERITY_BANNER.low,
+      title: 'Running low on stock',
+      description: `Only ${detail.stock} units left — below the restock threshold of ${detail.threshold}.`,
+    };
+  }
+  if (type === 'dead_stock') {
+    return {
+      Icon: Clock,
+      bannerClass: SEVERITY_BANNER.medium,
+      title: 'Not selling — dead stock risk',
+      description: `No sales in ${detail.daysUnsold} days. Consider a promotion or markdown.`,
+    };
+  }
+  if (type === 'shrinkage') {
+    return {
+      Icon: ShieldAlert,
+      bannerClass: SHRINKAGE_BANNER,
+      title: 'Unaccounted inventory loss',
+      description: message,
+    };
+  }
+  if (type === 'anomaly_spike') {
+    return { Icon: TrendingUp, bannerClass: SEVERITY_BANNER[severity] || SEVERITY_BANNER.low, title: 'Unusual sales spike', description: message };
+  }
+  if (type === 'anomaly_drop') {
+    return { Icon: TrendingDown, bannerClass: SEVERITY_BANNER[severity] || SEVERITY_BANNER.low, title: 'Unusual sales drop', description: message };
+  }
+  return null;
+}
+
+export default function ProductInsightModal({ sku, alertContext, onClose }) {
   const [data, setData] = React.useState(null);
   const [error, setError] = React.useState('');
   const [loading, setLoading] = React.useState(true);
+  const [activityLogs, setActivityLogs] = React.useState([]);
+  const [activityLoading, setActivityLoading] = React.useState(true);
 
   React.useEffect(() => {
     if (!sku) return;
@@ -37,12 +88,20 @@ export default function ProductInsightModal({ sku, onClose }) {
       .then(setData)
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
+
+    setActivityLoading(true);
+    getActivityLogsForSku(sku, 8)
+      .then((logs) => setActivityLogs(logs.map(mapLogFromApi)))
+      .catch(() => setActivityLogs([]))
+      .finally(() => setActivityLoading(false));
   }, [sku]);
 
   if (!sku) return null;
 
   const trendInfo = data ? TREND_STYLES[data.trend] || TREND_STYLES.stable : null;
   const TrendIcon = trendInfo?.icon;
+  const alertInfo = describeAlert(alertContext);
+  const AlertIcon = alertInfo?.Icon;
 
   return (
     <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -59,6 +118,16 @@ export default function ProductInsightModal({ sku, onClose }) {
             <X size={20} />
           </button>
         </div>
+
+        {alertInfo && (
+          <div className={`flex items-start gap-3 px-5 py-4 border-b ${alertInfo.bannerClass}`}>
+            <AlertIcon size={18} className="shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-bold">{alertInfo.title}</p>
+              <p className="text-sm opacity-90">{alertInfo.description}</p>
+            </div>
+          </div>
+        )}
 
         <div className="p-6 max-h-[75vh] overflow-y-auto space-y-5">
           {loading && (
@@ -127,6 +196,35 @@ export default function ProductInsightModal({ sku, onClose }) {
               </div>
             </>
           )}
+
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2 flex items-center gap-1.5">
+              <History size={13} /> Recent Activity
+            </p>
+            {activityLoading && (
+              <p className="text-sm text-slate-400 dark:text-slate-500 py-2">Loading recent activity…</p>
+            )}
+            {!activityLoading && activityLogs.length === 0 && (
+              <p className="text-sm text-slate-400 dark:text-slate-500 py-2">No recent activity recorded for this product.</p>
+            )}
+            {!activityLoading && activityLogs.length > 0 && (
+              <div className="flex flex-col gap-2">
+                {activityLogs.map((log) => (
+                  <div key={log.id} className="flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900/50 rounded-lg px-3 py-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className={`px-2 py-1 rounded-md text-[10px] font-black uppercase tracking-wider shrink-0 ${log.actionColor}`}>
+                        {log.action}
+                      </span>
+                      <span className="text-xs text-slate-400 dark:text-slate-500 truncate">{log.timestamp} &middot; {log.user}</span>
+                    </div>
+                    <span className={`px-2 py-1 rounded-md text-xs font-black shrink-0 ${log.changeColor}`}>
+                      {log.change}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

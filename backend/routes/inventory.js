@@ -74,6 +74,14 @@ router.post('/', (req, res) => {
     change: `+${Number(stock) || 0}`,
   });
 
+  // Ground-truth baseline for shrinkage detection (see backend/lib/shrinkageDetection.js) — every
+  // product needs one, not just those present at migration time, or shrinkage detection silently
+  // never works for products created after that point.
+  db.prepare(`
+    INSERT INTO stock_baselines (sku_id, baseline_date, baseline_stock, last_alert_gap)
+    VALUES (?, ?, ?, 0)
+  `).run(id, getReferenceDate() ?? new Date().toISOString().slice(0, 10), Number(stock) || 0);
+
   const created = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
   res.status(201).json(created);
 });
@@ -196,6 +204,7 @@ router.delete('/:id', (req, res) => {
   }
 
   db.prepare('DELETE FROM products WHERE id = ?').run(id);
+  db.prepare('DELETE FROM stock_baselines WHERE sku_id = ?').run(id);
 
   logActivity({
     user: req.user,

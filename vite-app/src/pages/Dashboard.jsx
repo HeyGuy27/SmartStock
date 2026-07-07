@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   ShoppingCart, RefreshCcw, Package, TrendingUp, TrendingDown,
-  AlertTriangle, Clock, DollarSign, Box, X, Loader2
+  AlertTriangle, Clock, DollarSign, Box, X, Loader2, ShieldAlert
 } from 'lucide-react';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid,
@@ -10,6 +10,7 @@ import {
 import Header from '../components/Header';
 import ProductInsightModal from '../components/ProductInsightModal';
 import { apiFetch, getProductsTrend } from '../api';
+import { formatMoney as sharedFormatMoney, convertToDisplayCurrency } from '../utils/formatMoney';
 
 const CATEGORY_COLORS = { Electronics: '#3b82f6', Lifestyles: '#14b8a6', Accessories: '#f97316' };
 
@@ -20,13 +21,15 @@ const Dashboard = ({
   handleGlobalRestock,
   isDemoMode,
   currency,
+  exchangeRateUsdToIls,
   chartMode,
   setChartMode,
   chartPeriod = 'weekly',
   setChartPeriod,
   isForecastLoading = false,
   handleAction,
-  deadStockDays = 90
+  deadStockDays = 90,
+  serverAlerts = []
 }) => {
   const [purchaseOrders, setPurchaseOrders] = React.useState(null);
 
@@ -54,10 +57,7 @@ const Dashboard = ({
     }
   };
 
-  const formatMoney = (value) => {
-    if (currency === 'ILS') return `₪${Math.round(value * 3.6).toLocaleString()}`;
-    return `$${value.toLocaleString()}`;
-  };
+  const formatMoney = (value) => sharedFormatMoney(value, currency, exchangeRateUsdToIls);
 
   const formatChartValue = (val) => {
     if (chartMode === 'revenue') return formatMoney(val);
@@ -66,6 +66,7 @@ const Dashboard = ({
 
   const lowStockItems = inventoryData.filter(item => item.stock < item.threshold);
   const deadStockItems = inventoryData.filter(item => item.daysUnsold > deadStockDays);
+  const shrinkageAlerts = serverAlerts.filter(a => a.type === 'shrinkage');
 
   const formatPct = (pct) => `${pct > 0 ? '+' : ''}${pct}%`;
 
@@ -140,6 +141,26 @@ const Dashboard = ({
           )}
         </div>
 
+        {/* Shrinkage Alert Banner */}
+        {shrinkageAlerts.length > 0 && (
+          <div className="bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800/40 border rounded-[28px] p-6 mb-8 flex items-center justify-between shadow-sm transition-colors">
+            <div className="flex items-center gap-5">
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-red-100 dark:bg-red-900/40">
+                <ShieldAlert className="text-red-600 dark:text-red-400" />
+              </div>
+              <div>
+                <h4 className="font-bold text-lg text-slate-800 dark:text-slate-100">Shrinkage Detected</h4>
+                <p className="text-slate-500 dark:text-slate-400">
+                  {shrinkageAlerts.length} product{shrinkageAlerts.length > 1 ? 's' : ''} showing unexplained inventory loss.
+                </p>
+              </div>
+            </div>
+            <button onClick={() => setCurrentPage('alerts')} className="bg-white dark:bg-slate-800 text-red-600 px-6 py-2.5 rounded-xl font-bold border border-red-200 shadow-sm hover:bg-red-50 transition-colors">
+              Investigate
+            </button>
+          </div>
+        )}
+
         {/* KPI Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
           {stats.map((stat, i) => (
@@ -189,7 +210,7 @@ const Dashboard = ({
                     axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }}
                     tickFormatter={(val) => {
                       if (chartMode !== 'revenue') return val;
-                      const displayVal = currency === 'ILS' ? val * 3.6 : val;
+                      const displayVal = convertToDisplayCurrency(val, currency, exchangeRateUsdToIls);
                       return displayVal >= 1000 ? (displayVal / 1000).toFixed(1) + 'k' : displayVal;
                     }}
                   />

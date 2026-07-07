@@ -13,23 +13,31 @@ import {
   Sparkles,
   RefreshCcw,
   CalendarRange,
-  LayoutGrid
+  LayoutGrid,
+  Repeat
 } from 'lucide-react';
 
 import Header from '../components/Header';
 import ProductSalesModal from '../components/ProductSalesModal';
 import InfoTooltip from '../components/InfoTooltip';
 import RevenueProfitBarChart from '../components/RevenueProfitBarChart';
-import { apiFetch, getPeriodReports } from '../api';
+import TurnoverDsiChart from '../components/TurnoverDsiChart';
+import { apiFetch, getPeriodReports, getRotationReport } from '../api';
+import { formatMoney as sharedFormatMoney } from '../utils/formatMoney';
 
-export default function Reports({ isDemoMode, currency, inventoryData = [] }) {
+const TIER_COLORS = {
+  fast: 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300',
+  normal: 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300',
+  slow: 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300',
+  stagnant: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300',
+  unknown: 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400',
+};
+
+export default function Reports({ isDemoMode, currency, inventoryData = [], exchangeRateUsdToIls }) {
   const [activeTab, setActiveTab] = React.useState('overview');
   const [insightSku, setInsightSku] = React.useState(null);
 
-  const formatMoney = (value) => {
-    if (currency === 'ILS') return `₪${Math.round(value * 3.6).toLocaleString()}`;
-    return `$${value.toLocaleString()}`;
-  };
+  const formatMoney = (value) => sharedFormatMoney(value, currency, exchangeRateUsdToIls);
 
   // ---------- Overview tab state ----------
   const [categoryStats, setCategoryStats] = React.useState([]);
@@ -139,9 +147,43 @@ export default function Reports({ isDemoMode, currency, inventoryData = [] }) {
     { title: 'Returns', value: formatMoney(latestPeriod.returns), change: null, color: 'bg-slate-600', icon: RefreshCcw },
   ] : [];
 
+  // ---------- Rotation tab state ----------
+  const [rotationPeriodType, setRotationPeriodType] = React.useState('quarterly');
+  const [rotationPeriods, setRotationPeriods] = React.useState([]);
+  const [rotationError, setRotationError] = React.useState('');
+
+  React.useEffect(() => {
+    if (activeTab !== 'rotation') return;
+    setRotationError('');
+    getRotationReport(rotationPeriodType)
+      .then(({ periods }) => setRotationPeriods(periods))
+      .catch(err => setRotationError(err.message));
+  }, [activeTab, rotationPeriodType]);
+
+  const rotationChartData = React.useMemo(() => {
+    return rotationPeriods.map(p => {
+      if (p.dataConfidence !== 'reconstructed') {
+        return { label: p.label, turnoverRatio: null, dsi: null };
+      }
+      const totalUnits = p.categories.reduce((sum, c) => sum + c.units, 0);
+      const totalAvgInventory = p.categories.reduce((sum, c) => sum + c.avgInventory, 0);
+      const turnoverRatio = totalAvgInventory > 0 ? Math.round((totalUnits / totalAvgInventory) * 100) / 100 : null;
+      const dsi = turnoverRatio > 0 ? Math.round((p.days / turnoverRatio) * 10) / 10 : null;
+      return { label: p.label, turnoverRatio, dsi };
+    });
+  }, [rotationPeriods]);
+
+  const rotationLatestPeriod = rotationPeriods[rotationPeriods.length - 1];
+
+  const rotationProducts = React.useMemo(() => {
+    if (!rotationLatestPeriod) return [];
+    return [...rotationLatestPeriod.products].sort((a, b) => (b.turnoverRatio ?? -1) - (a.turnoverRatio ?? -1));
+  }, [rotationLatestPeriod]);
+
   const tabs = [
     { id: 'overview', label: 'Overview', icon: LayoutGrid },
     { id: 'periods', label: 'Quarterly/Yearly', icon: CalendarRange },
+    { id: 'rotation', label: 'Rotation', icon: Repeat },
   ];
 
   return (
@@ -421,9 +463,102 @@ export default function Reports({ isDemoMode, currency, inventoryData = [] }) {
             </div>
           </div>
         )}
+
+        {/* ===================== ROTATION TAB ===================== */}
+        {activeTab === 'rotation' && (
+          <div className="space-y-8 animate-in fade-in duration-200">
+            {rotationError && (
+              <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-sm font-semibold px-6 py-2 text-center rounded-xl">
+                Could not load rotation report data: {rotationError}
+              </div>
+            )}
+
+            {rotationLatestPeriod && rotationLatestPeriod.dataConfidence === 'insufficient' && (
+              <div className="bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300 text-sm font-semibold px-6 py-3 text-center rounded-xl">
+                Turnover figures require simulated restock/return history to compute accurately — run the store simulation forward past a full quarter to populate this report.
+              </div>
+            )}
+
+            <div className="flex justify-end gap-3">
+              <div className="flex bg-slate-100 dark:bg-slate-700 p-1 rounded-xl">
+                <button onClick={() => setRotationPeriodType('quarterly')} className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${rotationPeriodType === 'quarterly' ? 'bg-white dark:bg-slate-600 shadow-sm text-slate-800 dark:text-white' : 'text-slate-400'}`}>Quarterly</button>
+                <button onClick={() => setRotationPeriodType('yearly')} className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${rotationPeriodType === 'yearly' ? 'bg-white dark:bg-slate-600 shadow-sm text-slate-800 dark:text-white' : 'text-slate-400'}`}>Yearly</button>
+              </div>
+            </div>
+
+            {/* Chart */}
+            <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 p-8">
+              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-6 flex justify-between items-center">
+                <span className="flex items-center gap-2">
+                  Inventory Turnover &amp; Days Sales of Inventory
+                  <InfoTooltip text="Turnover = units sold ÷ average inventory during the period. DSI = how many days of stock, on average, were on hand. Average inventory is reconstructed from real sales, restocks, and returns for that period — not today's stock applied retroactively." />
+                </span>
+                <span className="text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 px-3 py-1.5 rounded-lg">By {rotationPeriodType === 'quarterly' ? 'Quarter' : 'Year'}</span>
+              </h3>
+              <TurnoverDsiChart data={rotationChartData} xKey="label" />
+            </div>
+
+            {/* Product Table */}
+            <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
+              <div className="p-8 border-b border-slate-50 dark:border-slate-700">
+                <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">
+                  Product Rotation {rotationLatestPeriod && `(${rotationLatestPeriod.label})`}
+                </h3>
+                <p className="text-slate-400 dark:text-slate-500 text-sm mt-1">Fastest-moving products first.</p>
+              </div>
+              <div className="overflow-y-auto overflow-x-auto max-h-[420px]">
+                <table className="w-full text-left">
+                  <thead className="bg-slate-50 dark:bg-slate-900 sticky top-0 z-10">
+                    <tr>
+                      <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Product</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">Sold</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">Avg. Inventory</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">Turnover</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">DSI</th>
+                      <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">
+                    {rotationProducts.map(item => (
+                      <tr
+                        key={item.sku}
+                        onClick={() => setInsightSku(item.sku)}
+                        className="hover:bg-slate-50/50 dark:hover:bg-slate-700/20 transition-all cursor-pointer"
+                      >
+                        <td className="px-8 py-5">
+                          <div className="flex items-center gap-4">
+                            <span className="text-2xl">{item.img}</span>
+                            <div>
+                              <p className="font-bold text-slate-800 dark:text-slate-200 text-sm hover:underline">{item.name}</p>
+                              <p className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">{item.sku}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-5 text-center font-bold text-slate-600 dark:text-slate-300">{item.units}</td>
+                        <td className="px-4 py-5 text-center font-bold text-slate-600 dark:text-slate-300">{item.avgInventory}</td>
+                        <td className="px-4 py-5 text-center font-black text-[#1e3a8a] dark:text-blue-300">{item.turnoverRatio != null ? `${item.turnoverRatio}×` : '—'}</td>
+                        <td className="px-4 py-5 text-center font-bold text-slate-600 dark:text-slate-300">{item.dsi != null ? `${item.dsi}d` : '—'}</td>
+                        <td className="px-8 py-5 text-right">
+                          <span className={`inline-block px-3 py-1 rounded-lg text-sm font-black capitalize ${TIER_COLORS[item.tier]}`}>
+                            {item.tier}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                    {rotationProducts.length === 0 && !rotationError && (
+                      <tr>
+                        <td colSpan="6" className="px-8 py-16 text-center text-slate-400 dark:text-slate-500 italic">Loading rotation data…</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
-      <ProductSalesModal sku={insightSku} currency={currency} onClose={() => setInsightSku(null)} />
+      <ProductSalesModal sku={insightSku} currency={currency} exchangeRateUsdToIls={exchangeRateUsdToIls} onClose={() => setInsightSku(null)} />
     </div>
   );
 }

@@ -1,3 +1,5 @@
+DROP TABLE IF EXISTS alerts;
+DROP TABLE IF EXISTS stock_baselines;
 DROP TABLE IF EXISTS activity_logs;
 DROP TABLE IF EXISTS returns;
 DROP TABLE IF EXISTS pending_returns;
@@ -79,9 +81,11 @@ CREATE TABLE users (
 -- Single-row table for app-wide settings that used to be hardcoded (e.g. the dead-stock
 -- inactivity threshold), so the Admin page's controls have something real to read/write.
 CREATE TABLE app_settings (
-  id                 INTEGER PRIMARY KEY CHECK (id = 1),
-  dead_stock_days    INTEGER NOT NULL DEFAULT 90,
-  default_threshold  INTEGER NOT NULL DEFAULT 20
+  id                        INTEGER PRIMARY KEY CHECK (id = 1),
+  dead_stock_days           INTEGER NOT NULL DEFAULT 90,
+  default_threshold         INTEGER NOT NULL DEFAULT 20,
+  exchange_rate_usd_ils     REAL,
+  exchange_rate_updated_at  TEXT
 );
 
 -- Single-row table tracking the store simulation's in-game clock and run state
@@ -90,4 +94,29 @@ CREATE TABLE simulation_state (
   current_date     TEXT NOT NULL,
   is_running       INTEGER NOT NULL DEFAULT 0,
   tick_interval_ms INTEGER NOT NULL DEFAULT 3000
+);
+
+-- Anomaly (unusual sales spike/drop) and shrinkage (unexplained stock loss) alerts.
+-- UNIQUE(sku_id, type, created_at) makes detector re-runs (e.g. the manual debug endpoint) idempotent.
+CREATE TABLE alerts (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  type         TEXT NOT NULL,
+  severity     TEXT NOT NULL DEFAULT 'medium',
+  sku_id       TEXT NOT NULL REFERENCES products(id),
+  message      TEXT NOT NULL,
+  detail       TEXT,
+  created_at   TEXT NOT NULL,
+  is_read      INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(sku_id, type, created_at)
+);
+CREATE INDEX idx_alerts_created_at ON alerts(created_at);
+CREATE INDEX idx_alerts_unread ON alerts(is_read);
+
+-- Per-product ground-truth stock snapshot used to reconcile expected vs. actual stock going
+-- forward, so shrinkage detection has a non-circular baseline (see backend/lib/shrinkageDetection.js).
+CREATE TABLE stock_baselines (
+  sku_id         TEXT PRIMARY KEY REFERENCES products(id),
+  baseline_date  TEXT NOT NULL,
+  baseline_stock INTEGER NOT NULL,
+  last_alert_gap INTEGER NOT NULL DEFAULT 0
 );

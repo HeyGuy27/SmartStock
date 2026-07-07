@@ -3,16 +3,14 @@ import { X, Receipt, PieChart as PieChartIcon } from 'lucide-react';
 import { getProductSalesHistory } from '../api';
 import InfoTooltip from './InfoTooltip';
 import RevenueProfitBarChart from './RevenueProfitBarChart';
+import { formatMoney as sharedFormatMoney } from '../utils/formatMoney';
 
-export default function ProductSalesModal({ sku, currency, onClose }) {
+export default function ProductSalesModal({ sku, currency, exchangeRateUsdToIls, onClose }) {
   const [data, setData] = React.useState(null);
   const [error, setError] = React.useState('');
   const [loading, setLoading] = React.useState(true);
 
-  const formatMoney = (value) => {
-    if (currency === 'ILS') return `₪${Math.round(value * 3.6).toLocaleString()}`;
-    return `$${Math.round(value).toLocaleString()}`;
-  };
+  const formatMoney = (value) => sharedFormatMoney(value, currency, exchangeRateUsdToIls);
 
   React.useEffect(() => {
     if (!sku) return;

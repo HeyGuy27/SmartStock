@@ -13,6 +13,7 @@ import {
   Watch
 } from 'lucide-react';
 import Header from '../components/Header';
+import { formatMoney } from '../utils/formatMoney';
 
 const CATEGORY_CONFIG = {
   'Electronics': {
@@ -35,7 +36,7 @@ const CATEGORY_CONFIG = {
   }
 };
 
-export default function Categories({ inventoryData, setCurrentPage, setActiveCategoryFilter, currency, isDemoMode, deadStockDays = 90 }) {
+export default function Categories({ inventoryData, setCurrentPage, setActiveCategoryFilter, currency, exchangeRateUsdToIls, isDemoMode, deadStockDays = 90 }) {
   const categoryStats = useMemo(() => {
     const stats = {
       'Electronics': { skus: 0, value: 0, items: [], lowStockCount: 0, outOfStockCount: 0, deadStockRisk: null, lowStockItem: null, outOfStockItem: null },
@@ -138,7 +139,7 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
                   <div className="bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-4 border border-slate-100 dark:border-slate-700">
                     <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1">Total Value</p>
                     <p className="text-2xl font-black text-[#1e3a8a] dark:text-blue-400">
-                      {currency === 'ILS' ? `₪${Math.round(stats.value * 3.6).toLocaleString()}` : `$${stats.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                      {formatMoney(stats.value, currency, exchangeRateUsdToIls)}
                     </p>
                   </div>
                 </div>

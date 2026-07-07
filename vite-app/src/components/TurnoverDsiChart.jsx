@@ -1,0 +1,39 @@
+import React from 'react';
+import {
+  ComposedChart,
+  Bar,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer
+} from 'recharts';
+
+// Turnover ratio (unitless, ~0-15) and DSI (days, ~0-400+) don't share a Y-axis scale the way
+// revenue/profit do, so this uses a dual-axis layout: turnover as bars on the left axis, DSI as
+// a line on the right axis — rather than adapting RevenueProfitBarChart, which hardcodes a single
+// dollar-formatted axis shared by two same-unit bars.
+export default function TurnoverDsiChart({ data, xKey, height = 350 }) {
+  return (
+    <div style={{ height }} className="w-full mt-4">
+      <ResponsiveContainer width="100%" height="100%">
+        <ComposedChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+          <XAxis dataKey={xKey} axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} dy={10} />
+          <YAxis yAxisId="left" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} label={{ value: 'Turnover ×', angle: -90, position: 'insideLeft', fill: '#94a3b8', fontSize: 11 }} />
+          <YAxis yAxisId="right" orientation="right" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} label={{ value: 'DSI (days)', angle: 90, position: 'insideRight', fill: '#94a3b8', fontSize: 11 }} />
+          <Tooltip
+            contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)' }}
+            formatter={(value, name) => {
+              if (value == null) return ['No data', name];
+              return name === 'turnoverRatio' ? [`${value}×`, 'Turnover'] : [`${value} days`, 'DSI'];
+            }}
+          />
+          <Bar yAxisId="left" dataKey="turnoverRatio" name="turnoverRatio" fill="#3b82f6" radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false} />
+          <Line yAxisId="right" type="monotone" dataKey="dsi" name="dsi" stroke="#f97316" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} connectNulls={false} />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

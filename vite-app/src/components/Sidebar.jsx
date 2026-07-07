@@ -1,12 +1,12 @@
 import React from 'react';
-import { LayoutDashboard, User, Package, Tag, Percent, History, FileText, Settings, LogOut } from 'lucide-react';
+import { LayoutDashboard, User, Package, Tag, Percent, History, FileText, Settings, LogOut, Bell } from 'lucide-react';
 
 const Sidebar = ({ currentPage, setCurrentPage, currentUser, onLogout }) => {
   const menu = [
     { group: 'MAIN', items: [{ id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard }, { id: 'admin', label: 'Admin', icon: User }] },
     { group: 'INVENTORY', items: [{ id: 'products', label: 'Products', icon: Package }, { id: 'categories', label: 'Categories', icon: Tag }] },
     { group: 'MARKETING', items: [{ id: 'promotions', label: 'Promotions', icon: Percent }] },
-    { group: 'REPORTS', items: [{ id: 'logs', label: 'Activity Logs', icon: History }, { id: 'reports', label: 'Sales Report', icon: FileText }, { id: 'settings', label: 'Settings', icon: Settings }] },
+    { group: 'REPORTS', items: [{ id: 'alerts', label: 'Alerts', icon: Bell }, { id: 'logs', label: 'Activity Logs', icon: History }, { id: 'reports', label: 'Sales Report', icon: FileText }, { id: 'settings', label: 'Settings', icon: Settings }] },
   ];
 
   return (

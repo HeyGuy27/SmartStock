@@ -87,11 +87,22 @@ console.log('Seeded default user: admin@smartstock.com / smartstock123');
 const maxDateRow = db.prepare('SELECT MAX(date) as maxDate FROM sales').get();
 const simStartDate = new Date(`${maxDateRow.maxDate}T00:00:00Z`);
 simStartDate.setUTCDate(simStartDate.getUTCDate() + 1);
+const simStartDateStr = simStartDate.toISOString().slice(0, 10);
 db.prepare(`
   INSERT INTO simulation_state (id, current_date, is_running, tick_interval_ms)
   VALUES (1, ?, 0, 3000)
-`).run(simStartDate.toISOString().slice(0, 10));
-console.log(`Simulation clock initialized at ${simStartDate.toISOString().slice(0, 10)} (stopped).`);
+`).run(simStartDateStr);
+console.log(`Simulation clock initialized at ${simStartDateStr} (stopped).`);
+
+const insertBaseline = db.prepare(`
+  INSERT INTO stock_baselines (sku_id, baseline_date, baseline_stock, last_alert_gap)
+  VALUES (?, ?, ?, 0)
+`);
+const seedBaselines = db.transaction((items) => {
+  for (const item of items) insertBaseline.run(item.id, simStartDateStr, item.stock);
+});
+seedBaselines(initialInventory);
+console.log(`Seeded stock_baselines for ${initialInventory.length} products.`);
 
 db.prepare(`INSERT INTO app_settings (id, dead_stock_days, default_threshold) VALUES (1, 90, 20)`).run();
 console.log('App settings initialized (dead_stock_days=90, default_threshold=20).');

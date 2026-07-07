@@ -7,10 +7,12 @@ import activityLogsRouter from './routes/activityLogs.js';
 import dashboardRouter from './routes/dashboard.js';
 import reportsRouter from './routes/reports.js';
 import periodReportsRouter from './routes/periodReports.js';
+import rotationRouter from './routes/rotation.js';
 import forecastRouter from './routes/forecast.js';
 import simulationRouter from './routes/simulation.js';
 import salesRouter from './routes/sales.js';
 import settingsRouter from './routes/settings.js';
+import alertsRouter from './routes/alerts.js';
 import { requireAuth } from './middleware/auth.js';
 import { startSimulation, getSimulationStatus } from './simulation.js';
 
@@ -28,10 +30,12 @@ app.use('/api/activity-logs', requireAuth, activityLogsRouter);
 app.use('/api/dashboard', requireAuth, dashboardRouter);
 app.use('/api/reports', requireAuth, reportsRouter);
 app.use('/api/reports', requireAuth, periodReportsRouter);
+app.use('/api/reports', requireAuth, rotationRouter);
 app.use('/api/forecast', requireAuth, forecastRouter);
 app.use('/api/simulation', requireAuth, simulationRouter);
 app.use('/api/sales', requireAuth, salesRouter);
 app.use('/api/settings', requireAuth, settingsRouter);
+app.use('/api/alerts', requireAuth, alertsRouter);
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {

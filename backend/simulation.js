@@ -1,6 +1,8 @@
 import db from './db/connection.js';
 import { getRecommendedRestockQtyBatch } from './lib/restockRecommendation.js';
 import { getHolidayMultiplier } from './lib/jewishHolidays.js';
+import { detectAnomaliesForDate } from './lib/anomalyDetection.js';
+import { runShrinkageDetection } from './lib/shrinkageDetection.js';
 
 let tickTimeoutHandle = null;
 let isRunning = false;
@@ -85,6 +87,13 @@ const CATEGORY_RETURN_RATES = {
   Accessories: 0.15,
 };
 
+// Real stores lose stock to theft/damage/miscount that never gets logged as a sale, return, or
+// restock — this is the only place such loss is ever injected, and it's deliberately logged under
+// an action ('Shrinkage') excluded from stockReconstruction.js's MANUAL_DELTA_ACTIONS, so the
+// shrinkage detector's reconciliation math is genuine arithmetic, not a disguised lookup of this
+// same event.
+const SHRINKAGE_DAILY_PROBABILITY = 0.008; // ~0.8%/product/day
+
 // Each SKU's implied daily demand rate, estimated from its own real (non-stockout) sales history —
 // keeps simulated activity consistent with how that product has actually been selling.
 function getBaselineDemand() {
@@ -143,6 +152,7 @@ async function advanceOneDay() {
 
   const restocked = [];
   const needsRestock = []; // staged inside the transaction below, resolved via an AI call after it commits
+  const shrinkageEvents = [];
 
   const runDay = db.transaction(() => {
     for (const p of products) {
@@ -159,6 +169,12 @@ async function advanceOneDay() {
       let newStock = startStock - unitsSold;
 
       insertSale.run(p.id, simDate, unitsSold, weekend, isPromo, isStockout);
+
+      if (newStock > 0 && Math.random() < SHRINKAGE_DAILY_PROBABILITY) {
+        const shrinkAmount = Math.min(newStock, 1 + Math.floor(Math.random() * 4)); // 1-4 units
+        newStock -= shrinkAmount;
+        shrinkageEvents.push({ id: p.id, name: p.name, amount: shrinkAmount });
+      }
 
       // Some of today's sale may come back as a return in a few days — not instant, since real
       // customers take time to decide/ship something back.
@@ -214,7 +230,16 @@ async function advanceOneDay() {
     logActivity({ action: 'Auto Restock', item: r.name, sku: r.id, change: `+${r.amount}`, timestamp: `${simDate} 00:00:00` });
   });
 
-  return { simDate, restockedCount: restocked.length };
+  shrinkageEvents.forEach(s => {
+    logActivity({ action: 'Shrinkage', item: s.name, sku: s.id, change: `-${s.amount}`, timestamp: `${simDate} 00:00:00` });
+  });
+
+  // Both detectors are synchronous/DB-only (no AI-service call), so they're safe to run
+  // unconditionally every tick with no new failure mode for the loop.
+  detectAnomaliesForDate(simDate);
+  runShrinkageDetection(simDate);
+
+  return { simDate, restockedCount: restocked.length, shrinkageCount: shrinkageEvents.length };
 }
 
 // advanceOneDay now awaits an AI call on restock-heavy days, so a fixed-clock setInterval could

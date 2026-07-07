@@ -6,6 +6,10 @@ export const AuthContext = createContext({
   onLogout: () => {},
   inventoryData: [],
   setCurrentPage: () => {},
+  serverAlerts: [],
+  onMarkAlertRead: () => {},
+  onClearAllAlerts: () => {},
+  onMarkAllAlertsRead: () => {},
 });
 
 export function useAuth() {

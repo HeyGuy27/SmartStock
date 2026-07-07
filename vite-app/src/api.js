@@ -81,6 +81,10 @@ export function getPeriodReports(type) {
   return apiFetch(`/reports/periods?type=${type}`);
 }
 
+export function getRotationReport(type) {
+  return apiFetch(`/reports/rotation?type=${type}`);
+}
+
 export function getProductSalesHistory(sku) {
   return apiFetch(`/reports/product/${encodeURIComponent(sku)}`);
 }
@@ -95,6 +99,26 @@ export function getAppSettings() {
 
 export function updateAppSettings(patch) {
   return apiFetch('/settings', { method: 'PATCH', body: JSON.stringify(patch) });
+}
+
+export function getAlerts(unreadOnly = true, limit = 300) {
+  return apiFetch(`/alerts?unread=${unreadOnly}&limit=${limit}`);
+}
+
+export function markAlertRead(id) {
+  return apiFetch(`/alerts/${id}/read`, { method: 'PATCH' });
+}
+
+export function clearAllAlerts() {
+  return apiFetch('/alerts', { method: 'DELETE' });
+}
+
+export function markAllAlertsRead() {
+  return apiFetch('/alerts/read-all', { method: 'PATCH' });
+}
+
+export function getActivityLogsForSku(sku, limit = 8) {
+  return apiFetch(`/activity-logs?sku=${encodeURIComponent(sku)}&limit=${limit}`);
 }
 
 export function mapSaleFromApi(s) {
@@ -132,15 +156,16 @@ const ACTION_COLORS = {
   'System Restock': 'bg-blue-100 text-blue-700',
   'Auto Restock': 'bg-teal-100 text-teal-700',
   'Return': 'bg-amber-100 text-amber-700',
+  'Shrinkage': 'bg-red-100 text-red-700',
   'Product Removed': 'bg-red-100 text-red-700',
   'New Sale': 'bg-green-100 text-green-700',
 };
 
-function actionColorFor(action) {
+export function actionColorFor(action) {
   return ACTION_COLORS[action] || 'bg-slate-100 text-slate-700';
 }
 
-function changeColorFor(change) {
+export function changeColorFor(change) {
   if (typeof change === 'string' && change.trim().startsWith('-')) return 'bg-red-100 text-red-700';
   if (typeof change === 'string' && change.trim().startsWith('+')) return 'bg-green-100 text-green-700';
   return 'bg-slate-100 text-slate-700';
