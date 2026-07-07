@@ -13,8 +13,12 @@ pip install -r requirements.txt
 
 # 2. Backend
 cd ../../backend
+cp .env.example .env   # .env is gitignored (it holds the JWT secret) — without this, login fails
+                        # for every fresh clone since process.env.JWT_SECRET is undefined.
+                        # The example defaults work fine for local dev, no editing needed.
 npm install
-npm run seed        # creates + seeds SQLite DB: 75 products, ~2 years of real sales history, 1 admin user
+npm run seed        # creates + seeds SQLite DB: 75 products, ~2 years of real sales history, 1 admin user,
+                    # app settings, simulation clock, and shrinkage-detection baselines
 
 # 3. Frontend
 cd ../vite-app
@@ -46,6 +50,8 @@ email:    admin@smartstock.com
 password: smartstock123
 ```
 
+**Login fails right after a fresh clone?** Almost always means `backend/.env` is missing (see setup step above — it's gitignored, so `git pull` never brings it) or `npm run seed` was never run (also gitignored, so the DB/admin user don't exist yet either). Both are silent failures — the backend won't refuse to start, it'll just reject every login attempt.
+
 ## Resetting demo data
 
 Any stock edits / added / deleted products during a demo persist in `backend/db/smartstock.db`. To wipe back to the pristine seed state before a demo:
@@ -57,5 +63,5 @@ npm run seed
 
 ## What's real vs. what's still a placeholder
 
-- **Real**: auth (JWT + bcrypt), SQLite-backed inventory CRUD, activity log (server-generated), Dashboard/Reports numbers (aggregated from ~54k rows of historical sales), AI demand forecast (actual trained XGBoost model, served live by the FastAPI microservice).
-- **Not yet wired**: AtlasChat is still a scripted/keyword-matching assistant (no LLM call). No remote/cloud deployment yet — this is a local-only setup. No RBAC (single admin role). No ERP/POS/e-commerce integration.
+- **Real**: auth (JWT + bcrypt), SQLite-backed inventory CRUD, activity log (server-generated), Dashboard/Reports numbers (aggregated from ~54k rows of historical sales), AI demand forecast (actual trained XGBoost model, served live by the FastAPI microservice), AI-driven restock sizing (replaces the old static formula, with a graceful fallback if the AI service is down), Jewish-calendar-aware demand modeling (Passover/Rosh Hashanah/Hanukkah/Black Friday-Cyber Monday, via `@hebcal/core`/`pyluach`), a live accelerated store simulator (real simulated sales/returns/restocks that feed the same tables the AI trains on), live USD↔ILS exchange rate (cached, with fallback), an Inventory Rotation/Turnover report (quarterly/yearly), and a Smart Alerts system — sales-anomaly (spike/drop) detection and theft/shrinkage detection, with a dedicated Alerts page, bulk actions (Clear All / Read All), and sortable tables.
+- **Not yet wired**: AtlasChat is still a scripted/keyword-matching assistant (no LLM call). No remote/cloud deployment yet — this is a local-only setup. No RBAC (single admin role). No ERP/POS/e-commerce integration — concretely, there is no `POST /sales` or `POST /returns` endpoint anywhere, so real sales/returns can currently only ever be produced by the store simulator (or the one-time historical seed); this also means anomaly/shrinkage detection currently only ever runs from the simulator's daily tick (or a manual debug endpoint), not on any independent schedule, so it goes stale if the simulator is off. Manual stock corrections via the Inventory page are also logged the same way regardless of reason, so there's no way yet to distinguish "legitimate correction" from "I noticed missing stock" when editing a quantity down.

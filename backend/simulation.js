@@ -92,7 +92,26 @@ const CATEGORY_RETURN_RATES = {
 // an action ('Shrinkage') excluded from stockReconstruction.js's MANUAL_DELTA_ACTIONS, so the
 // shrinkage detector's reconciliation math is genuine arithmetic, not a disguised lookup of this
 // same event.
-const SHRINKAGE_DAILY_PROBABILITY = 0.008; // ~0.8%/product/day
+// Small, cheap items are easy to pocket or miscount in bulk (open bins, high turnover); expensive
+// items are normally secured/tagged/watched closely, so they're far less likely to go missing
+// undetected. This is a per-product, per-simulated-day roll, not a fixed monthly quota — the
+// probabilities below are picked so the AVERAGE aggregate count per tier works out to roughly
+// 10/3/1/0 events per 30-day month, given this store's actual product counts per tier (13 under
+// $100, 39 in $100-400, 17 in $400-1000, 6 at $1000+). Actual counts vary run to run since it's
+// random, same as real-world shrinkage.
+function shrinkageDailyProbability(price) {
+  if (price < 100) return 10 / (30 * 13);   // ~10/month across this tier
+  if (price < 400) return 3 / (30 * 39);    // ~3/month across this tier
+  if (price < 1000) return 1 / (30 * 17);   // ~1/month across this tier
+  return 0; // a $1000+ item vanishing would be noticed and investigated immediately — never happens
+}
+
+function shrinkageMaxUnits(price) {
+  if (price < 100) return 5;
+  if (price < 400) return 3;
+  if (price < 1000) return 2;
+  return 1;
+}
 
 // Each SKU's implied daily demand rate, estimated from its own real (non-stockout) sales history —
 // keeps simulated activity consistent with how that product has actually been selling.
@@ -170,8 +189,9 @@ async function advanceOneDay() {
 
       insertSale.run(p.id, simDate, unitsSold, weekend, isPromo, isStockout);
 
-      if (newStock > 0 && Math.random() < SHRINKAGE_DAILY_PROBABILITY) {
-        const shrinkAmount = Math.min(newStock, 1 + Math.floor(Math.random() * 4)); // 1-4 units
+      if (newStock > 0 && Math.random() < shrinkageDailyProbability(p.price)) {
+        const maxUnits = shrinkageMaxUnits(p.price);
+        const shrinkAmount = Math.min(newStock, 1 + Math.floor(Math.random() * maxUnits));
         newStock -= shrinkAmount;
         shrinkageEvents.push({ id: p.id, name: p.name, amount: shrinkAmount });
       }
