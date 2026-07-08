@@ -1,6 +1,7 @@
 DROP TABLE IF EXISTS alerts;
 DROP TABLE IF EXISTS stock_baselines;
 DROP TABLE IF EXISTS activity_logs;
+DROP TABLE IF EXISTS promotions;
 DROP TABLE IF EXISTS returns;
 DROP TABLE IF EXISTS pending_returns;
 DROP TABLE IF EXISTS sales;
@@ -30,7 +31,8 @@ CREATE TABLE sales (
   units_sold    INTEGER NOT NULL,
   is_weekend    INTEGER NOT NULL DEFAULT 0,
   is_promotion  INTEGER NOT NULL DEFAULT 0,
-  is_stockout   INTEGER NOT NULL DEFAULT 0
+  is_stockout   INTEGER NOT NULL DEFAULT 0,
+  unit_price    REAL
 );
 CREATE INDEX idx_sales_sku_date ON sales(sku_id, date);
 CREATE INDEX idx_sales_date ON sales(date);
@@ -65,7 +67,8 @@ CREATE TABLE activity_logs (
   item       TEXT,
   sku        TEXT,
   change     TEXT,
-  device_id  TEXT
+  device_id  TEXT,
+  reason     TEXT
 );
 
 CREATE TABLE users (
@@ -120,3 +123,19 @@ CREATE TABLE stock_baselines (
   baseline_stock INTEGER NOT NULL,
   last_alert_gap INTEGER NOT NULL DEFAULT 0
 );
+
+-- Persisted discount campaigns (Promotions page). One row per SKU per campaign so a single
+-- "campaign" can span multiple SKUs (grouped by campaign_name/created_at) while each SKU can
+-- still be reconciled/ended independently.
+CREATE TABLE promotions (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  campaign_name TEXT NOT NULL,
+  sku_id        TEXT NOT NULL REFERENCES products(id),
+  discount_pct  REAL NOT NULL,
+  starts_on     TEXT NOT NULL,
+  ends_on       TEXT,
+  status        TEXT NOT NULL DEFAULT 'active',
+  source        TEXT NOT NULL DEFAULT 'manual',
+  created_at    TEXT NOT NULL
+);
+CREATE INDEX idx_promotions_sku_status ON promotions(sku_id, status);

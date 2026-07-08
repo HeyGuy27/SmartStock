@@ -2,7 +2,7 @@ import db from './db/connection.js';
 import { getRecommendedRestockQtyBatch } from './lib/restockRecommendation.js';
 import { getHolidayMultiplier } from './lib/jewishHolidays.js';
 import { detectAnomaliesForDate } from './lib/anomalyDetection.js';
-import { runShrinkageDetection } from './lib/shrinkageDetection.js';
+import { runShrinkageDetection, runAutomatedCycleCount } from './lib/shrinkageDetection.js';
 
 let tickTimeoutHandle = null;
 let isRunning = false;
@@ -17,6 +17,13 @@ function dateOffset(dateStr, days) {
   const d = new Date(`${dateStr}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
+}
+
+// Deterministic weekly cadence with no new DB state — mirrors how RFID/robot-equipped retailers
+// run a full-store cycle count about once a week, vs. the passive per-tick shrinkage reconciliation
+// which runs every single day regardless.
+function isCycleCountDay(simDate) {
+  return Math.floor(Date.parse(`${simDate}T00:00:00Z`) / 86400000) % 7 === 0;
 }
 
 // Fisher-Yates shuffle — used so each simulated day processes products in a different order,
@@ -46,10 +53,10 @@ function poissonRandom(lambda) {
 
 // timestamp defaults to real wall-clock time, but simulation events pass the in-game simDate instead —
 // otherwise this log would show 2026 (today) sitting next to a Live Sales Feed showing year 2031+.
-function logActivity({ action, item, sku, change, timestamp }) {
+function logActivity({ action, item, sku, change, timestamp, reason }) {
   db.prepare(`
-    INSERT INTO activity_logs (timestamp, user, emp_id, action, item, sku, change, device_id)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO activity_logs (timestamp, user, emp_id, action, item, sku, change, device_id, reason)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     timestamp || new Date().toISOString().replace('T', ' ').slice(0, 19),
     'Store Simulator',
@@ -58,7 +65,8 @@ function logActivity({ action, item, sku, change, timestamp }) {
     item,
     sku,
     change,
-    'SIMULATION'
+    'SIMULATION',
+    reason || null
   );
 }
 
@@ -86,6 +94,27 @@ const CATEGORY_RETURN_RATES = {
   Lifestyles: 0.14,
   Accessories: 0.15,
 };
+
+// A discount doesn't just cut price — it pulls forward extra demand. Deeper cuts move more
+// incremental volume, with diminishing but still-positive returns, so this is tiered by discount
+// size rather than one flat "any discount = +X%" multiplier.
+function demandBoostForDiscount(discountPct) {
+  if (!discountPct || discountPct <= 0) return 1;
+  if (discountPct < 10) return 1.10;
+  if (discountPct < 20) return 1.25;
+  if (discountPct < 30) return 1.45;
+  return 1.65; // 30%+ off
+}
+
+// Recomputed every tick (not cached like getBaselineDemand) since promotions start/end day by
+// day, unlike a product's baseline demand which is fixed for the sim's lifetime.
+function getActivePromotionMap(simDate) {
+  const rows = db.prepare(`
+    SELECT sku_id, discount_pct FROM promotions
+    WHERE status = 'active' AND starts_on <= ? AND (ends_on IS NULL OR ends_on >= ?)
+  `).all(simDate, simDate);
+  return new Map(rows.map(r => [r.sku_id, r.discount_pct]));
+}
 
 // Real stores lose stock to theft/damage/miscount that never gets logged as a sale, return, or
 // restock — this is the only place such loss is ever injected, and it's deliberately logged under
@@ -157,10 +186,11 @@ async function advanceOneDay() {
 
   const products = shuffle(db.prepare('SELECT * FROM products').all());
   const demand = getBaselineDemand();
+  const promoMap = getActivePromotionMap(simDate);
 
   const insertSale = db.prepare(`
-    INSERT INTO sales (sku_id, date, units_sold, is_weekend, is_promotion, is_stockout)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO sales (sku_id, date, units_sold, is_weekend, is_promotion, is_stockout, unit_price)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
   `);
   const updateProduct = db.prepare(`
     UPDATE products SET stock = ?, last_sold_date = ?, days_unsold = ? WHERE id = ?
@@ -175,11 +205,13 @@ async function advanceOneDay() {
 
   const runDay = db.transaction(() => {
     for (const p of products) {
+      const discountPct = promoMap.get(p.id) ?? 0;
       let expected = demand.get(p.id) ?? 2;
       if (weekend) expected *= 1.3;
       expected *= holidayMultiplier;
-      const isPromo = Math.random() < 0.05 ? 1 : 0;
-      if (isPromo) expected *= 2.0;
+      expected *= demandBoostForDiscount(discountPct);
+      const isPromo = (Math.random() < 0.05 || discountPct > 0) ? 1 : 0;
+      if (isPromo && discountPct === 0) expected *= 2.0; // keep the existing flash-sale-only boost; a persisted discount's boost is already applied above
 
       const startStock = p.stock;
       const desired = poissonRandom(expected);
@@ -187,7 +219,8 @@ async function advanceOneDay() {
       const isStockout = desired > startStock ? 1 : 0;
       let newStock = startStock - unitsSold;
 
-      insertSale.run(p.id, simDate, unitsSold, weekend, isPromo, isStockout);
+      const effectivePrice = discountPct > 0 ? p.price * (1 - discountPct / 100) : p.price;
+      insertSale.run(p.id, simDate, unitsSold, weekend, isPromo, isStockout, effectivePrice);
 
       if (newStock > 0 && Math.random() < shrinkageDailyProbability(p.price)) {
         const maxUnits = shrinkageMaxUnits(p.price);
@@ -259,7 +292,36 @@ async function advanceOneDay() {
   detectAnomaliesForDate(simDate);
   runShrinkageDetection(simDate);
 
-  return { simDate, restockedCount: restocked.length, shrinkageCount: shrinkageEvents.length };
+  // Weekly automated cycle count — a software stand-in for RFID/robot-driven full-store sweeps.
+  // Only logs activity for products with an actual discrepancy; products.stock itself never
+  // changes here since it's already ground truth (see shrinkageDetection.js for why).
+  let cycleCountFindings = 0;
+  if (isCycleCountDay(simDate)) {
+    const { shortages, overages } = runAutomatedCycleCount(simDate);
+    shortages.forEach(s => {
+      logActivity({
+        action: 'Stock Count',
+        item: s.name,
+        sku: s.sku,
+        change: '0',
+        reason: `Automated cycle count: ${s.gap} unit${s.gap === 1 ? '' : 's'} unexplained (shrinkage)`,
+        timestamp: `${simDate} 00:00:00`,
+      });
+    });
+    overages.forEach(o => {
+      logActivity({
+        action: 'Stock Count',
+        item: o.name,
+        sku: o.sku,
+        change: '0',
+        reason: `Automated cycle count: ${o.gap} unit${o.gap === 1 ? '' : 's'} overage vs ledger`,
+        timestamp: `${simDate} 00:00:00`,
+      });
+    });
+    cycleCountFindings = shortages.length + overages.length;
+  }
+
+  return { simDate, restockedCount: restocked.length, shrinkageCount: shrinkageEvents.length, cycleCountFindings };
 }
 
 // advanceOneDay now awaits an AI call on restock-heavy days, so a fixed-clock setInterval could

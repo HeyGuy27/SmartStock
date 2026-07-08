@@ -13,7 +13,7 @@ router.get('/periods', (req, res) => {
   const salesKey = periodKeyExpr('s.date', isQuarterly);
   const revenueRows = db.prepare(`
     SELECT ${salesKey} as periodKey,
-      COALESCE(SUM(s.units_sold * p.price), 0) as revenue,
+      COALESCE(SUM(s.units_sold * COALESCE(s.unit_price, p.price)), 0) as revenue,
       COALESCE(SUM(s.units_sold * p.cost), 0) as cost,
       COALESCE(SUM(s.units_sold), 0) as units
     FROM sales s JOIN products p ON p.id = s.sku_id
@@ -71,7 +71,7 @@ router.get('/product/:sku', (req, res) => {
   if (!product) return res.status(404).json({ error: 'Unknown SKU' });
 
   const allTime = db.prepare(`
-    SELECT COALESCE(SUM(units_sold * ?), 0) as revenue,
+    SELECT COALESCE(SUM(units_sold * COALESCE(unit_price, ?)), 0) as revenue,
            COALESCE(SUM(units_sold * ?), 0) as cost,
            COALESCE(SUM(units_sold), 0) as units
     FROM sales WHERE sku_id = ?
@@ -89,16 +89,19 @@ router.get('/product/:sku', (req, res) => {
   const count = Number(req.query.count) || 8;
   const salesKey = periodKeyExpr('date', true);
   const quarterRows = db.prepare(`
-    SELECT ${salesKey} as periodKey, COALESCE(SUM(units_sold), 0) as units
+    SELECT ${salesKey} as periodKey,
+      COALESCE(SUM(units_sold), 0) as units,
+      COALESCE(SUM(units_sold * COALESCE(unit_price, ?)), 0) as revenue,
+      COALESCE(SUM(units_sold * ?), 0) as cost
     FROM sales WHERE sku_id = ?
     GROUP BY periodKey
     ORDER BY periodKey ASC
-  `).all(sku);
+  `).all(product.price, product.cost, sku);
 
-  const quarters = quarterRows.slice(-count).map(({ periodKey, units }) => ({
+  const quarters = quarterRows.slice(-count).map(({ periodKey, revenue, cost }) => ({
     label: labelFor(periodKey, true),
-    revenue: Math.round(units * product.price),
-    profit: Math.round(units * (product.price - product.cost)),
+    revenue: Math.round(revenue),
+    profit: Math.round(revenue - cost),
   }));
 
   res.json({

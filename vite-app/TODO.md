@@ -32,9 +32,20 @@ plus the substantial work that happened outside that original scope.
 ### Phase 5: Authentication Security (Hard/Advanced)
 - [x] Real login flow — JWT + bcrypt, not a third-party identity provider (Firebase Auth/Clerk/
   Auth0 were considered but a custom auth layer was built instead).
-- [ ] Role-Based Access Control (RBAC) — **not done**. `users.role` exists as a DB column and
-  rides along in the JWT, but no backend route or frontend view actually checks it. Every
-  logged-in user currently has identical (admin-level) access regardless of role.
+- [ ] Role-Based Access Control (RBAC) — **not done, deferred until the admin site is finished**.
+  `users.role` exists as a DB column and rides along in the JWT, but no backend route or frontend
+  view actually checks it. Every logged-in user currently has identical (admin-level) access
+  regardless of role.
+  - **Decision (discussed, not yet built)**: when a worker-facing view is needed, extend this
+    same app with real RBAC rather than building a second platform. A worker needs to see/act on
+    the same live inventory data as the admin, so a separate app would mean duplicating the API
+    client, auth, and data-fetching logic, with a real risk of the two apps drifting out of sync —
+    and it goes against the spec doc's own multi-user-type design (warehouse managers, sales
+    staff, etc. as roles within one system, not separate builds). The existing `role` column is
+    the natural hook: gate backend routes by role, and have `Sidebar.jsx`/page components
+    conditionally restrict what a worker sees (e.g. Products yes, Settings/Admin/bulk alert
+    actions no). Needs a page-by-page pass to decide exactly what a worker role can see/do before
+    implementing.
 
 ### Phase 6: Advanced Intelligence & Alerts (Advanced)
 - [ ] Real notification service (email/SMS via Twilio, etc.) for low-stock alerts — not built.
@@ -78,7 +89,60 @@ The project grew well past this original 6-phase plan. Summary of what actually 
 - **No cloud deployment** — local-only, no Docker/Vercel/AWS config.
 - **No multi-branch support** — the "HQ Branch" shown in the UI is a single hardcoded record,
   not a real concept in the database.
-- **No inventory rotation/turnover report** — flagged explicitly as a top need in the spec doc,
-  not built.
-- **No barcode scanning.**
-- **No theft/shrinkage detection.**
+- ~~No barcode scanning~~ — **built.** Real camera-based QR scanning (SKU encoded as the scannable
+  payload) on the Stock Counts page, plus a "View Scannable Code" button on both the Products and
+  Stock Counts pages to generate one.
+- ~~No inventory rotation/turnover report~~ — **built.** Quarterly/Yearly turnover + DSI, Reports
+  page "Rotation" tab.
+- ~~No theft/shrinkage detection~~ — **built.** Real anomaly (sales spike/drop) + shrinkage
+  detection, dedicated Alerts page, bulk actions, sortable tables. See the Reality Manifest
+  artifact for exactly what's real vs. still limited within this feature.
+- **No real sales/returns entry point** — newly surfaced gap: there's no `POST /sales` or
+  `POST /returns` anywhere; only the simulator (or the historical seed) ever writes those tables.
+  This is why anomaly/shrinkage detection currently only runs off the simulator's tick.
+
+---
+
+## Polish pass (complete)
+
+- [x] **Manual stock-decrease reason tracking** — tag stepper-driven decreases as
+  correction/miscount (business-as-usual) vs. missing/suspected theft (flows through the existing
+  shrinkage-detection pipeline instead of a new one). `activity_logs.reason` + a new
+  `'Reported Missing'` action.
+- [x] **Currency preference persistence** — `currency` state now survives reload via
+  `localStorage`, mirroring the existing `theme` pattern.
+- [x] **Promotions — real persistence + real simulated effect** — new `promotions` table,
+  `POST /api/promotions/apply`/`:id/end`, simulator sells at the discounted price and boosts
+  demand while a discount is active, `sales.unit_price` records actual sold price so historical
+  revenue reports stay accurate.
+- [x] **Category Analytics — data-driven AI Strategic Insight** — replaced the 3 hardcoded
+  `aiInsight` strings with `getCategoryInsight()`, a rule-based function driven by real
+  out-of-stock/low-stock/dead-stock/health-% numbers already computed on the page.
+
+## Inventory Counting + automated cycle count + barcode scanning (complete)
+
+Researched how real retailers actually do inventory counting (RFID/robots for big-box chains,
+perpetual inventory + periodic barcode-scanner cycle counts for smaller/mid-size chains) before
+building this, rather than guessing.
+
+- [x] **Manual batch stock counting** — new "Stock Counts" page (`InventoryCounting.jsx`): enter
+  counted quantities for many products at once, live discrepancy column, submit as one batch.
+  Shortages update stock and log as `'Reported Missing'` (reuses the existing shrinkage pipeline,
+  raises an immediate alert), overages log as routine `'Inventory Update'` corrections, exact
+  matches log a quiet `'Stock Count'` audit entry. No schema changes — reuses `stock_baselines`,
+  `activity_logs.reason`, and `alerts` exactly as they already existed. New
+  `backend/routes/stockCounts.js`.
+- [x] **Automated weekly cycle count** — a software stand-in for RFID/robot-driven full-store
+  sweeps, running off the simulator's own tick (`runAutomatedCycleCount()` in
+  `backend/lib/shrinkageDetection.js`, wired into `backend/simulation.js`'s `advanceOneDay()` on a
+  deterministic 1-in-7-day cadence). Reuses the existing `computeShrinkageMap()` reconciliation,
+  but unlike the passive per-tick detector it has no minimum-gap noise threshold (catches small
+  losses immediately) and resets `stock_baselines` each time (the passive detector never does,
+  so its reconciliation window would otherwise grow forever).
+- [x] **Real barcode (QR) scanning** — products have no UPC field, so the SKU itself is the
+  scannable payload, encoded as a QR code (`qrcode` npm package) rather than fabricating fake UPC
+  numbers. "View Scannable Code" button (Products page and Stock Counts page) generates one;
+  "Scan to Count" on the Stock Counts page opens a real device camera
+  (`BarcodeScannerModal.jsx`, decoded live via `jsqr`) and increments that product's counted
+  quantity by 1 per scan — a scan-to-tally flow matching how a real handheld scanner is used
+  during a cycle count, not a single lookup-then-type-a-number flow.

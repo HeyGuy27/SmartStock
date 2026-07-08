@@ -20,10 +20,10 @@ function fallbackRecommendation(product) {
   };
 }
 
-function logActivity({ user, action, item, sku, change }) {
+function logActivity({ user, action, item, sku, change, reason }) {
   db.prepare(`
-    INSERT INTO activity_logs (timestamp, user, emp_id, action, item, sku, change, device_id)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO activity_logs (timestamp, user, emp_id, action, item, sku, change, device_id, reason)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     new Date().toISOString().replace('T', ' ').slice(0, 19),
     user.name,
@@ -32,7 +32,8 @@ function logActivity({ user, action, item, sku, change }) {
     item,
     sku,
     change,
-    'WEB-APP'
+    'WEB-APP',
+    reason || null
   );
 }
 
@@ -109,12 +110,20 @@ router.patch('/:id', (req, res) => {
 
   if (typeof req.body.stock === 'number' && req.body.stock !== existing.stock) {
     const delta = req.body.stock - existing.stock;
+    // 'Reported Missing' is deliberately excluded from stockReconstruction.js's
+    // MANUAL_DELTA_ACTIONS, so a decrease tagged this way flows through as a genuine unexplained
+    // gap that the shrinkage detector picks up on its own — instead of masking it the way a plain
+    // 'Inventory Update' would.
+    const action = delta > 0
+      ? 'Restock'
+      : (req.body.decreaseReason === 'missing' ? 'Reported Missing' : 'Inventory Update');
     logActivity({
       user: req.user,
-      action: delta > 0 ? 'Restock' : 'Inventory Update',
+      action,
       item: existing.name,
       sku: id,
       change: delta > 0 ? `+${delta}` : `${delta}`,
+      reason: delta < 0 ? (req.body.decreaseNote || null) : null,
     });
   }
 

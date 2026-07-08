@@ -54,9 +54,15 @@ const lines = csvText.split(/\r?\n/).filter(Boolean);
 const header = lines[0].split(',');
 const col = Object.fromEntries(header.map((name, i) => [name, i]));
 
+// Every historical row predates the promotions feature, i.e. sold at plain (undiscounted) price —
+// so backfilling unit_price from each product's seeded price is exactly correct.
+const priceBySku = new Map(
+  initialInventory.map((item) => [item.id, Number(String(item.price).replace(/[^0-9.-]+/g, ''))])
+);
+
 const insertSale = db.prepare(`
-  INSERT INTO sales (sku_id, date, units_sold, is_weekend, is_promotion, is_stockout)
-  VALUES (?, ?, ?, ?, ?, ?)
+  INSERT INTO sales (sku_id, date, units_sold, is_weekend, is_promotion, is_stockout, unit_price)
+  VALUES (?, ?, ?, ?, ?, ?, ?)
 `);
 
 const seedSales = db.transaction((rows) => {
@@ -68,7 +74,8 @@ const seedSales = db.transaction((rows) => {
       Number(cols[col.units_sold]),
       Number(cols[col.is_weekend]),
       Number(cols[col.is_promotion]),
-      Number(cols[col.is_stockout])
+      Number(cols[col.is_stockout]),
+      priceBySku.get(cols[col.sku_id]) ?? null
     );
   }
 });

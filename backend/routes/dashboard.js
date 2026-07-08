@@ -34,7 +34,7 @@ router.get('/summary', (req, res) => {
   const prevProfit = prevSales - prevPurchase;
 
   const categoryRows = db.prepare(`
-    SELECT p.category as category, COALESCE(SUM(s.units_sold * p.price), 0) as revenue
+    SELECT p.category as category, COALESCE(SUM(s.units_sold * COALESCE(s.unit_price, p.price)), 0) as revenue
     FROM sales s
     JOIN products p ON p.id = s.sku_id
     WHERE s.date BETWEEN ? AND ?

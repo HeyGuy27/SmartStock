@@ -3,6 +3,7 @@ import Sidebar from './components/Sidebar';
 import Dashboard from './pages/Dashboard';
 import Inventory from './pages/Inventory';
 import Promotions from './pages/Promotions';
+import InventoryCounting from './pages/InventoryCounting';
 import ActivityLogs from './pages/ActivityLogs';
 import Login from './pages/Login';
 import Admin from './pages/Admin';
@@ -32,7 +33,7 @@ function App() {
   const [activeCategoryFilter, setActiveCategoryFilter] = useState('All Categories');
   const [simulationStatus, setSimulationStatus] = useState(null);
   const isDemoMode = !!simulationStatus?.is_running;
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState(() => localStorage.getItem('currency') || 'USD');
   const [chartMode, setChartMode] = useState('units');
   const [chartPeriod, setChartPeriod] = useState('weekly');
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'system');
@@ -167,6 +168,10 @@ function App() {
     localStorage.setItem('theme', theme);
   }, [theme]);
 
+  useEffect(() => {
+    localStorage.setItem('currency', currency);
+  }, [currency]);
+
   // AI-driven global restock: the server sizes every below-threshold product's reorder from
   // the forecasting model in one batched call (see backend/lib/restockRecommendation.js), so
   // this is now async — no more optimistic client-side formula.
@@ -247,7 +252,8 @@ function App() {
         <ErrorBoundary>
           {currentPage === 'dashboard' && <Dashboard inventoryData={inventoryData} salesDemandData={dynamicSalesData} setCurrentPage={setCurrentPage} handleGlobalRestock={handleGlobalRestock} isDemoMode={isDemoMode} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} chartMode={chartMode} setChartMode={setChartMode} chartPeriod={chartPeriod} setChartPeriod={setChartPeriod} isForecastLoading={isForecastLoading} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} serverAlerts={serverAlerts} />}
           {currentPage === 'products' && <Inventory inventoryData={inventoryData} setInventoryData={setInventoryData} activeCategoryFilter={activeCategoryFilter} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} onMutated={refreshActivityLogs} recentSales={recentSales} activityLogs={activityLogs} defaultThreshold={appSettings.defaultThreshold} />}
-          {currentPage === 'promotions' && <Promotions inventoryData={inventoryData} setCurrentPage={setCurrentPage} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} />}
+          {currentPage === 'promotions' && <Promotions inventoryData={inventoryData} setCurrentPage={setCurrentPage} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} onMutated={refreshInventoryAndLogs} />}
+          {currentPage === 'counting' && <InventoryCounting inventoryData={inventoryData} onMutated={refreshInventoryAndLogs} />}
           {currentPage === 'logs' && <ActivityLogs activityLogs={activityLogs} setCurrentPage={setCurrentPage} onClearLogs={handleClearLogs} />}
           {currentPage === 'admin' && <Admin setCurrentPage={setCurrentPage} appSettings={appSettings} setAppSettings={setAppSettings} />}
           {currentPage === 'categories' && <Categories inventoryData={inventoryData} setCurrentPage={setCurrentPage} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} isDemoMode={isDemoMode} deadStockDays={appSettings.deadStockDays} />}

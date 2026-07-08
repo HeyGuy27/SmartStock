@@ -9,7 +9,7 @@ const router = Router();
 router.get('/category-stats', (req, res) => {
   const rows = db.prepare(`
     SELECT p.category as category,
-           COALESCE(SUM(s.units_sold * p.price), 0) as revenue,
+           COALESCE(SUM(s.units_sold * COALESCE(s.unit_price, p.price)), 0) as revenue,
            COALESCE(SUM(s.units_sold * p.cost), 0) as cost,
            COALESCE(SUM(s.units_sold), 0) as sold
     FROM sales s
@@ -32,7 +32,7 @@ router.get('/category-stats', (req, res) => {
   const productRows = db.prepare(`
     SELECT p.id as sku, p.name as name, p.img as img,
            COALESCE(SUM(s.units_sold), 0) as sold,
-           COALESCE(SUM(s.units_sold * p.price), 0) as revenue,
+           COALESCE(SUM(s.units_sold * COALESCE(s.unit_price, p.price)), 0) as revenue,
            COALESCE(SUM(s.units_sold * p.cost), 0) as cost
     FROM sales s
     JOIN products p ON p.id = s.sku_id

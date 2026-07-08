@@ -22,7 +22,7 @@ export function dateOffset(dateStr, days) {
 export function periodTotals(startDate, endDate) {
   return db.prepare(`
     SELECT
-      COALESCE(SUM(s.units_sold * p.price), 0) as revenue,
+      COALESCE(SUM(s.units_sold * COALESCE(s.unit_price, p.price)), 0) as revenue,
       COALESCE(SUM(s.units_sold * p.cost), 0) as cost,
       COALESCE(SUM(s.units_sold), 0) as units
     FROM sales s

@@ -1,0 +1,122 @@
+import { Router } from 'express';
+import db from '../db/connection.js';
+
+const router = Router();
+
+function todayFromSimState() {
+  // Must use SELECT *, not "SELECT current_date FROM ..." — SQLite treats a bare, unquoted
+  // current_date in a SELECT as the CURRENT_DATE keyword (today's real date), not this column.
+  const state = db.prepare('SELECT * FROM simulation_state WHERE id = 1').get();
+  return state?.current_date || new Date().toISOString().slice(0, 10);
+}
+
+// Every campaign (active + ended), each annotated with real uses/revenue/performance computed
+// from sales rows recorded while that campaign's discount was actually live.
+router.get('/', (req, res) => {
+  const today = todayFromSimState();
+  const rows = db.prepare(`
+    SELECT pr.*, p.name as product_name, p.category as category
+    FROM promotions pr JOIN products p ON p.id = pr.sku_id
+    ORDER BY pr.created_at DESC
+  `).all();
+
+  const campaigns = rows.map((r) => {
+    const salesDuring = db.prepare(`
+      SELECT date, units_sold, unit_price
+      FROM sales WHERE sku_id = ? AND date >= ? AND date <= ?
+      ORDER BY date ASC
+    `).all(r.sku_id, r.starts_on, r.ends_on || today);
+
+    const uses = salesDuring.reduce((sum, d) => sum + d.units_sold, 0);
+    const revenue = salesDuring.reduce((sum, d) => sum + d.units_sold * (d.unit_price ?? 0), 0);
+
+    const bucketCount = 4;
+    const chunkSize = Math.max(1, Math.ceil(salesDuring.length / bucketCount));
+    const performance = [];
+    for (let i = 0; i < bucketCount; i++) {
+      const chunk = salesDuring.slice(i * chunkSize, (i + 1) * chunkSize);
+      performance.push({ value: chunk.reduce((s, d) => s + d.units_sold, 0) });
+    }
+
+    return {
+      id: r.id,
+      displayId: `PRM-${String(r.id).padStart(3, '0')}`,
+      name: r.campaign_name,
+      category: r.category,
+      productName: r.product_name,
+      sku: r.sku_id,
+      discount: `${r.discount_pct}%`,
+      start: r.starts_on,
+      end: r.ends_on || '—',
+      status: r.status,
+      uses,
+      revenue: Math.round(revenue),
+      performance,
+    };
+  });
+
+  const activePromotions = campaigns.filter((c) => c.status === 'active').length;
+  const promotionRevenue = campaigns.reduce((sum, c) => sum + c.revenue, 0);
+
+  const deadStockDays = db.prepare('SELECT dead_stock_days FROM app_settings WHERE id = 1').get()?.dead_stock_days ?? 90;
+  const deadStockRiskRow = db.prepare(`
+    SELECT COALESCE(SUM(p.stock * p.price), 0) as value
+    FROM products p
+    WHERE p.days_unsold >= ?
+      AND p.id NOT IN (SELECT sku_id FROM promotions WHERE status = 'active')
+  `).get(deadStockDays);
+
+  res.json({
+    campaigns,
+    summary: {
+      activePromotions,
+      promotionRevenue: Math.round(promotionRevenue),
+      deadStockRiskValue: Math.round(deadStockRiskRow.value),
+    },
+  });
+});
+
+// Creates one promotions row per SKU (sharing campaignName/created_at). Replaces any existing
+// active promo on that SKU rather than stacking — one discount per product at a time.
+router.post('/apply', (req, res) => {
+  const { skus, campaignName, discountPct, endsOn, source } = req.body;
+  if (!Array.isArray(skus) || skus.length === 0) return res.status(400).json({ error: 'skus (non-empty array) is required' });
+  const pct = Number(discountPct);
+  if (!pct || pct <= 0 || pct >= 100) return res.status(400).json({ error: 'discountPct must be between 0 and 100' });
+
+  const today = todayFromSimState();
+  const nowIso = new Date().toISOString().replace('T', ' ').slice(0, 19);
+  const insert = db.prepare(`
+    INSERT INTO promotions (campaign_name, sku_id, discount_pct, starts_on, ends_on, status, source, created_at)
+    VALUES (?, ?, ?, ?, ?, 'active', ?, ?)
+  `);
+  const endPriorActive = db.prepare(`UPDATE promotions SET status = 'ended', ends_on = COALESCE(ends_on, ?) WHERE sku_id = ? AND status = 'active'`);
+
+  const createdIds = db.transaction(() => {
+    const ids = [];
+    for (const sku of skus) {
+      const product = db.prepare('SELECT id, name FROM products WHERE id = ?').get(sku);
+      if (!product) continue;
+      endPriorActive.run(today, sku);
+      const info = insert.run(campaignName || `${product.name} Promotion`, sku, pct, today, endsOn || null, source || 'manual', nowIso);
+      ids.push(info.lastInsertRowid);
+    }
+    return ids;
+  })();
+
+  res.status(201).json({ createdIds });
+});
+
+// Ends one campaign row early.
+router.post('/:id/end', (req, res) => {
+  const { id } = req.params;
+  const existing = db.prepare('SELECT * FROM promotions WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: `Promotion ${id} not found` });
+
+  const today = todayFromSimState();
+  db.prepare(`UPDATE promotions SET status = 'ended', ends_on = ? WHERE id = ?`).run(today, id);
+  const updated = db.prepare('SELECT * FROM promotions WHERE id = ?').get(id);
+  res.json(updated);
+});
+
+export default router;

@@ -9,12 +9,12 @@ const router = Router();
 function actualTotals(startDate, endDate, mode, sku) {
   const row = sku
     ? db.prepare(`
-        SELECT COALESCE(SUM(s.units_sold), 0) as units, COALESCE(SUM(s.units_sold * p.price), 0) as revenue
+        SELECT COALESCE(SUM(s.units_sold), 0) as units, COALESCE(SUM(s.units_sold * COALESCE(s.unit_price, p.price)), 0) as revenue
         FROM sales s JOIN products p ON p.id = s.sku_id
         WHERE s.sku_id = ? AND s.date BETWEEN ? AND ?
       `).get(sku, startDate, endDate)
     : db.prepare(`
-        SELECT COALESCE(SUM(s.units_sold), 0) as units, COALESCE(SUM(s.units_sold * p.price), 0) as revenue
+        SELECT COALESCE(SUM(s.units_sold), 0) as units, COALESCE(SUM(s.units_sold * COALESCE(s.unit_price, p.price)), 0) as revenue
         FROM sales s JOIN products p ON p.id = s.sku_id
         WHERE s.date BETWEEN ? AND ?
       `).get(startDate, endDate);

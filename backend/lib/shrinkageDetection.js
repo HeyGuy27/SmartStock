@@ -10,7 +10,7 @@ export const SHRINKAGE_ALERT_THRESHOLD_UNITS = 3;
 export const SHRINKAGE_SEVERITY_HIGH_UNITS = 10;
 export const SHRINKAGE_SEVERITY_MEDIUM_UNITS = 5;
 
-function severityFor(absGap) {
+export function severityFor(absGap) {
   if (absGap >= SHRINKAGE_SEVERITY_HIGH_UNITS) return 'high';
   if (absGap >= SHRINKAGE_SEVERITY_MEDIUM_UNITS) return 'medium';
   return 'low';
@@ -53,4 +53,48 @@ export function runShrinkageDetection(simDate) {
   }
 
   return found;
+}
+
+const resetBaseline = db.prepare(`
+  UPDATE stock_baselines SET baseline_date = ?, baseline_stock = ?, last_alert_gap = 0 WHERE sku_id = ?
+`);
+
+// A real physical/RFID cycle count doesn't just detect loss — it settles accounts. Unlike
+// runShrinkageDetection() (which runs every tick but never resets stock_baselines, so the
+// reconciliation window grows forever), this resets every product's baseline to its now-confirmed
+// live stock, and has no minimum-gap noise gate: a confirmed count is confirmed regardless of size,
+// so small losses get caught immediately instead of waiting to compound past
+// SHRINKAGE_ALERT_THRESHOLD_UNITS.
+export function runAutomatedCycleCount(simDate) {
+  const shrinkageMap = computeShrinkageMap();
+  const shortages = [];
+  const overages = [];
+
+  for (const [skuId, { expectedStock, currentStock, gap }] of shrinkageMap) {
+    if (gap === 0) continue;
+    const absGap = Math.abs(gap);
+    const product = getProductName.get(skuId);
+    const name = product?.name ?? skuId;
+
+    if (gap < 0) {
+      // Shares the passive job's last_alert_gap dedup so it doesn't double-alert something
+      // runShrinkageDetection() already caught earlier the same tick.
+      const baseline = db.prepare('SELECT last_alert_gap FROM stock_baselines WHERE sku_id = ?').get(skuId);
+      const lastAlertGap = Math.abs(baseline?.last_alert_gap ?? 0);
+      if (absGap > lastAlertGap) {
+        const severity = severityFor(absGap);
+        const detail = JSON.stringify({ expectedStock, currentStock, gap: Math.round(gap * 100) / 100 });
+        const message = `${name} is missing ${absGap} unit${absGap === 1 ? '' : 's'} — confirmed by this week's automated cycle count`;
+        insertAlert.run(severity, skuId, message, detail, simDate);
+        updateLastAlertGap.run(gap, skuId);
+      }
+      shortages.push({ sku: skuId, name, gap: absGap });
+    } else {
+      overages.push({ sku: skuId, name, gap: absGap });
+    }
+
+    resetBaseline.run(simDate, currentStock, skuId);
+  }
+
+  return { shortages, overages };
 }

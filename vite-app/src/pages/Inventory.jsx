@@ -24,11 +24,14 @@ import {
   ShoppingCart,
   PackagePlus,
   Sparkles,
-  Loader2
+  Loader2,
+  QrCode
 } from 'lucide-react';
 import Header from '../components/Header';
 import ProductInsightModal from '../components/ProductInsightModal';
 import SortableTh from '../components/SortableTh';
+import StockDecreaseReasonModal from '../components/StockDecreaseReasonModal';
+import ProductQrModal from '../components/ProductQrModal';
 import { apiFetch, mapProductFromApi } from '../api';
 import { formatMoney as sharedFormatMoney } from '../utils/formatMoney';
 
@@ -60,6 +63,9 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [sortBy, setSortBy] = useState(null);
   const [sortDir, setSortDir] = useState('desc');
+  const [decreaseModal, setDecreaseModal] = useState(null); // { id, itemName, previousStock, newStock }
+  const [isSavingDecrease, setIsSavingDecrease] = useState(false);
+  const [qrModalItem, setQrModalItem] = useState(null);
 
   const statusOf = (item) => {
     if (item.stock === 0) return 'Out of Stock';
@@ -124,20 +130,42 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
   };
 
   // Handle Quick Stepper (+/-) — optimistic update, reverted if the API call fails
-  const updateStock = async (id, change) => {
-    const item = inventoryData.find(i => i.id === id);
-    if (!item) return;
-    const previousStock = item.stock;
-    const newStock = Math.max(0, previousStock + change);
+  const applyStockChange = async (id, previousStock, newStock, decreaseReason, decreaseNote) => {
     setInventoryData(prevData => prevData.map(i => (i.id === id ? { ...i, stock: newStock } : i)));
     setActionError('');
     try {
-      await apiFetch(`/inventory/${id}`, { method: 'PATCH', body: JSON.stringify({ stock: newStock }) });
+      await apiFetch(`/inventory/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ stock: newStock, ...(decreaseReason ? { decreaseReason, decreaseNote } : {}) }),
+      });
       onMutated?.();
     } catch (err) {
       setActionError(err.message);
       setInventoryData(prevData => prevData.map(i => (i.id === id ? { ...i, stock: previousStock } : i)));
     }
+  };
+
+  // Increases fire immediately as before; decreases open a reason modal first, so a legitimate
+  // correction can be told apart from suspected theft (see StockDecreaseReasonModal).
+  const updateStock = async (id, change) => {
+    const item = inventoryData.find(i => i.id === id);
+    if (!item) return;
+    const previousStock = item.stock;
+    const newStock = Math.max(0, previousStock + change);
+    if (newStock === previousStock) return;
+    if (change < 0) {
+      setDecreaseModal({ id, itemName: item.name, previousStock, newStock });
+      return;
+    }
+    await applyStockChange(id, previousStock, newStock);
+  };
+
+  const handleConfirmDecrease = async (reason, note) => {
+    if (!decreaseModal) return;
+    setIsSavingDecrease(true);
+    await applyStockChange(decreaseModal.id, decreaseModal.previousStock, decreaseModal.newStock, reason, note);
+    setIsSavingDecrease(false);
+    setDecreaseModal(null);
   };
 
   // AI-driven restock: the server sizes the reorder from the forecasting model (see
@@ -484,6 +512,13 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                             </button>
                           )}
                           <button
+                            onClick={(e) => { e.stopPropagation(); setQrModalItem(item); }}
+                            className="p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-600 shadow-sm"
+                            title="View Scannable Code"
+                          >
+                            <QrCode size={16} />
+                          </button>
+                          <button
                             onClick={(e) => { e.stopPropagation(); openEditModal(item); }}
                             className="p-1.5 text-slate-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-[#1e3a8a] dark:hover:text-blue-400 rounded-lg transition-colors border border-transparent hover:border-blue-100 dark:hover:border-blue-800 shadow-sm"
                             title="Edit Product"
@@ -691,6 +726,21 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
       )}
 
       <ProductInsightModal sku={insightSku} onClose={() => setInsightSku(null)} />
+
+      <StockDecreaseReasonModal
+        open={!!decreaseModal}
+        itemName={decreaseModal?.itemName}
+        quantity={decreaseModal ? decreaseModal.previousStock - decreaseModal.newStock : 0}
+        onConfirm={handleConfirmDecrease}
+        onCancel={() => setDecreaseModal(null)}
+        loading={isSavingDecrease}
+      />
+
+      <ProductQrModal
+        open={!!qrModalItem}
+        product={qrModalItem}
+        onClose={() => setQrModalItem(null)}
+      />
 
       {/* Edit Product Modal overlay */}
       {editItem && (

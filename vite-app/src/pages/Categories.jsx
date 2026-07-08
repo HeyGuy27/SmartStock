@@ -14,25 +14,23 @@ import {
 } from 'lucide-react';
 import Header from '../components/Header';
 import { formatMoney } from '../utils/formatMoney';
+import { getCategoryInsight } from '../utils/categoryInsight';
 
 const CATEGORY_CONFIG = {
   'Electronics': {
     icon: Monitor,
     color: 'blue',
     salesShare: '45%',
-    aiInsight: "Predicted 15% growth next month. Recommend increasing safety stock for top 3 items."
   },
   'Lifestyles': {
     icon: HeartPulse,
     color: 'teal',
     salesShare: '30%',
-    aiInsight: "Steady demand. Consider cross-selling water bottles with fitness bands."
   },
   'Accessories': {
     icon: Watch,
     color: 'orange',
     salesShare: '25%',
-    aiInsight: "High stagnation detected. Recommend a category-wide 15% clearance sale."
   }
 };
 
@@ -193,7 +191,7 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
                     <span className="text-xs font-bold text-blue-800 dark:text-blue-300 uppercase tracking-wider">AI Strategic Insight</span>
                   </div>
                   <p className="text-sm font-medium text-slate-700 dark:text-slate-300 relative z-10 leading-snug">
-                    {config.aiInsight}
+                    {getCategoryInsight(catName, stats, (v) => formatMoney(v, currency, exchangeRateUsdToIls))}
                   </p>
                 </div>
 

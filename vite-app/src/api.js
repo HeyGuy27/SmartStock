@@ -121,6 +121,22 @@ export function getActivityLogsForSku(sku, limit = 8) {
   return apiFetch(`/activity-logs?sku=${encodeURIComponent(sku)}&limit=${limit}`);
 }
 
+export function getPromotions() {
+  return apiFetch('/promotions');
+}
+
+export function applyPromotion(payload) {
+  return apiFetch('/promotions/apply', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function endPromotion(id) {
+  return apiFetch(`/promotions/${id}/end`, { method: 'POST' });
+}
+
+export function submitStockCount(payload) {
+  return apiFetch('/stock-counts', { method: 'POST', body: JSON.stringify(payload) });
+}
+
 export function mapSaleFromApi(s) {
   return {
     id: s.id,
@@ -157,8 +173,10 @@ const ACTION_COLORS = {
   'Auto Restock': 'bg-teal-100 text-teal-700',
   'Return': 'bg-amber-100 text-amber-700',
   'Shrinkage': 'bg-red-100 text-red-700',
+  'Reported Missing': 'bg-red-100 text-red-700',
   'Product Removed': 'bg-red-100 text-red-700',
   'New Sale': 'bg-green-100 text-green-700',
+  'Stock Count': 'bg-slate-100 text-slate-700',
 };
 
 export function actionColorFor(action) {
