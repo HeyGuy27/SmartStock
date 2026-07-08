@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import db from '../db/connection.js';
-import { pctChange, periodKeyExpr, labelFor, boundsFor } from '../lib/period.js';
+import { pctChange, periodKeyExpr, labelFor, boundsFor, getReferenceDate } from '../lib/period.js';
 
 const router = Router();
 
@@ -59,7 +59,13 @@ router.get('/periods', (req, res) => {
     return entry;
   });
 
-  res.json({ type: isQuarterly ? 'quarterly' : 'yearly', periods: allPeriods.slice(-count) });
+  // Drop the current, still-in-progress period — it only has a few days of sales so far, and
+  // comparing that partial total against a previous FULL period produces a misleading swing
+  // (e.g. a mid-quarter reading showing as a ~90% "drop" that's really just incomplete data).
+  const referenceDate = getReferenceDate();
+  const completedPeriods = allPeriods.filter((p) => p.end <= referenceDate);
+
+  res.json({ type: isQuarterly ? 'quarterly' : 'yearly', periods: completedPeriods.slice(-count) });
 });
 
 // Sales/profitability history for one product, opened from the Reports page's Product Performance

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Search,
   Bell,
@@ -32,22 +32,25 @@ import ProductInsightModal from '../components/ProductInsightModal';
 import SortableTh from '../components/SortableTh';
 import StockDecreaseReasonModal from '../components/StockDecreaseReasonModal';
 import ProductQrModal from '../components/ProductQrModal';
-import { apiFetch, mapProductFromApi } from '../api';
+import { apiFetch, mapProductFromApi, getCategories } from '../api';
 import { formatMoney as sharedFormatMoney } from '../utils/formatMoney';
+import { categoryBadgeClasses } from '../utils/categoryColors';
 
 const STATUS_RANK = { 'Out of Stock': 0, 'Low Stock': 1, 'In Stock': 2 };
-
-// Matches the category color scheme used on the Categories page (colorTokens in Categories.jsx).
-const CATEGORY_BADGE = {
-  Electronics: 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-300 border-blue-200 dark:border-blue-800/50',
-  Lifestyles: 'bg-teal-50 dark:bg-teal-900/20 text-teal-600 dark:text-teal-300 border-teal-200 dark:border-teal-800/50',
-  Accessories: 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-300 border-orange-200 dark:border-orange-800/50',
-};
-const DEFAULT_CATEGORY_BADGE = 'bg-slate-50 dark:bg-slate-900/20 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
 
 const RESTOCK_ACTIONS = new Set(['Auto Restock', 'Restock', 'System Restock']);
 
 export default function Inventory({ setCurrentPage, inventoryData, setInventoryData, activeCategoryFilter = 'All Categories', setActiveCategoryFilter, currency, exchangeRateUsdToIls, onMutated, recentSales = [], activityLogs = [], defaultThreshold = 20 }) {
+  const [categories, setCategories] = useState([]);
+
+  useEffect(() => {
+    getCategories().then(setCategories).catch(() => {});
+  }, []);
+
+  const categoryBadgeFor = (categoryName) => {
+    const cat = categories.find((c) => c.name === categoryName);
+    return categoryBadgeClasses(cat?.color);
+  };
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deleteItemLocation, setDeleteItemLocation] = useState(null); // stores item ID to delete
   const [restockSuccess, setRestockSuccess] = useState(null); // stores item ID for success animation
@@ -410,9 +413,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                 className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 min-w-[140px] transition-colors"
               >
                 <option>All Categories</option>
-                <option>Electronics</option>
-                <option>Lifestyles</option>
-                <option>Accessories</option>
+                {categories.map((c) => <option key={c.name}>{c.name}</option>)}
               </select>
               <select
                 value={stockStatusFilter}
@@ -461,7 +462,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                         </div>
                       </td>
                       <td className="py-4 px-6">
-                        <span className={`inline-flex items-center justify-center px-2.5 py-1 text-xs font-semibold rounded-md border whitespace-nowrap ${CATEGORY_BADGE[item.category] || DEFAULT_CATEGORY_BADGE}`}>
+                        <span className={`inline-flex items-center justify-center px-2.5 py-1 text-xs font-semibold rounded-md border whitespace-nowrap ${categoryBadgeFor(item.category)}`}>
                           {item.category}
                         </span>
                       </td>
@@ -614,9 +615,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                     className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
                   >
                     <option value="">Select Category...</option>
-                    <option>Electronics</option>
-                    <option>Lifestyles</option>
-                    <option>Accessories</option>
+                    {categories.map((c) => <option key={c.name}>{c.name}</option>)}
                   </select>
                 </div>
 
@@ -777,9 +776,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                       onChange={(e) => setEditForm(f => ({ ...f, category: e.target.value }))}
                       className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
                     >
-                      <option>Electronics</option>
-                      <option>Lifestyles</option>
-                      <option>Accessories</option>
+                      {categories.map((c) => <option key={c.name}>{c.name}</option>)}
                     </select>
                   </div>
                   <div>

@@ -9,10 +9,9 @@ import {
 } from 'recharts';
 import Header from '../components/Header';
 import ProductInsightModal from '../components/ProductInsightModal';
-import { apiFetch, getProductsTrend } from '../api';
+import { apiFetch, getProductsTrend, getCategories } from '../api';
 import { formatMoney as sharedFormatMoney, convertToDisplayCurrency } from '../utils/formatMoney';
-
-const CATEGORY_COLORS = { Electronics: '#3b82f6', Lifestyles: '#14b8a6', Accessories: '#f97316' };
+import { hexFor } from '../utils/categoryColors';
 
 const Dashboard = ({
   inventoryData,
@@ -40,6 +39,7 @@ const Dashboard = ({
   const [insightSku, setInsightSku] = React.useState(null);
   const [trendData, setTrendData] = React.useState(null);
   const [trendError, setTrendError] = React.useState('');
+  const [categoryColorMap, setCategoryColorMap] = React.useState({});
 
   React.useEffect(() => {
     apiFetch('/dashboard/summary')
@@ -48,6 +48,9 @@ const Dashboard = ({
     getProductsTrend()
       .then(setTrendData)
       .catch(err => setTrendError(err.message));
+    getCategories()
+      .then((cats) => setCategoryColorMap(Object.fromEntries(cats.map((c) => [c.name, c.color]))))
+      .catch(() => {});
   }, []);
 
   const handleRestockClick = async () => {
@@ -81,7 +84,7 @@ const Dashboard = ({
   const categoryData = (summary?.categoryBreakdown ?? []).map(c => ({
     name: c.name,
     value: c.value,
-    color: CATEGORY_COLORS[c.name] || '#94a3b8',
+    color: hexFor(categoryColorMap[c.name]),
   }));
 
   const topSelling = (summary?.topSelling ?? []).map(t => ({

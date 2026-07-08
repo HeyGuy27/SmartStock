@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import sys
 from datetime import datetime
@@ -36,6 +37,9 @@ with open(ENCODERS_PATH) as f:
 sku_index = {sku: i for i, sku in enumerate(encoders["sku_classes"])}
 cat_index = {cat: i for i, cat in enumerate(encoders["cat_classes"])}
 
+logger = logging.getLogger("smartstock.forecast")
+logging.basicConfig(level=logging.INFO)
+
 app = FastAPI(title="SmartStock Forecast Service")
 app.add_middleware(
     CORSMiddleware,
@@ -71,6 +75,18 @@ def predict(req: ForecastRequest):
     rows = []
     for item in req.items:
         d = datetime.strptime(item.date, "%Y-%m-%d")
+        if item.category not in cat_index:
+            logger.warning(
+                "Unseen category '%s' (sku=%s) — falling back to index 0, forecast may be "
+                "inaccurate until the model is retrained on data including this category.",
+                item.category, item.sku_id,
+            )
+        if item.sku_id not in sku_index:
+            logger.warning(
+                "Unseen SKU '%s' — falling back to index 0, forecast may be inaccurate until "
+                "the model is retrained.",
+                item.sku_id,
+            )
         row = {
             'sku_encoded': sku_index.get(item.sku_id, 0),
             'cat_encoded': cat_index.get(item.category, 0),

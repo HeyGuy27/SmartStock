@@ -15,6 +15,7 @@ import settingsRouter from './routes/settings.js';
 import alertsRouter from './routes/alerts.js';
 import promotionsRouter from './routes/promotions.js';
 import stockCountsRouter from './routes/stockCounts.js';
+import categoriesRouter from './routes/categories.js';
 import { requireAuth } from './middleware/auth.js';
 import { startSimulation, getSimulationStatus } from './simulation.js';
 
@@ -40,6 +41,7 @@ app.use('/api/settings', requireAuth, settingsRouter);
 app.use('/api/alerts', requireAuth, alertsRouter);
 app.use('/api/promotions', requireAuth, promotionsRouter);
 app.use('/api/stock-counts', requireAuth, stockCountsRouter);
+app.use('/api/categories', requireAuth, categoriesRouter);
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {

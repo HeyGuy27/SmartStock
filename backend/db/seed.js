@@ -14,6 +14,18 @@ console.log('--- Seeding SmartStock database ---');
 db.exec(schemaSql);
 console.log('Schema created.');
 
+const insertCategory = db.prepare(`INSERT INTO categories (name, icon, color) VALUES (?, ?, ?)`);
+const seedCategories = db.transaction((rows) => {
+  for (const row of rows) insertCategory.run(row.name, row.icon, row.color);
+});
+seedCategories([
+  { name: 'Electronics', icon: 'monitor', color: 'blue' },
+  { name: 'Lifestyles', icon: 'heart-pulse', color: 'teal' },
+  { name: 'Accessories', icon: 'watch', color: 'orange' },
+  { name: 'Uncategorized', icon: 'package', color: 'slate' },
+]);
+console.log('Seeded categories: Electronics, Lifestyles, Accessories, Uncategorized.');
+
 // Realistic, category-differentiated cost-as-fraction-of-price ranges, so margin actually varies
 // by category and product instead of being a single flat rate for all 75 SKUs. Electronics run
 // thinner margins (competitive, commoditized); Lifestyles/Accessories carry more markup — matches

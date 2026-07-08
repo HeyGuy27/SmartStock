@@ -1,19 +1,23 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ClipboardList, Filter, CheckCircle2, AlertTriangle, TrendingUp, ScanLine, Info, QrCode } from 'lucide-react';
 import Header from '../components/Header';
 import BarcodeScannerModal from '../components/BarcodeScannerModal';
 import ProductQrModal from '../components/ProductQrModal';
-import { submitStockCount } from '../api';
-
-const CATEGORY_BADGE = {
-  Electronics: 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-300 border-blue-200 dark:border-blue-800/50',
-  Lifestyles: 'bg-teal-50 dark:bg-teal-900/20 text-teal-600 dark:text-teal-300 border-teal-200 dark:border-teal-800/50',
-  Accessories: 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-300 border-orange-200 dark:border-orange-800/50',
-};
-const DEFAULT_CATEGORY_BADGE = 'bg-slate-50 dark:bg-slate-900/20 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+import { submitStockCount, getCategories } from '../api';
+import { categoryBadgeClasses } from '../utils/categoryColors';
 
 export default function InventoryCounting({ inventoryData, onMutated }) {
   const [categoryFilter, setCategoryFilter] = useState('All Categories');
+  const [categories, setCategories] = useState([]);
+
+  useEffect(() => {
+    getCategories().then(setCategories).catch(() => {});
+  }, []);
+
+  const categoryBadgeFor = (categoryName) => {
+    const cat = categories.find((c) => c.name === categoryName);
+    return categoryBadgeClasses(cat?.color);
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const [countedValues, setCountedValues] = useState({}); // sku -> raw input string
   const [note, setNote] = useState('');
@@ -155,9 +159,7 @@ export default function InventoryCounting({ inventoryData, onMutated }) {
             className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 min-w-[140px] transition-colors"
           >
             <option>All Categories</option>
-            <option>Electronics</option>
-            <option>Lifestyles</option>
-            <option>Accessories</option>
+            {categories.map((c) => <option key={c.name}>{c.name}</option>)}
           </select>
           <input
             type="text"
@@ -204,7 +206,7 @@ export default function InventoryCounting({ inventoryData, onMutated }) {
                         </div>
                       </td>
                       <td className="py-4 px-6">
-                        <span className={`inline-flex items-center justify-center px-2.5 py-1 text-xs font-semibold rounded-md border whitespace-nowrap ${CATEGORY_BADGE[item.category] || DEFAULT_CATEGORY_BADGE}`}>
+                        <span className={`inline-flex items-center justify-center px-2.5 py-1 text-xs font-semibold rounded-md border whitespace-nowrap ${categoryBadgeFor(item.category)}`}>
                           {item.category}
                         </span>
                       </td>

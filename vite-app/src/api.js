@@ -137,6 +137,29 @@ export function submitStockCount(payload) {
   return apiFetch('/stock-counts', { method: 'POST', body: JSON.stringify(payload) });
 }
 
+export function getCategories() {
+  return apiFetch('/categories');
+}
+
+export function createCategory(payload) {
+  return apiFetch('/categories', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function updateCategory(name, payload) {
+  return apiFetch(`/categories/${encodeURIComponent(name)}`, { method: 'PATCH', body: JSON.stringify(payload) });
+}
+
+export function moveProductsToCategory(name, productIds) {
+  return apiFetch(`/categories/${encodeURIComponent(name)}/products`, {
+    method: 'PATCH',
+    body: JSON.stringify({ productIds }),
+  });
+}
+
+export function deleteCategory(name) {
+  return apiFetch(`/categories/${encodeURIComponent(name)}`, { method: 'DELETE' });
+}
+
 export function mapSaleFromApi(s) {
   return {
     id: s.id,

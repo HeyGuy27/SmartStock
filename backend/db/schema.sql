@@ -6,14 +6,21 @@ DROP TABLE IF EXISTS returns;
 DROP TABLE IF EXISTS pending_returns;
 DROP TABLE IF EXISTS sales;
 DROP TABLE IF EXISTS products;
+DROP TABLE IF EXISTS categories;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS simulation_state;
 DROP TABLE IF EXISTS app_settings;
 
+CREATE TABLE categories (
+  name  TEXT PRIMARY KEY,
+  icon  TEXT NOT NULL DEFAULT 'tag',
+  color TEXT NOT NULL DEFAULT 'slate'
+);
+
 CREATE TABLE products (
   id                TEXT PRIMARY KEY,
   name              TEXT NOT NULL,
-  category          TEXT NOT NULL,
+  category          TEXT NOT NULL REFERENCES categories(name),
   price             REAL NOT NULL,
   cost              REAL NOT NULL DEFAULT 0,
   stock             INTEGER NOT NULL,

@@ -1,46 +1,52 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Package,
   TrendingUp,
   AlertTriangle,
-  Search,
-  Bell,
-  ChevronDown,
   Sparkles,
   ArrowRight,
-  Monitor,
-  HeartPulse,
-  Watch
+  Plus,
+  Trash2,
+  PackageSearch,
+  Pencil,
 } from 'lucide-react';
 import Header from '../components/Header';
+import ConfirmModal from '../components/ConfirmModal';
+import AddCategoryModal from '../components/AddCategoryModal';
+import MoveProductsModal from '../components/MoveProductsModal';
+import EditCategoryModal from '../components/EditCategoryModal';
 import { formatMoney } from '../utils/formatMoney';
 import { getCategoryInsight } from '../utils/categoryInsight';
+import { colorTokensFor, iconFor } from '../utils/categoryColors';
+import { getCategories, deleteCategory } from '../api';
 
-const CATEGORY_CONFIG = {
-  'Electronics': {
-    icon: Monitor,
-    color: 'blue',
-    salesShare: '45%',
-  },
-  'Lifestyles': {
-    icon: HeartPulse,
-    color: 'teal',
-    salesShare: '30%',
-  },
-  'Accessories': {
-    icon: Watch,
-    color: 'orange',
-    salesShare: '25%',
-  }
-};
+export default function Categories({ inventoryData, setCurrentPage, setActiveCategoryFilter, currency, exchangeRateUsdToIls, isDemoMode, deadStockDays = 90, onMutated }) {
+  const [categories, setCategories] = useState([]);
+  const [loadError, setLoadError] = useState('');
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [moveTarget, setMoveTarget] = useState(null);
+  const [editTarget, setEditTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
-export default function Categories({ inventoryData, setCurrentPage, setActiveCategoryFilter, currency, exchangeRateUsdToIls, isDemoMode, deadStockDays = 90 }) {
+  const refreshCategories = () => {
+    getCategories().then(setCategories).catch((err) => setLoadError(err.message));
+  };
+
+  useEffect(() => {
+    refreshCategories();
+  }, []);
+
+  const handleMutated = () => {
+    refreshCategories();
+    onMutated && onMutated();
+  };
+
   const categoryStats = useMemo(() => {
-    const stats = {
-      'Electronics': { skus: 0, value: 0, items: [], lowStockCount: 0, outOfStockCount: 0, deadStockRisk: null, lowStockItem: null, outOfStockItem: null },
-      'Lifestyles': { skus: 0, value: 0, items: [], lowStockCount: 0, outOfStockCount: 0, deadStockRisk: null, lowStockItem: null, outOfStockItem: null },
-      'Accessories': { skus: 0, value: 0, items: [], lowStockCount: 0, outOfStockCount: 0, deadStockRisk: null, lowStockItem: null, outOfStockItem: null },
-    };
+    const stats = {};
+    categories.forEach((c) => {
+      stats[c.name] = { skus: 0, value: 0, items: [], lowStockCount: 0, outOfStockCount: 0, deadStockRisk: null, lowStockItem: null, outOfStockItem: null };
+    });
 
     inventoryData.forEach(item => {
       const cat = item.category;
@@ -67,7 +73,12 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
     });
 
     return stats;
-  }, [inventoryData, deadStockDays]);
+  }, [inventoryData, deadStockDays, categories]);
+
+  const totalValue = useMemo(
+    () => Object.values(categoryStats).reduce((sum, s) => sum + s.value, 0),
+    [categoryStats]
+  );
 
   const handleManageItems = (category) => {
     setActiveCategoryFilter(category);
@@ -78,6 +89,22 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
     setCurrentPage('promotions');
   };
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await deleteCategory(deleteTarget);
+      setDeleteTarget(null);
+      handleMutated();
+    } catch (err) {
+      setLoadError(err.message);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const deleteTargetCount = deleteTarget ? (categoryStats[deleteTarget]?.skus ?? 0) : 0;
+
   return (
     <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[#F3F4F6] dark:bg-slate-900">
       <Header pageTitleSearchPlaceholder="Search across categories..." />
@@ -86,32 +113,43 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
       <div className="flex-1 overflow-auto p-8 space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
 
         {/* Title Section */}
-        <div>
-          <h1 className="text-3xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-3">
-            Category Analytics
-            <span className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 text-xs px-2.5 py-1 rounded-full font-bold uppercase tracking-wider flex items-center gap-1">
-              <Sparkles className="w-3 h-3" /> AI Forecasting Active
-            </span>
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium">Strategic overview of warehouse departments and inventory health.</p>
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+          <div>
+            <h1 className="text-3xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-3">
+              Category Analytics
+              <span className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 text-xs px-2.5 py-1 rounded-full font-bold uppercase tracking-wider flex items-center gap-1">
+                <Sparkles className="w-3 h-3" /> AI Forecasting Active
+              </span>
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium">Strategic overview of warehouse departments and inventory health.</p>
+          </div>
+          <button
+            onClick={() => setIsAddOpen(true)}
+            className="bg-[#1e3a8a] hover:bg-blue-900 text-white font-bold px-5 py-3 rounded-xl transition-colors shadow-sm flex items-center gap-2 shrink-0 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" /> Add Category
+          </button>
         </div>
+
+        {loadError && (
+          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/40 text-red-700 dark:text-red-300 text-sm rounded-lg px-4 py-3">
+            {loadError}
+          </div>
+        )}
 
         {/* Categories Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {Object.entries(CATEGORY_CONFIG).map(([catName, config]) => {
-            const stats = categoryStats[catName];
-            const Icon = config.icon;
-
-            const colorTokens = {
-              'blue': { bg: 'bg-blue-50 dark:bg-blue-900/20', text: 'text-blue-600 dark:text-blue-300', border: 'border-blue-200 dark:border-blue-800/50', fill: 'bg-blue-500' },
-              'teal': { bg: 'bg-teal-50 dark:bg-teal-900/20', text: 'text-teal-600 dark:text-teal-300', border: 'border-teal-200 dark:border-teal-800/50', fill: 'bg-teal-500' },
-              'orange': { bg: 'bg-orange-50 dark:bg-orange-900/20', text: 'text-orange-600 dark:text-orange-300', border: 'border-orange-200 dark:border-orange-800/50', fill: 'bg-orange-500' }
-            };
-            const cT = colorTokens[config.color];
+          {categories.map((cat) => {
+            const catName = cat.name;
+            const stats = categoryStats[catName] || { skus: 0, value: 0, lowStockCount: 0, outOfStockCount: 0, deadStockRisk: null, lowStockItem: null, outOfStockItem: null };
+            const Icon = iconFor(cat.icon);
+            const cT = colorTokensFor(cat.color);
 
             const totalItems = stats.skus;
             const healthyItems = totalItems - stats.lowStockCount - stats.outOfStockCount;
             const healthPercentage = totalItems > 0 ? Math.round((healthyItems / totalItems) * 100) : 0;
+            const salesShare = totalValue > 0 ? Math.round((stats.value / totalValue) * 100) : 0;
+            const isProtected = catName === 'Uncategorized';
 
             return (
               <div key={catName} className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col transition-all hover:shadow-md group">
@@ -121,13 +159,40 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
                   <div className={`w-14 h-14 ${cT.bg} ${cT.text} rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform`}>
                     <Icon className="w-7 h-7" />
                   </div>
-                  <div className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 shadow-inner">
-                    <TrendingUp className="w-3.5 h-3.5" />
-                    {config.salesShare} of Sales
+                  <div className="flex flex-col items-end gap-1.5">
+                    <div className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 shadow-inner">
+                      <TrendingUp className="w-3.5 h-3.5" />
+                      {salesShare}% of Inventory Value
+                    </div>
+                    {!cat.trainedForForecast && (
+                      <div className="bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold px-2.5 py-1 rounded-lg border border-amber-200 dark:border-amber-800/50">
+                        Forecasts pending model retrain
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                <h2 className="text-2xl font-black text-slate-800 dark:text-slate-200 tracking-tight mb-2">{catName}</h2>
+                <div className="flex items-center justify-between mb-2">
+                  <h2 className="text-2xl font-black text-slate-800 dark:text-slate-200 tracking-tight">{catName}</h2>
+                  {!isProtected && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => setEditTarget(cat)}
+                        title="Edit category (icon, color, items)"
+                        className="p-2 text-slate-300 dark:text-slate-600 hover:text-[#1e3a8a] dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => setDeleteTarget(catName)}
+                        title="Delete category"
+                        className="p-2 text-slate-300 dark:text-slate-600 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
 
                 <div className="grid grid-cols-2 gap-4 mb-6">
                   <div className="bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-4 border border-slate-100 dark:border-slate-700">
@@ -174,7 +239,7 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
                       </div>
                     </div>
                   )}
-                  {stats.deadStockRisk && catName === 'Accessories' && (
+                  {stats.deadStockRisk && (
                     <div className="flex items-start gap-2 text-sm">
                       <AlertTriangle className="w-4 h-4 text-purple-500 shrink-0 mt-0.5" />
                       <div>
@@ -198,13 +263,22 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
                 <div className="flex gap-3">
                   <button
                     onClick={() => handleManageItems(catName)}
-                    className="flex-1 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-[#1e3a8a] dark:hover:border-blue-400 hover:text-[#1e3a8a] dark:hover:text-blue-400 text-slate-600 dark:text-slate-300 font-bold py-3 text-sm rounded-xl transition-colors flex items-center justify-center gap-2"
+                    title="View this category's products on the Products page"
+                    className="flex-1 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-[#1e3a8a] dark:hover:border-blue-400 hover:text-[#1e3a8a] dark:hover:text-blue-400 text-slate-600 dark:text-slate-300 font-bold py-3 text-sm rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Package className="w-4 h-4" /> Manage
                   </button>
                   <button
+                    onClick={() => setMoveTarget(catName)}
+                    title="Move products into this category"
+                    className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-[#1e3a8a] dark:hover:border-blue-400 hover:text-[#1e3a8a] dark:hover:text-blue-400 text-slate-600 dark:text-slate-300 font-bold px-4 py-3 rounded-xl transition-colors cursor-pointer"
+                  >
+                    <PackageSearch className="w-4 h-4" />
+                  </button>
+                  <button
                     onClick={() => handlePromoteCategory()}
-                    className="bg-[#f97316] hover:bg-[#ea580c] text-white font-bold px-5 py-3 rounded-xl transition-colors shadow-sm"
+                    title="Go to Promotions"
+                    className="bg-[#f97316] hover:bg-[#ea580c] text-white font-bold px-5 py-3 rounded-xl transition-colors shadow-sm cursor-pointer"
                   >
                     <ArrowRight className="w-4 h-4" />
                   </button>
@@ -214,6 +288,43 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
           })}
         </div>
       </div>
+
+      <AddCategoryModal
+        open={isAddOpen}
+        products={inventoryData}
+        onClose={() => setIsAddOpen(false)}
+        onCreated={handleMutated}
+      />
+
+      <MoveProductsModal
+        open={!!moveTarget}
+        targetCategory={moveTarget}
+        products={inventoryData}
+        onClose={() => setMoveTarget(null)}
+        onMoved={handleMutated}
+      />
+
+      <EditCategoryModal
+        open={!!editTarget}
+        category={editTarget}
+        products={inventoryData}
+        onClose={() => setEditTarget(null)}
+        onSaved={handleMutated}
+      />
+
+      <ConfirmModal
+        open={!!deleteTarget}
+        title={`Delete "${deleteTarget}"?`}
+        message={
+          deleteTargetCount > 0
+            ? `${deleteTargetCount} product${deleteTargetCount === 1 ? '' : 's'} still use this category. They'll be moved to "Uncategorized" and the category will be removed.`
+            : 'This category has no products. It will be removed.'
+        }
+        confirmLabel={deleting ? 'Deleting...' : 'Delete Category'}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+        loading={deleting}
+      />
     </div>
   );
 }

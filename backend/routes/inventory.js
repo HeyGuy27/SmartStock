@@ -49,6 +49,10 @@ router.post('/', (req, res) => {
     return res.status(400).json({ error: 'id, name, and category are required' });
   }
 
+  if (!db.prepare('SELECT 1 FROM categories WHERE name = ?').get(category)) {
+    return res.status(400).json({ error: `Category "${category}" does not exist` });
+  }
+
   const existing = db.prepare('SELECT id FROM products WHERE id = ?').get(id);
   if (existing) {
     return res.status(409).json({ error: `Product ${id} already exists` });
@@ -99,6 +103,10 @@ router.patch('/:id', (req, res) => {
     ...existing,
     ...req.body,
   };
+
+  if (!db.prepare('SELECT 1 FROM categories WHERE name = ?').get(updated.category)) {
+    return res.status(400).json({ error: `Category "${updated.category}" does not exist` });
+  }
 
   db.prepare(`
     UPDATE products

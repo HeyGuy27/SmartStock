@@ -109,7 +109,9 @@ The project grew well past this original 6-phase plan. Summary of what actually 
   data) and restarted the AI service to pick up the new model file, but there's still no
   scheduled/triggered retraining — it remains a fully manual step (`python train_model.py` from
   `ai_traning/`, then restart the AI service, since the model is loaded once at process startup,
-  not hot-reloaded).
+  not hot-reloaded). Adding/removing categories (see below) is now a concrete, user-facing trigger
+  for this same staleness — a brand-new category's products get silently mis-encoded until a
+  retrain happens, which the Categories page now at least surfaces honestly instead of hiding.
 
 ---
 
@@ -156,3 +158,37 @@ building this, rather than guessing.
   (`BarcodeScannerModal.jsx`, decoded live via `jsqr`) and increments that product's counted
   quantity by 1 per scan — a scan-to-tally flow matching how a real handheld scanner is used
   during a cycle count, not a single lookup-then-type-a-number flow.
+
+## Real category management (complete)
+
+The Categories page was previously pure display — exactly 3 hardcoded categories
+(Electronics/Lifestyles/Accessories), no schema table backing them, and a fake never-computed
+"45%/30%/25% of Sales" figure. Made fully real:
+
+- [x] **New `categories` table** (`name`, `icon`, `color`) — `products.category` now has a real
+  `REFERENCES categories(name)` FK on fresh seeds; the live DB got an additive migration
+  (`backend/db/migrate_add_categories.js`) plus application-layer validation in
+  `POST/PATCH /api/inventory` (rejects any category that doesn't exist) since SQLite can't add a
+  FK to an already-populated column without a full table rebuild.
+- [x] **Add Category** — name, icon picker, color picker, and an optional searchable multi-select
+  to immediately assign existing products to the new category (`AddCategoryModal.jsx`,
+  `ProductMultiSelect.jsx`).
+- [x] **Delete Category** — always succeeds (force-delete, per explicit product decision): any
+  products still in that category get reassigned to a permanent, undeletable `Uncategorized`
+  fallback in the same transaction. `Uncategorized` itself is protected from deletion.
+- [x] **Move Products into a category** — a standalone bulk-reassign action usable at any time (not
+  just at creation), sharing the same `PATCH /api/categories/:name/products` endpoint and
+  `ProductMultiSelect` UI as the creation flow's optional assignment step.
+- [x] **Real, computed "% of Inventory Value"** replacing the old hardcoded/fake percentage, and
+  fixed a pre-existing bug where the dead-stock risk callout only ever checked
+  `catName === 'Accessories'` (harmless while categories were frozen at 3, but would have silently
+  hidden the callout for every other category once they became dynamic).
+- [x] **AI-forecast staleness surfaced honestly, not hidden** — see the "No automatic AI model
+  retraining" known-gap above. Adding a category (or moving products into one the model hasn't
+  seen) shows a "Forecasts pending model retrain" badge on that category's card, computed
+  server-side by reading `ai_traning/encoders.json`'s trained category list. The AI service
+  (`ai-service/main.py`) also now logs a warning server-side whenever it silently falls back to
+  index 0 for an unseen category or SKU, instead of that fallback being completely invisible.
+  Confirmed via testing: adding/removing categories never crashes forecasting — it only makes
+  forecasts for that category's products quietly wrong until a manual retrain, same limitation as
+  the existing "no automatic retraining" gap, not a new one.

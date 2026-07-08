@@ -256,7 +256,7 @@ function App() {
           {currentPage === 'counting' && <InventoryCounting inventoryData={inventoryData} onMutated={refreshInventoryAndLogs} />}
           {currentPage === 'logs' && <ActivityLogs activityLogs={activityLogs} setCurrentPage={setCurrentPage} onClearLogs={handleClearLogs} />}
           {currentPage === 'admin' && <Admin setCurrentPage={setCurrentPage} appSettings={appSettings} setAppSettings={setAppSettings} />}
-          {currentPage === 'categories' && <Categories inventoryData={inventoryData} setCurrentPage={setCurrentPage} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} isDemoMode={isDemoMode} deadStockDays={appSettings.deadStockDays} />}
+          {currentPage === 'categories' && <Categories inventoryData={inventoryData} setCurrentPage={setCurrentPage} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} isDemoMode={isDemoMode} deadStockDays={appSettings.deadStockDays} onMutated={refreshInventoryAndLogs} />}
           {currentPage === 'reports' && <Reports currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} isDemoMode={isDemoMode} inventoryData={inventoryData} />}
           {currentPage === 'alerts' && <Alerts inventoryData={inventoryData} deadStockDays={appSettings.deadStockDays} />}
           {currentPage === 'settings' && (
