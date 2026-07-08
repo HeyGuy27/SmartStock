@@ -100,6 +100,16 @@ The project grew well past this original 6-phase plan. Summary of what actually 
 - **No real sales/returns entry point** — newly surfaced gap: there's no `POST /sales` or
   `POST /returns` anywhere; only the simulator (or the historical seed) ever writes those tables.
   This is why anomaly/shrinkage detection currently only runs off the simulator's tick.
+- **No automatic AI model retraining** — `ai_traning/train_model.py` genuinely trains from the
+  live database (not a static CSV), but nothing ever calls it automatically. Diagnosed on
+  2026-07-08: the model had been trained exactly once, at initial DB seed time, on ~54,825 rows —
+  never retrained despite the simulator advancing years of in-game time and generating 145,950+
+  rows since (including realistic patterns, like the promotions demand-boost, that didn't exist
+  when it was last trained). Manually retrained it once (MAE dropped to 2.33 units on the current
+  data) and restarted the AI service to pick up the new model file, but there's still no
+  scheduled/triggered retraining — it remains a fully manual step (`python train_model.py` from
+  `ai_traning/`, then restart the AI service, since the model is loaded once at process startup,
+  not hot-reloaded).
 
 ---
 
