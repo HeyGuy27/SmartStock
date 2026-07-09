@@ -5,13 +5,14 @@
 // before that first settings fetch resolves.
 const FALLBACK_RATE = 3.0;
 
-export function formatMoney(value, currency, exchangeRate) {
+export function formatMoney(value, currency, exchangeRate, decimals = 0) {
   const amount = Number(value) || 0;
+  const opts = { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
   if (currency === 'ILS') {
     const rate = exchangeRate || FALLBACK_RATE;
-    return `₪${Math.round(amount * rate).toLocaleString()}`;
+    return `₪${(amount * rate).toLocaleString(undefined, opts)}`;
   }
-  return `$${Math.round(amount).toLocaleString()}`;
+  return `$${amount.toLocaleString(undefined, opts)}`;
 }
 
 // For call sites that need the raw converted number rather than a formatted "$"/"₪" string

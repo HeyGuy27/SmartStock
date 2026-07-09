@@ -133,6 +133,14 @@ export function endPromotion(id) {
   return apiFetch(`/promotions/${id}/end`, { method: 'POST' });
 }
 
+export function reactivatePromotion(id) {
+  return apiFetch(`/promotions/${id}/reactivate`, { method: 'POST' });
+}
+
+export function deletePromotion(id) {
+  return apiFetch(`/promotions/${id}`, { method: 'DELETE' });
+}
+
 export function submitStockCount(payload) {
   return apiFetch('/stock-counts', { method: 'POST', body: JSON.stringify(payload) });
 }

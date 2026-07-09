@@ -14,11 +14,14 @@ import {
   ShoppingCart,
   X,
   History,
+  RotateCcw,
+  Trash2,
 } from 'lucide-react';
 import { BarChart, Bar, ResponsiveContainer, Tooltip } from 'recharts';
 import Header from '../components/Header';
+import ConfirmModal from '../components/ConfirmModal';
 import { formatMoney as sharedFormatMoney } from '../utils/formatMoney';
-import { getPromotions, applyPromotion, endPromotion } from '../api';
+import { getPromotions, applyPromotion, endPromotion, reactivatePromotion, deletePromotion } from '../api';
 
 export default function Promotions({ inventoryData, setCurrentPage, currency, exchangeRateUsdToIls, onMutated }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -27,6 +30,8 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
   const [dismissedRecIds, setDismissedRecIds] = useState(() => new Set());
   const [newPromo, setNewPromo] = useState({ product: '', value: '', expiry: '' });
   const [actionError, setActionError] = useState('');
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const formatMoney = (value) => sharedFormatMoney(value, currency, exchangeRateUsdToIls);
 
@@ -107,6 +112,30 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
       loadPromotions();
     } catch (err) {
       setActionError(err.message);
+    }
+  };
+
+  const handleReactivatePromotion = async (id) => {
+    setActionError('');
+    try {
+      await reactivatePromotion(id);
+      loadPromotions();
+    } catch (err) {
+      setActionError(err.message);
+    }
+  };
+
+  const handleDeletePromotion = async () => {
+    setActionError('');
+    setIsDeleting(true);
+    try {
+      await deletePromotion(deleteTargetId);
+      setDeleteTargetId(null);
+      loadPromotions();
+    } catch (err) {
+      setActionError(err.message);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -262,13 +291,29 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
                           <span className={`w-1.5 h-1.5 rounded-full ${prm.status === 'active' ? 'bg-green-500' : 'bg-slate-400'}`}></span>
                           {prm.status === 'active' ? 'Active' : 'Ended'}
                         </span>
-                        {prm.status === 'active' && (
+                        {prm.status === 'active' ? (
                           <button
                             onClick={() => handleEndPromotion(prm.id)}
                             className="block mt-1.5 text-xs font-semibold text-red-600 dark:text-red-400 hover:underline"
                           >
                             End
                           </button>
+                        ) : (
+                          <div className="flex items-center gap-3 mt-1.5">
+                            <button
+                              onClick={() => handleReactivatePromotion(prm.id)}
+                              className="flex items-center gap-1 text-xs font-semibold text-green-600 dark:text-green-400 hover:underline"
+                            >
+                              <RotateCcw size={12} /> Reactivate
+                            </button>
+                            <button
+                              onClick={() => setDeleteTargetId(prm.id)}
+                              title="Delete permanently"
+                              className="flex items-center gap-1 text-xs font-semibold text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400"
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          </div>
                         )}
                       </td>
                       <td className="py-4 px-6 w-48">
@@ -382,6 +427,16 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={deleteTargetId !== null}
+        title="Delete promotion?"
+        message="This permanently removes this ended campaign. This cannot be undone."
+        confirmLabel="Delete"
+        loading={isDeleting}
+        onCancel={() => setDeleteTargetId(null)}
+        onConfirm={handleDeletePromotion}
+      />
     </>
   );
 }

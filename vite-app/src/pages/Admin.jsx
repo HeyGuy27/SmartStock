@@ -6,7 +6,6 @@ import {
   PlayCircle, Check
 } from 'lucide-react';
 import Header from '../components/Header';
-import Toggle from '../components/Toggle';
 import { updateAppSettings } from '../api';
 
 const mockUsers = [
@@ -32,7 +31,7 @@ const Admin = ({ appSettings, setAppSettings }) => {
   const [activeTab, setActiveTab] = useState('team');
   const [deadStockDays, setDeadStockDays] = useState(appSettings?.deadStockDays ?? 90);
   const [defaultThreshold, setDefaultThreshold] = useState(appSettings?.defaultThreshold ?? 20);
-  const [restockBufferEnabled, setRestockBufferEnabled] = useState(true);
+  const [restockBufferPct, setRestockBufferPct] = useState(appSettings?.restockBufferPct ?? 10);
   const [savedField, setSavedField] = useState('');
   const [settingsError, setSettingsError] = useState('');
 
@@ -210,17 +209,30 @@ const Admin = ({ appSettings, setAppSettings }) => {
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-2">Smart Restock Params</h3>
               <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">Configure the AI's buffer percentage for predictive restocks.</p>
 
-              <div className="space-y-4">
-                <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3" title="This matches the +10% buffer already baked into the restock formula used across the app — the toggle is for reference, not yet wired to disable it dynamically">
-                  <span className="font-bold text-slate-700 dark:text-slate-300">Restock Buffer (%)</span>
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">10%</span>
-                    <Toggle
-                      checked={restockBufferEnabled}
-                      onChange={setRestockBufferEnabled}
-                      activeClassName="peer-checked:bg-emerald-500"
-                      iconClassName="text-emerald-600"
-                    />
+              <div className="space-y-6">
+                <div>
+                  <div className="flex justify-between items-end mb-2">
+                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                      Restock Buffer (%)
+                      {savedField === 'restockBufferPct' && <span className="text-green-600 dark:text-green-400 normal-case flex items-center gap-1"><Check className="w-3 h-3" /> Saved</span>}
+                    </label>
+                    <span className="text-lg font-black text-emerald-600 dark:text-emerald-400">{restockBufferPct}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="15"
+                    step="1"
+                    value={restockBufferPct}
+                    onChange={(e) => setRestockBufferPct(Number(e.target.value))}
+                    onMouseUp={() => persistSettings({ restockBufferPct }, 'restockBufferPct')}
+                    onTouchEnd={() => persistSettings({ restockBufferPct }, 'restockBufferPct')}
+                    className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                  />
+                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1.5">Extra safety margin added on top of predicted demand when sizing a restock — applies to both AI-driven and fallback restock recommendations across the app.</p>
+                  <div className="flex justify-between text-xs font-bold text-slate-400 dark:text-slate-500 mt-2">
+                    <span>0%</span>
+                    <span>15%</span>
                   </div>
                 </div>
               </div>

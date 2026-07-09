@@ -37,7 +37,7 @@ function App() {
   const [chartMode, setChartMode] = useState('units');
   const [chartPeriod, setChartPeriod] = useState('weekly');
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'system');
-  const [appSettings, setAppSettings] = useState({ deadStockDays: 90, defaultThreshold: 20, exchangeRateUsdToIls: null });
+  const [appSettings, setAppSettings] = useState({ deadStockDays: 90, defaultThreshold: 20, restockBufferPct: 10, exchangeRateUsdToIls: null });
   const [dynamicSalesData, setDynamicSalesData] = useState([]);
   const [forecastError, setForecastError] = useState('');
   const [isForecastLoading, setIsForecastLoading] = useState(false);

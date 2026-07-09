@@ -113,6 +113,7 @@ CREATE TABLE app_settings (
   id                        INTEGER PRIMARY KEY CHECK (id = 1),
   dead_stock_days           INTEGER NOT NULL DEFAULT 90,
   default_threshold         INTEGER NOT NULL DEFAULT 20,
+  restock_buffer_pct        INTEGER NOT NULL DEFAULT 10,
   exchange_rate_usd_ils     REAL,
   exchange_rate_updated_at  TEXT
 );

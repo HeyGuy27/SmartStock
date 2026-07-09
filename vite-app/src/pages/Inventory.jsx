@@ -254,7 +254,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
     if (price === null || price === undefined || price === '') return '';
     const val = typeof price === 'string' ? parseFloat(price.replace(/[^0-9.-]+/g, '')) : price;
     if (isNaN(val)) return String(price);
-    return sharedFormatMoney(val, currency, exchangeRateUsdToIls);
+    return sharedFormatMoney(val, currency, exchangeRateUsdToIls, 2);
   };
 
   const recentRestocks = activityLogs.filter(log => RESTOCK_ACTIONS.has(log.action)).slice(0, 15);

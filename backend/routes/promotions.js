@@ -119,4 +119,33 @@ router.post('/:id/end', (req, res) => {
   res.json(updated);
 });
 
+// Reactivates a previously-ended campaign row. Blocked (409) if the same SKU already has a
+// different active promotion, since only one discount per product can be active at a time
+// (see /apply's supersede logic) — reactivating here would otherwise silently create a second
+// active row for that SKU. Clears ends_on since the old end date was just "the day it got
+// manually ended," not a real planned expiry anymore.
+router.post('/:id/reactivate', (req, res) => {
+  const { id } = req.params;
+  const existing = db.prepare('SELECT * FROM promotions WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: `Promotion ${id} not found` });
+  if (existing.status === 'active') return res.status(400).json({ error: 'Promotion is already active' });
+
+  const conflicting = db.prepare(`SELECT id FROM promotions WHERE sku_id = ? AND status = 'active' AND id != ?`).get(existing.sku_id, id);
+  if (conflicting) return res.status(409).json({ error: 'This product already has a different active promotion — end it first' });
+
+  db.prepare(`UPDATE promotions SET status = 'active', ends_on = NULL WHERE id = ?`).run(id);
+  const updated = db.prepare('SELECT * FROM promotions WHERE id = ?').get(id);
+  res.json(updated);
+});
+
+// Permanently removes a campaign row, regardless of status.
+router.delete('/:id', (req, res) => {
+  const { id } = req.params;
+  const existing = db.prepare('SELECT * FROM promotions WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: `Promotion ${id} not found` });
+
+  db.prepare('DELETE FROM promotions WHERE id = ?').run(id);
+  res.status(204).send();
+});
+
 export default router;

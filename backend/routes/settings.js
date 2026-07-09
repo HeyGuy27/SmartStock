@@ -5,17 +5,18 @@ import { getUsdToIlsRate } from '../lib/exchangeRate.js';
 const router = Router();
 
 router.get('/', async (req, res) => {
-  const row = db.prepare('SELECT dead_stock_days, default_threshold FROM app_settings WHERE id = 1').get();
+  const row = db.prepare('SELECT dead_stock_days, default_threshold, restock_buffer_pct FROM app_settings WHERE id = 1').get();
   const exchangeRateUsdToIls = await getUsdToIlsRate();
   res.json({
     deadStockDays: row?.dead_stock_days ?? 90,
     defaultThreshold: row?.default_threshold ?? 20,
+    restockBufferPct: row?.restock_buffer_pct ?? 10,
     exchangeRateUsdToIls,
   });
 });
 
 router.patch('/', (req, res) => {
-  const current = db.prepare('SELECT dead_stock_days, default_threshold FROM app_settings WHERE id = 1').get();
+  const current = db.prepare('SELECT dead_stock_days, default_threshold, restock_buffer_pct FROM app_settings WHERE id = 1').get();
 
   let deadStockDays = current?.dead_stock_days ?? 90;
   if (req.body.deadStockDays !== undefined) {
@@ -35,8 +36,17 @@ router.patch('/', (req, res) => {
     defaultThreshold = threshold;
   }
 
-  db.prepare('UPDATE app_settings SET dead_stock_days = ?, default_threshold = ? WHERE id = 1').run(deadStockDays, defaultThreshold);
-  res.json({ deadStockDays, defaultThreshold });
+  let restockBufferPct = current?.restock_buffer_pct ?? 10;
+  if (req.body.restockBufferPct !== undefined) {
+    const pct = Number(req.body.restockBufferPct);
+    if (!Number.isInteger(pct) || pct < 0 || pct > 15) {
+      return res.status(400).json({ error: 'restockBufferPct must be an integer between 0 and 15' });
+    }
+    restockBufferPct = pct;
+  }
+
+  db.prepare('UPDATE app_settings SET dead_stock_days = ?, default_threshold = ?, restock_buffer_pct = ? WHERE id = 1').run(deadStockDays, defaultThreshold, restockBufferPct);
+  res.json({ deadStockDays, defaultThreshold, restockBufferPct });
 });
 
 export default router;

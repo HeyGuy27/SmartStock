@@ -1,3 +1,4 @@
+import db from '../db/connection.js';
 import { predictDemandOverWindow } from './demandForecast.js';
 import { getLeadTimeDays } from './leadTime.js';
 
@@ -7,10 +8,19 @@ import { getLeadTimeDays } from './leadTime.js';
 // instead of running more real calls (see getRecommendedRestockQtyBatch).
 const MAX_FORECAST_HORIZON_DAYS = 7;
 
-// The old static formula, kept verbatim as the degraded-mode target for when the AI service is
-// slow or unreachable — the simulator and UI should never hang or crash on an AI hiccup.
+// Live, admin-adjustable safety margin (Admin > System Configuration > Smart Restock Params),
+// read directly from app_settings rather than threading it through every call site — same
+// pattern as lib/exchangeRate.js's getUsdToIlsRate().
+function getRestockBufferPct() {
+  const row = db.prepare('SELECT restock_buffer_pct FROM app_settings WHERE id = 1').get();
+  return row?.restock_buffer_pct ?? 10;
+}
+
+// The old static formula, kept as the degraded-mode target for when the AI service is slow or
+// unreachable — the simulator and UI should never hang or crash on an AI hiccup. Now driven by
+// the same live buffer setting as the AI-driven path below, instead of a separate hardcoded 10%.
 export function staticFallbackTarget(threshold) {
-  return threshold + 5 + Math.ceil(0.1 * threshold);
+  return threshold + 5 + Math.ceil((getRestockBufferPct() / 100) * threshold);
 }
 
 // Self-invalidating cache so a same-day recommendation for the same SKU is never fetched twice
@@ -48,6 +58,7 @@ function withTimeout(promise, timeoutMs) {
 // the AI service times out or errors, so a slow/unreachable AI service degrades gracefully
 // instead of blocking the caller (the simulator in particular must never hang a tick).
 export async function getRecommendedRestockQtyBatch(products, referenceDate, { timeoutMs = 3000 } = {}) {
+  const bufferPct = getRestockBufferPct();
   const buckets = new Map(); // leadTimeDays -> products[]
   products.forEach((p) => {
     const leadTimeDays = getLeadTimeDays(p.category);
@@ -83,7 +94,7 @@ export async function getRecommendedRestockQtyBatch(products, referenceDate, { t
           return;
         }
         const scaledDemand = (totals.get(p.id) ?? 0) * (leadTimeDays / horizon);
-        const target = p.threshold + Math.ceil(scaledDemand);
+        const target = p.threshold + Math.ceil(scaledDemand * (1 + bufferPct / 100));
         results.set(p.id, {
           recommendedQty: Math.max(0, target - p.stock),
           leadTimeDays,

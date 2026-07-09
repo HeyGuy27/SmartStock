@@ -256,3 +256,47 @@ way to look at any other period — easy to mistake for an all-time total, which
   refetches the summary the instant the tab becomes visible again, instead of waiting on the
   (possibly throttled) interval. Verified directly: no fetch fires while the tab is marked hidden,
   and one fires immediately when it's marked visible again.
+
+## Restock Buffer — real, adjustable slider (complete)
+
+The "Smart Restock Params" card's Restock Buffer control used to be a `Toggle` bound to local
+component state that nothing else read — confirmed purely decorative (its own tooltip admitted
+"not yet wired"). Replaced with a real, persisted 0–15% slider, matching the existing AI Dead Stock
+Rule slider's interaction pattern (drag → release → persist → "Saved" checkmark), same card size.
+
+- [x] **New `app_settings.restock_buffer_pct` column** (additive migration
+  `backend/db/migrate_add_restock_buffer.js`), exposed via `GET/PATCH /api/settings` alongside
+  `deadStockDays`/`defaultThreshold` with the same integer-range validation pattern.
+- [x] **Actually affects restock sizing now, on both code paths** — previously the only "10%"
+  buffer that existed anywhere lived in `staticFallbackTarget()`, the rarely-hit degraded-mode
+  formula used only when the AI service times out; the primary AI-driven path applied no buffer at
+  all. Since the card's own subtitle already claims this configures "the AI's buffer percentage for
+  predictive restocks," the live setting now adds a genuine safety margin on top of the AI's
+  predicted demand (`backend/lib/restockRecommendation.js`), as well as keeping the fallback
+  formula in sync with the same real setting instead of a separate hardcoded `0.1`. Verified via
+  direct API calls: the same product/stock/forecast recommends 29/30/33 units at 0%/5%/15% buffer.
+- [x] No new plumbing needed at any of the 4 existing call sites (simulator auto-restock, quick
+  restock, global restock, per-product AI insight) — the setting is read directly from the DB
+  inside the shared lib function (same pattern as `lib/exchangeRate.js`'s live-rate lookup), so
+  every caller picks it up automatically.
+
+## Decimal product prices + ended-promotion reactivate/delete (complete)
+
+- [x] **Decimal prices no longer get rounded away on display.** Typing `39.6` into Add/Edit Product
+  was always stored and sent correctly (`price` is a real `REAL` column, no rounding anywhere in the
+  write path) — the rounding was purely a display bug: `utils/formatMoney.js`'s shared
+  `formatMoney()` unconditionally called `Math.round()`. Added an optional `decimals = 0` parameter
+  (default preserves every existing caller's whole-number behavior — Dashboard/Reports/Promotions/
+  Categories are all unaffected), and `Inventory.jsx`'s Products table Price column (its only call
+  site in that file) now passes `decimals: 2`, so `$39.60` displays as `$39.60`, not `$40`.
+- [x] **Ended promotions can now be reactivated or permanently deleted.** Previously
+  `backend/routes/promotions.js` only had create (`POST /apply`) and end (`POST /:id/end`) — once a
+  campaign was ended, `Promotions.jsx`'s table rendered zero action buttons for it, forever. Added
+  `POST /:id/reactivate` (blocked with a 409 if the same product already has a different active
+  promotion, since only one discount per SKU can be active at a time) and `DELETE /:id` (hard
+  delete, mirroring the existing delete-route pattern in `categories.js`/`inventory.js`). New
+  "Reactivate"/delete-with-`ConfirmModal` actions appear on any ended campaign row.
+- **Manual coupon/promotion creation already existed** — the "Create Promotion" button on the
+  Promotions page (product + discount % + expiry modal) was already live, posting to the same
+  `/promotions/apply` endpoint the AI-recommendation flow uses. Noting this here since it came up as
+  an open question — nothing new was needed.
