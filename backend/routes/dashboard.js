@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import db from '../db/connection.js';
-import { getReferenceDate, dateOffset, periodTotals, periodReturns, pctChange } from '../lib/period.js';
+import { getReferenceDate, dateOffset, periodTotals, periodReturns, periodSupplierRefunds, pctChange, monthBounds } from '../lib/period.js';
 
 const router = Router();
 
@@ -10,27 +10,50 @@ router.get('/summary', (req, res) => {
     return res.json({
       totalSales: 0, totalReturns: 0, totalPurchase: 0, profit: 0,
       trends: { sales: 0, returns: 0, purchase: 0, profit: 0 },
-      categoryBreakdown: [], topSelling: [], referenceDate: null,
+      categoryBreakdown: [], topSelling: [], referenceDate: null, periodLabel: null,
     });
   }
 
-  const recentEnd = referenceDate;
-  const recentStart = dateOffset(referenceDate, -29);
-  const prevEnd = dateOffset(referenceDate, -30);
-  const prevStart = dateOffset(referenceDate, -59);
+  const view = req.query.view === 'previous' ? 'previous' : 'current';
+
+  let recentStart, recentEnd, prevStart, prevEnd, periodLabel;
+  if (view === 'current') {
+    // Current calendar month, in progress — capped at referenceDate since future days have no
+    // sales yet. Compared against the SAME number of elapsed days from the start of last month,
+    // so a 5-day-old month isn't unfairly compared against a full 30-day prior period.
+    const thisMonth = monthBounds(referenceDate, 0);
+    const lastMonth = monthBounds(referenceDate, 1);
+    recentStart = thisMonth.start;
+    recentEnd = referenceDate;
+    const daysElapsed = Math.round((Date.parse(recentEnd) - Date.parse(recentStart)) / 86400000) + 1;
+    prevStart = lastMonth.start;
+    prevEnd = dateOffset(prevStart, daysElapsed - 1);
+    periodLabel = thisMonth.label;
+  } else {
+    // Full previous calendar month, compared against the full month before that.
+    const lastMonth = monthBounds(referenceDate, 1);
+    const twoMonthsAgo = monthBounds(referenceDate, 2);
+    recentStart = lastMonth.start;
+    recentEnd = lastMonth.end;
+    prevStart = twoMonthsAgo.start;
+    prevEnd = twoMonthsAgo.end;
+    periodLabel = lastMonth.label;
+  }
 
   const recent = periodTotals(recentStart, recentEnd);
   const previous = periodTotals(prevStart, prevEnd);
   const recentReturns = periodReturns(recentStart, recentEnd);
   const prevReturns = periodReturns(prevStart, prevEnd);
+  const recentRefunds = periodSupplierRefunds(recentStart, recentEnd);
+  const prevRefunds = periodSupplierRefunds(prevStart, prevEnd);
 
   const totalSales = Math.round(recent.revenue);
   const totalReturns = Math.round(recentReturns);
-  const totalPurchase = Math.round(recent.cost);
+  const totalPurchase = Math.round(recent.cost - recentRefunds);
   const profit = totalSales - totalPurchase;
 
   const prevSales = previous.revenue;
-  const prevPurchase = previous.cost;
+  const prevPurchase = previous.cost - prevRefunds;
   const prevProfit = prevSales - prevPurchase;
 
   const categoryRows = db.prepare(`
@@ -88,6 +111,7 @@ router.get('/summary', (req, res) => {
     categoryBreakdown,
     topSelling,
     referenceDate,
+    periodLabel,
   });
 });
 

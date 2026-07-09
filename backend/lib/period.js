@@ -41,6 +41,17 @@ export function periodReturns(startDate, endDate) {
   return row.value;
 }
 
+// Money recovered from suppliers for broken returns, attributed to when the supplier's decision
+// resolved (not the original return date) — that's when the store actually got the money back.
+export function periodSupplierRefunds(startDate, endDate) {
+  const row = db.prepare(`
+    SELECT COALESCE(SUM(refund_amount), 0) as value
+    FROM returns
+    WHERE refund_resolved_date BETWEEN ? AND ? AND refund_amount > 0
+  `).get(startDate, endDate);
+  return row.value;
+}
+
 export function pctChange(current, previous) {
   if (!previous) return current > 0 ? 100 : 0;
   return Math.round(((current - previous) / previous) * 1000) / 10;
@@ -59,6 +70,22 @@ export function labelFor(periodKey, isQuarterly) {
   if (!isQuarterly) return periodKey;
   const [year, q] = periodKey.split('-Q');
   return `Q${q} ${year}`;
+}
+
+// First/last calendar-day bounds (+ a display label) for the month containing `dateStr`, or the
+// month `monthsAgo` months before it (0 = same month) — same last-day-of-month math as boundsFor()
+// above, just for a single calendar month instead of a quarter/year.
+export function monthBounds(dateStr, monthsAgo = 0) {
+  const d = new Date(`${dateStr}T00:00:00Z`);
+  const totalMonth = d.getUTCFullYear() * 12 + d.getUTCMonth() - monthsAgo;
+  const year = Math.floor(totalMonth / 12);
+  const month = totalMonth % 12; // 0-indexed
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return {
+    start: `${year}-${String(month + 1).padStart(2, '0')}-01`,
+    end: `${year}-${String(month + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`,
+    label: new Date(Date.UTC(year, month, 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+  };
 }
 
 export function boundsFor(periodKey, isQuarterly) {

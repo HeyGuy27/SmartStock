@@ -31,7 +31,7 @@ export function reconstructStockAsOfMap(cutoffDate) {
   `).all(cutoffDate);
   const returnsDelta = db.prepare(`
     SELECT sku_id, COALESCE(SUM(units_returned), 0) as delta
-    FROM returns WHERE date > ?
+    FROM returns WHERE date > ? AND is_broken = 0
     GROUP BY sku_id
   `).all(cutoffDate);
   const salesDelta = db.prepare(`
@@ -69,7 +69,7 @@ export function computeShrinkageMap() {
       ), 0) as manual_delta,
       COALESCE((
         SELECT SUM(r.units_returned) FROM returns r
-        WHERE r.sku_id = b.sku_id AND r.date > b.baseline_date
+        WHERE r.sku_id = b.sku_id AND r.date > b.baseline_date AND r.is_broken = 0
       ), 0) as returns_delta,
       COALESCE((
         SELECT SUM(s.units_sold) FROM sales s

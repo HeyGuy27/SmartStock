@@ -30,6 +30,18 @@ router.get('/periods', (req, res) => {
   `).all();
   const returnsByKey = new Map(returnsRows.map((r) => [r.periodKey, r.returnsValue]));
 
+  // Supplier refunds are attributed to when the decision resolved, not the original return date —
+  // same convention as periodSupplierRefunds() in lib/period.js.
+  const refundsKey = periodKeyExpr('refund_resolved_date', isQuarterly);
+  const refundsRows = db.prepare(`
+    SELECT ${refundsKey} as periodKey,
+      COALESCE(SUM(refund_amount), 0) as refundsValue
+    FROM returns
+    WHERE refund_amount > 0
+    GROUP BY periodKey
+  `).all();
+  const refundsByKey = new Map(refundsRows.map((r) => [r.periodKey, r.refundsValue]));
+
   // Compute pctChange across the FULL history (not just the displayed window) so the earliest
   // displayed period still shows a real trend against its true predecessor, rather than showing
   // null just because that predecessor happens to fall outside the display window.
@@ -37,7 +49,9 @@ router.get('/periods', (req, res) => {
   let prevProfit = null;
   let prevUnits = null;
   const allPeriods = revenueRows.map(({ periodKey, revenue, cost, units }) => {
-    const profit = Math.round(revenue - cost);
+    const refundsValue = refundsByKey.get(periodKey) ?? 0;
+    const netCost = cost - refundsValue;
+    const profit = Math.round(revenue - netCost);
     const roundedRevenue = Math.round(revenue);
     const roundedUnits = Math.round(units);
     const returnsValue = Math.round(returnsByKey.get(periodKey) ?? 0);
@@ -46,6 +60,7 @@ router.get('/periods', (req, res) => {
       label: labelFor(periodKey, isQuarterly),
       ...boundsFor(periodKey, isQuarterly),
       revenue: roundedRevenue,
+      purchase: Math.round(netCost),
       profit,
       units: roundedUnits,
       returns: returnsValue,

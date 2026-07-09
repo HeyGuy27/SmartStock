@@ -95,6 +95,24 @@ const CATEGORY_RETURN_RATES = {
   Accessories: 0.15,
 };
 
+// Of the returns above, the share that come back damaged rather than resellable — electronics are
+// far more prone to shipping damage/DOA than a belt or a throw pillow, so this varies by category
+// just like the return rate itself.
+const CATEGORY_BROKEN_RATES = {
+  Electronics: 0.30,
+  Lifestyles: 0.12,
+  Accessories: 0.08,
+};
+
+// Rolls how the supplier responds to a broken-item refund request: a flat chance to decline
+// outright (store eats the full loss), otherwise a full or partial refund of what the store paid.
+function rollSupplierDecision() {
+  const roll = Math.random();
+  if (roll < 0.2) return { status: 'declined', pct: 0 };
+  if (roll < 0.7) return { status: 'approved_partial', pct: 0.3 + Math.random() * 0.4 };
+  return { status: 'approved_full', pct: 1 };
+}
+
 // A discount doesn't just cut price — it pulls forward extra demand. Deeper cuts move more
 // incremental volume, with diminishing but still-positive returns, so this is tiered by discount
 // size rather than one flat "any discount = +X%" multiplier.
@@ -163,25 +181,81 @@ async function advanceOneDay() {
   const holidayMultiplier = getHolidayMultiplier(simDate);
 
   // Apply any returns whose delay has matured as of today, BEFORE today's sales are computed,
-  // so returned stock is genuinely available to sell again the same day.
+  // so resellable returned stock is genuinely available to sell again the same day. Some matured
+  // returns come back broken instead — those never restock; a supplier refund request is
+  // scheduled for them instead (see pending_refund_decisions below).
   const dueReturns = db.prepare(`
-    SELECT pr.*, p.name as product_name
+    SELECT pr.*, p.name as product_name, p.category
     FROM pending_returns pr
     JOIN products p ON p.id = pr.sku_id
     WHERE pr.return_date = ?
   `).all(simDate);
 
+  const returnDecisions = dueReturns.map(ret => ({
+    ...ret,
+    isBroken: Math.random() < (CATEGORY_BROKEN_RATES[ret.category] ?? 0.15),
+  }));
+
   const applyReturns = db.transaction(() => {
-    for (const ret of dueReturns) {
-      db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(ret.units, ret.sku_id);
-      db.prepare('INSERT INTO returns (sku_id, date, units_returned) VALUES (?, ?, ?)').run(ret.sku_id, simDate, ret.units);
+    for (const ret of returnDecisions) {
+      if (!ret.isBroken) {
+        db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(ret.units, ret.sku_id);
+        db.prepare('INSERT INTO returns (sku_id, date, units_returned) VALUES (?, ?, ?)').run(ret.sku_id, simDate, ret.units);
+      } else {
+        const info = db.prepare(`
+          INSERT INTO returns (sku_id, date, units_returned, is_broken, refund_status)
+          VALUES (?, ?, ?, 1, 'pending')
+        `).run(ret.sku_id, simDate, ret.units);
+        const decisionDate = dateOffset(simDate, 2 + Math.floor(Math.random() * 6)); // supplier decides in 2-7 days
+        db.prepare('INSERT INTO pending_refund_decisions (return_id, decision_date) VALUES (?, ?)').run(info.lastInsertRowid, decisionDate);
+      }
     }
     db.prepare('DELETE FROM pending_returns WHERE return_date = ?').run(simDate);
   });
   applyReturns();
 
-  dueReturns.forEach(ret => {
-    logActivity({ action: 'Return', item: ret.product_name, sku: ret.sku_id, change: `+${ret.units}`, timestamp: `${simDate} 00:00:00` });
+  returnDecisions.forEach(ret => {
+    if (ret.isBroken) {
+      logActivity({ action: 'Refund Requested', item: ret.product_name, sku: ret.sku_id, change: '0', reason: `${ret.units} unit(s) returned broken — supplier refund requested`, timestamp: `${simDate} 00:00:00` });
+    } else {
+      logActivity({ action: 'Return', item: ret.product_name, sku: ret.sku_id, change: `+${ret.units}`, timestamp: `${simDate} 00:00:00` });
+    }
+  });
+
+  // Resolve any supplier refund decisions whose delay has matured as of today.
+  const dueRefundDecisions = db.prepare(`
+    SELECT prd.id as request_id, prd.return_id, r.sku_id, r.units_returned, p.name as product_name, p.cost
+    FROM pending_refund_decisions prd
+    JOIN returns r ON r.id = prd.return_id
+    JOIN products p ON p.id = r.sku_id
+    WHERE prd.decision_date = ?
+  `).all(simDate);
+
+  const refundResolutions = dueRefundDecisions.map(req => ({
+    ...req,
+    decision: rollSupplierDecision(),
+  }));
+
+  const applyRefundDecisions = db.transaction(() => {
+    for (const res of refundResolutions) {
+      const refundAmount = Math.round(res.cost * res.units_returned * res.decision.pct * 100) / 100;
+      db.prepare(`
+        UPDATE returns SET refund_status = ?, refund_pct = ?, refund_amount = ?, refund_resolved_date = ?
+        WHERE id = ?
+      `).run(res.decision.status, res.decision.pct, refundAmount, simDate, res.return_id);
+    }
+    db.prepare('DELETE FROM pending_refund_decisions WHERE decision_date = ?').run(simDate);
+  });
+  applyRefundDecisions();
+
+  refundResolutions.forEach(res => {
+    if (res.decision.status === 'declined') {
+      logActivity({ action: 'Refund Declined', item: res.product_name, sku: res.sku_id, change: '$0', reason: `Supplier declined refund for ${res.units_returned} broken unit(s)`, timestamp: `${simDate} 00:00:00` });
+    } else {
+      const refundAmount = Math.round(res.cost * res.units_returned * res.decision.pct * 100) / 100;
+      const pctLabel = res.decision.status === 'approved_full' ? 'full' : `${Math.round(res.decision.pct * 100)}%`;
+      logActivity({ action: 'Refund Approved', item: res.product_name, sku: res.sku_id, change: `+$${refundAmount.toFixed(2)}`, reason: `Supplier approved ${pctLabel} refund for ${res.units_returned} broken unit(s)`, timestamp: `${simDate} 00:00:00` });
+    }
   });
 
   const products = shuffle(db.prepare('SELECT * FROM products').all());
@@ -372,5 +446,6 @@ export function stopSimulation() {
 }
 
 export function getSimulationStatus() {
-  return db.prepare('SELECT * FROM simulation_state WHERE id = 1').get();
+  const row = db.prepare('SELECT * FROM simulation_state WHERE id = 1').get();
+  return { ...row, is_running: !!row.is_running };
 }

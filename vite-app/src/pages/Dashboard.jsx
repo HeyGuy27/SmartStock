@@ -40,18 +40,45 @@ const Dashboard = ({
   const [trendData, setTrendData] = React.useState(null);
   const [trendError, setTrendError] = React.useState('');
   const [categoryColorMap, setCategoryColorMap] = React.useState({});
+  const [kpiView, setKpiView] = React.useState('current');
 
-  React.useEffect(() => {
-    apiFetch('/dashboard/summary')
+  const refreshSummaryAndTrend = React.useCallback(() => {
+    apiFetch(`/dashboard/summary?view=${kpiView}`)
       .then(setSummary)
       .catch(err => setSummaryError(err.message));
     getProductsTrend()
       .then(setTrendData)
       .catch(err => setTrendError(err.message));
+  }, [kpiView]);
+
+  React.useEffect(() => {
+    refreshSummaryAndTrend();
     getCategories()
       .then((cats) => setCategoryColorMap(Object.fromEntries(cats.map((c) => [c.name, c.color]))))
       .catch(() => {});
-  }, []);
+  }, [refreshSummaryAndTrend]);
+
+  // While the simulation is running, keep the KPI cards, category breakdown, Top Selling and
+  // On the Rise/In Decline lists moving without a manual reload — matches the cadence App.jsx
+  // already uses to poll inventory/logs/forecast during a running simulation.
+  React.useEffect(() => {
+    if (!isDemoMode) return;
+    const interval = setInterval(refreshSummaryAndTrend, 4000);
+    return () => clearInterval(interval);
+  }, [isDemoMode, refreshSummaryAndTrend]);
+
+  // Browsers throttle (or fully pause) setInterval in a backgrounded tab, so if the simulated
+  // clock crosses a month boundary while this tab isn't focused, the KPI cards can sit stale on
+  // the old month until the throttled interval eventually fires. Force an immediate refresh the
+  // moment the tab becomes visible again, instead of waiting on it.
+  React.useEffect(() => {
+    if (!isDemoMode) return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refreshSummaryAndTrend();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [isDemoMode, refreshSummaryAndTrend]);
 
   const handleRestockClick = async () => {
     const pos = await handleGlobalRestock();
@@ -165,6 +192,15 @@ const Dashboard = ({
         )}
 
         {/* KPI Grid */}
+        <div className="flex items-center justify-between mb-4">
+          <p className="text-sm font-bold text-slate-500 dark:text-slate-400">{summary?.periodLabel || ' '}</p>
+          <button
+            onClick={() => setKpiView(v => (v === 'current' ? 'previous' : 'current'))}
+            className="text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-700/50 hover:bg-slate-200 dark:hover:bg-slate-700 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+          >
+            {kpiView === 'current' ? 'View Previous Month' : 'Back to This Month'}
+          </button>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
           {stats.map((stat, i) => (
             <div key={i} className={`${stat.color} rounded-[28px] p-6 text-white shadow-xl relative overflow-hidden group hover:translate-y-[-4px] transition-all`}>

@@ -79,7 +79,8 @@ The project grew well past this original 6-phase plan. Summary of what actually 
   table), so it stays correct for any future year.
 - **Quarterly/Yearly historical reports**, **dead-stock detection** (real, backend-computed
   `days_unsold`, surfaced on Dashboard/Categories/Promotions), and a **returns simulation**
-  pipeline (category-differentiated return rates, delayed restocking of returned units).
+  pipeline (category-differentiated return rates, delayed restocking of returned units, plus
+  broken-return supplier-refund negotiation — see "Broken returns & supplier refunds" below).
 
 ## Known gaps (honest current state, vs. the original spec doc)
 
@@ -192,3 +193,66 @@ The Categories page was previously pure display — exactly 3 hardcoded categori
   Confirmed via testing: adding/removing categories never crashes forecasting — it only makes
   forecasts for that category's products quietly wrong until a manual retrain, same limitation as
   the existing "no automatic retraining" gap, not a new one.
+
+## Broken returns & supplier refunds (complete)
+
+Every matured return used to be treated identically — straight back to sellable stock, no concept
+of condition. Now some returns come back broken, and the store negotiates a refund with the
+supplier:
+
+- [x] **Category-varying "broken" rate** on top of the existing category-varying return rate
+  (`CATEGORY_BROKEN_RATES` in `backend/simulation.js`) — Electronics far more likely to come back
+  damaged (30%) than Accessories (8%) or Lifestyles (12%).
+- [x] **Broken returns never restock** — `returns.is_broken` flags them; only resellable returns
+  (`is_broken=0`) still add back to `products.stock`.
+- [x] **Deferred supplier refund decision** (2–7 days, mirroring the existing 3–14 day
+  sale→return delay pattern) — a new `pending_refund_decisions` table matures into one of three
+  outcomes: declined (20%, store eats the full cost), partial refund (50%, 30–70% of the product's
+  real `cost`), or full refund (30%). Logged as new activity actions — `'Refund Requested'`,
+  `'Refund Approved'`, `'Refund Declined'` — visible with zero extra UI work in both Activity Logs
+  and the per-product insight modal (the existing action-color/filter plumbing is fully generic).
+- [x] **Recovered refunds offset "Total Purchase"** — both the Dashboard's KPI card and the new
+  Sales Report "Purchase" figure (below) net `refund_amount` out of cost-of-goods, attributed to
+  when the supplier's decision resolved (`new periodSupplierRefunds()` in `backend/lib/period.js`).
+- [x] **Correctness fix**: `backend/lib/stockReconstruction.js`'s historical stock/shrinkage math
+  used to sum *every* return as stock that came back on-shelf — now excludes broken returns
+  (`is_broken = 0` filter), otherwise never-restocked broken units would have silently inflated
+  reconstructed inventory and could misfire as false shrinkage.
+- Additive migration: `backend/db/migrate_add_broken_returns.js`.
+
+## Sales Report — added "Total Purchase" (complete)
+
+The user asked whether Dashboard needed its own yearly/quarterly view. It doesn't — the Sales
+Report page's Quarterly/Yearly tab already fully covers period switching, KPIs, a comparison table,
+a chart, and CSV export. The one real gap found: `periodReports.js` already computed `cost`
+internally (to derive profit) but never returned it, so Reports had no purchase-cost figure at all.
+Closed that specific gap instead of duplicating a period view on Dashboard — added a "Purchase" KPI
+card, a "Purchase" column in the Period Comparison table, and a matching CSV export column, all net
+of supplier refunds per above.
+
+## Dashboard KPI cards — real calendar month + previous-month toggle (complete)
+
+The 4 KPI cards (Total Sales/Returns/Purchase/Profit) used to be a rolling 30-day window with no
+way to look at any other period — easy to mistake for an all-time total, which it never was.
+
+- [x] **Real calendar month, not a rolling window** — `backend/lib/period.js`'s new
+  `monthBounds(dateStr, monthsAgo)` computes actual first/last-day-of-month bounds (mirrors the
+  existing quarter/year math in `boundsFor()`). The "current month" view is capped at the live
+  simulated date (the month is still in progress) and compared against the same elapsed-day-count
+  slice of the previous month, for a fair comparison.
+- [x] **"View Previous Month" toggle** — `GET /api/dashboard/summary?view=previous` returns the
+  full prior calendar month compared against the full month before that; the Dashboard shows a
+  `periodLabel` (e.g. "December 2028") above the cards and a button to flip between the two views.
+  Top Selling / Categories breakdown automatically re-scope to whichever month is selected, since
+  they already just consume the same `recentStart`/`recentEnd` the KPI numbers do.
+- [x] **Auto-resets on a real month rollover with no reload** — an emergent property of always
+  computing "the month containing the live reference date" fresh on every poll, not something that
+  needed separate rollover-detection code.
+- [x] **Bug fix: cards could go stale across a month boundary while the browser tab was
+  backgrounded.** Root cause: browsers throttle `setInterval` in an inactive tab, so if the
+  simulated clock crossed into a new month while the tab wasn't focused, the 4-second poll could
+  stall, leaving the cards stuck on the old month until a manual reload or SPA page switch forced a
+  fresh fetch. Fixed with a `visibilitychange` listener in `Dashboard.jsx` that immediately
+  refetches the summary the instant the tab becomes visible again, instead of waiting on the
+  (possibly throttled) interval. Verified directly: no fetch fires while the tab is marked hidden,
+  and one fires immediately when it's marked visible again.

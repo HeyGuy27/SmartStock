@@ -123,9 +123,9 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
   };
 
   const handleExportPeriodsExcel = () => {
-    const headers = ['Period', 'Start', 'End', 'Revenue', 'Profit', 'Units', 'Returns', 'Revenue % Change'];
+    const headers = ['Period', 'Start', 'End', 'Revenue', 'Purchase', 'Profit', 'Units', 'Returns', 'Revenue % Change'];
     const rows = periods.map(p => [
-      `"${p.label}"`, p.start, p.end, p.revenue, p.profit, p.units, p.returns, p.pctChangeRevenue ?? '',
+      `"${p.label}"`, p.start, p.end, p.revenue, p.purchase, p.profit, p.units, p.returns, p.pctChangeRevenue ?? '',
     ]);
     const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -142,6 +142,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
 
   const periodKpis = latestPeriod ? [
     { title: 'Revenue', value: formatMoney(latestPeriod.revenue), change: latestPeriod.pctChangeRevenue, color: 'bg-[#1e3a8a]', icon: DollarSign },
+    { title: 'Purchase', value: formatMoney(latestPeriod.purchase), change: null, color: 'bg-[#3b82f6]', icon: ShoppingCart },
     { title: 'Profit', value: formatMoney(latestPeriod.profit), change: latestPeriod.pctChangeProfit, color: 'bg-[#14b8a6]', icon: TrendingUp },
     { title: 'Units Sold', value: latestPeriod.units.toLocaleString(), change: latestPeriod.pctChangeUnits, color: 'bg-[#f97316]', icon: Package },
     { title: 'Returns', value: formatMoney(latestPeriod.returns), change: null, color: 'bg-slate-600', icon: RefreshCcw },
@@ -390,7 +391,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
             </div>
 
             {/* KPI Grid — most recent period vs the one before it */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
               {periodKpis.map((stat, i) => (
                 <div key={i} className={`${stat.color} rounded-[28px] p-6 text-white shadow-xl relative overflow-hidden group hover:translate-y-[-4px] transition-all`}>
                   <div className="relative z-10">
@@ -428,6 +429,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                     <tr>
                       <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Period</th>
                       <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">Revenue</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">Purchase</th>
                       <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">Profit</th>
                       <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">Units</th>
                       <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">Returns</th>
@@ -442,6 +444,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                           <p className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">{p.start} → {p.end}</p>
                         </td>
                         <td className="px-4 py-5 text-right font-black text-[#1e3a8a] dark:text-blue-300">{formatMoney(p.revenue)}</td>
+                        <td className="px-4 py-5 text-right font-bold text-blue-500 dark:text-blue-400">{formatMoney(p.purchase)}</td>
                         <td className="px-4 py-5 text-right font-black text-teal-600 dark:text-teal-400">{formatMoney(p.profit)}</td>
                         <td className="px-4 py-5 text-right font-bold text-slate-600 dark:text-slate-300">{p.units.toLocaleString()}</td>
                         <td className="px-4 py-5 text-right font-bold text-slate-500 dark:text-slate-400">{formatMoney(p.returns)}</td>
@@ -454,7 +457,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                     ))}
                     {periods.length === 0 && !periodsError && (
                       <tr>
-                        <td colSpan="6" className="px-8 py-16 text-center text-slate-400 dark:text-slate-500 italic">Loading period data…</td>
+                        <td colSpan="7" className="px-8 py-16 text-center text-slate-400 dark:text-slate-500 italic">Loading period data…</td>
                       </tr>
                     )}
                   </tbody>

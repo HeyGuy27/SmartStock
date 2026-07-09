@@ -4,6 +4,7 @@ DROP TABLE IF EXISTS activity_logs;
 DROP TABLE IF EXISTS promotions;
 DROP TABLE IF EXISTS returns;
 DROP TABLE IF EXISTS pending_returns;
+DROP TABLE IF EXISTS pending_refund_decisions;
 DROP TABLE IF EXISTS sales;
 DROP TABLE IF EXISTS products;
 DROP TABLE IF EXISTS categories;
@@ -44,12 +45,21 @@ CREATE TABLE sales (
 CREATE INDEX idx_sales_sku_date ON sales(sku_id, date);
 CREATE INDEX idx_sales_date ON sales(date);
 
--- Returns that have actually happened (a customer brought something back on this date)
+-- Returns that have actually happened (a customer brought something back on this date).
+-- is_broken=0 returns are resellable (added straight back to products.stock). is_broken=1
+-- returns are never restocked — instead a supplier refund is requested (see
+-- pending_refund_decisions below), and refund_status/refund_pct/refund_amount/
+-- refund_resolved_date record how that was eventually resolved ('none' for resellable returns).
 CREATE TABLE returns (
-  id             INTEGER PRIMARY KEY AUTOINCREMENT,
-  sku_id         TEXT NOT NULL REFERENCES products(id),
-  date           TEXT NOT NULL,
-  units_returned INTEGER NOT NULL
+  id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+  sku_id              TEXT NOT NULL REFERENCES products(id),
+  date                TEXT NOT NULL,
+  units_returned      INTEGER NOT NULL,
+  is_broken           INTEGER NOT NULL DEFAULT 0,
+  refund_status       TEXT NOT NULL DEFAULT 'none',
+  refund_pct          REAL,
+  refund_amount       REAL,
+  refund_resolved_date TEXT
 );
 CREATE INDEX idx_returns_sku_date ON returns(sku_id, date);
 CREATE INDEX idx_returns_date ON returns(date);
@@ -64,6 +74,15 @@ CREATE TABLE pending_returns (
   units       INTEGER NOT NULL
 );
 CREATE INDEX idx_pending_returns_date ON pending_returns(return_date);
+
+-- A broken return's supplier refund decision (decline/full/partial), maturing a few simulated
+-- days after the return itself — mirrors pending_returns' own deferred-maturity pattern.
+CREATE TABLE pending_refund_decisions (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  return_id     INTEGER NOT NULL REFERENCES returns(id),
+  decision_date TEXT NOT NULL
+);
+CREATE INDEX idx_pending_refund_decisions_date ON pending_refund_decisions(decision_date);
 
 CREATE TABLE activity_logs (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
