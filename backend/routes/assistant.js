@@ -1,0 +1,448 @@
+import { Router } from 'express';
+import db from '../db/connection.js';
+import { getRecommendedRestockQty } from '../lib/restockRecommendation.js';
+import { getReferenceDate, predictPeriodsForProducts } from '../lib/demandForecast.js';
+
+const router = Router();
+
+const ASSISTANT_SERVICE_URL = process.env.ASSISTANT_SERVICE_URL || 'http://localhost:8100';
+// Write tools execute by calling this server's OWN existing, already-validated routes (same
+// promotion/restock logic real button-clicks use) rather than duplicating their business rules
+// here — simplest way to guarantee "Atlas can't do anything a real API caller couldn't."
+const SELF_BASE_URL = `http://localhost:${process.env.PORT || 4000}/api`;
+
+const WRITE_TOOL_NAMES = new Set([
+  'apply_promotion', 'end_promotion', 'reactivate_promotion', 'delete_promotion', 'trigger_restock',
+]);
+
+function withTimeout(promise, timeoutMs) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('Assistant service timed out')), timeoutMs)),
+  ]);
+}
+
+function findPromotionId(sku, status) {
+  const row = db.prepare(`
+    SELECT id FROM promotions WHERE sku_id = ? AND status = ? ORDER BY created_at DESC LIMIT 1
+  `).get(sku, status);
+  return row?.id ?? null;
+}
+
+// The model is instructed to pass a real SKU code, but sometimes passes the product's plain name
+// instead (e.g. "Smart Light Bulb" instead of "SKU-E12") even when it correctly identified the
+// right product in its own reasoning — a tool-argument-formatting slip, not a matching failure.
+// Falling back to a name lookup here fixes the actual observed failure with a deterministic rule,
+// rather than hoping prompting alone gets the model to never do this.
+function resolveSku(input) {
+  if (!input) throw new Error('No product specified');
+  const byId = db.prepare('SELECT id FROM products WHERE id = ?').get(input);
+  if (byId) return byId.id;
+  const byName = db.prepare('SELECT id FROM products WHERE LOWER(name) = LOWER(?)').get(input);
+  if (byName) return byName.id;
+  const byPartialName = db.prepare('SELECT id FROM products WHERE LOWER(name) LIKE LOWER(?)').get(`%${input}%`);
+  if (byPartialName) return byPartialName.id;
+  throw new Error(`Unknown product "${input}"`);
+}
+
+// Like resolveSku, but returns every match instead of just the first — used where the model is
+// allowed to name a category/plural/general term ("the laptops", "webcams") rather than one exact
+// product. Doing this match deterministically in code (not by asking the LLM to scan the product
+// list and call the tool once per match) is what actually makes it reliable: testing showed the
+// 14B model would often call the tool zero or one times regardless of how strongly the prompt
+// asked for multiple calls, and sometimes matched the wrong product entirely.
+function resolveSkuMatches(input, limit = 5) {
+  if (!input) throw new Error('No product specified');
+  const byId = db.prepare('SELECT id FROM products WHERE id = ?').get(input);
+  if (byId) return [byId.id];
+  const byName = db.prepare('SELECT id FROM products WHERE LOWER(name) = LOWER(?)').get(input);
+  if (byName) return [byName.id];
+  // Naive singularization (strip trailing "s") so regular plurals like "webcams"/"laptops" still
+  // substring-match "webcam"/"laptop" — irregular plurals ("mice") aren't caught by this heuristic.
+  const term = input.replace(/s$/i, '');
+  let matches = db.prepare(`
+    SELECT id FROM products WHERE LOWER(name) LIKE LOWER(?) OR LOWER(category) LIKE LOWER(?)
+    ORDER BY name LIMIT ?
+  `).all(`%${term}%`, `%${term}%`, limit);
+  if (!matches.length) {
+    // Word-order-independent fallback: every word of the term appears somewhere in the name.
+    // Catches the model paraphrasing a product ("wifi routers" for "Router WiFi 6") rather than
+    // quoting it verbatim — a plain substring match misses these since the word order differs.
+    const words = term.toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.length > 1) {
+      const all = db.prepare('SELECT id, name FROM products').all();
+      matches = all.filter((p) => words.every((w) => p.name.toLowerCase().includes(w))).slice(0, limit);
+    }
+  }
+  if (matches.length) return matches.map((m) => m.id);
+  throw new Error(`Unknown product "${input}"`);
+}
+
+// ---------- read-only tools: run immediately against fresh live data ----------
+
+function getHealthScore() {
+  const products = db.prepare('SELECT * FROM products').all();
+  const total = products.length;
+  if (total === 0) return { score: 100, label: 'Excellent', total: 0 };
+  const outOfStock = products.filter((p) => p.stock === 0).length;
+  const deadStock = products.filter((p) => p.days_unsold > 20).length;
+  const score = Math.max(0, Math.round(100 - (outOfStock / total) * 50 - (deadStock / total) * 50));
+  const label = score >= 80 ? 'Excellent' : score >= 50 ? 'Needs Attention' : 'Critical';
+  return { score, label, outOfStock, deadStock, total };
+}
+
+function auditDataQuality() {
+  const products = db.prepare('SELECT * FROM products').all();
+  const missingPrice = products.filter((p) => !p.price || p.price <= 0).map((p) => p.name);
+  const negativeStock = products.filter((p) => p.stock < 0).map((p) => p.name);
+  const seen = new Set();
+  const duplicates = [];
+  for (const p of products) {
+    const key = p.name.toLowerCase();
+    if (seen.has(key)) duplicates.push(p.name);
+    seen.add(key);
+  }
+  return { missingPrice, negativeStock, duplicates, clean: !missingPrice.length && !negativeStock.length && !duplicates.length };
+}
+
+function auditActivityLogs() {
+  const rows = db.prepare('SELECT * FROM activity_logs ORDER BY timestamp DESC LIMIT 200').all();
+  const spikes = rows.filter((r) => {
+    const n = parseInt(r.change, 10);
+    return !isNaN(n) && n <= -50;
+  });
+  return {
+    clean: spikes.length === 0,
+    spikes: spikes.map((r) => ({ timestamp: r.timestamp, user: r.user, item: r.item, sku: r.sku, change: r.change })),
+  };
+}
+
+function getLastActivity() {
+  const row = db.prepare('SELECT * FROM activity_logs ORDER BY timestamp DESC LIMIT 1').get();
+  if (!row) return { found: false };
+  return { found: true, user: row.user, action: row.action, item: row.item, sku: row.sku, timestamp: row.timestamp };
+}
+
+function getMarketingSuggestions() {
+  const products = db.prepare('SELECT * FROM products').all();
+  const suggestions = products
+    .filter((p) => p.days_unsold > 20)
+    .map((p) => {
+      let discount = 10;
+      if (p.days_unsold > 90) discount = 40;
+      else if (p.days_unsold > 60) discount = 25;
+      else if (p.days_unsold > 30) discount = 15;
+      if (p.revenue_potential > 1000) discount += 5;
+      return { sku: p.id, name: p.name, daysUnsold: p.days_unsold, suggestedDiscountPct: discount };
+    });
+  return { suggestions };
+}
+
+async function calculateRestock(sku) {
+  const referenceDate = db.prepare('SELECT MAX(date) as d FROM sales').get()?.d;
+  if (sku) {
+    const product = db.prepare('SELECT * FROM products WHERE id = ?').get(resolveSku(sku));
+    const rec = referenceDate ? await getRecommendedRestockQty(product, referenceDate) : null;
+    return {
+      sku: product.id,
+      name: product.name,
+      stock: product.stock,
+      threshold: product.threshold,
+      recommendedQty: rec?.recommendedQty ?? Math.max(0, product.threshold + 5 - product.stock),
+    };
+  }
+  const atRisk = db.prepare('SELECT id, name, stock, threshold FROM products WHERE stock <= threshold').all();
+  return { atRisk };
+}
+
+// Same trend classification/window convention as routes/forecast.js's /product/:sku and
+// /products-trend (comparing the model's own week-5 vs week-4 forecasts, not predicted-vs-a-
+// single-noisy-actual-week — see that file's comment for why). Duplicated rather than imported
+// since forecast.js doesn't export these two small helpers.
+function classifyTrend(pctChange) {
+  if (pctChange > 10) return 'rising';
+  if (pctChange < -10) return 'declining';
+  return 'stable';
+}
+
+function actualUnitsTotal(startDate, endDate, sku) {
+  return db.prepare('SELECT COALESCE(SUM(units_sold), 0) as units FROM sales WHERE sku_id = ? AND date BETWEEN ? AND ?')
+    .get(sku, startDate, endDate).units;
+}
+
+async function computeForecastsForProducts(products, referenceDate) {
+  const { periods, predictedByPeriodSku } = await predictPeriodsForProducts(products, referenceDate, 7);
+  const period4 = periods.find((p) => p.periodNum === 4);
+  return products.map((product) => {
+    const predictedNext7 = Math.round(predictedByPeriodSku.get(`5|${product.id}`)?.units ?? 0);
+    const predictedThisWeek = Math.round(predictedByPeriodSku.get(`4|${product.id}`)?.units ?? 0);
+    const actualLast7 = Math.round(actualUnitsTotal(period4.start, period4.end, product.id));
+    const pctChange = predictedThisWeek > 0
+      ? Math.round(((predictedNext7 - predictedThisWeek) / predictedThisWeek) * 1000) / 10
+      : (predictedNext7 > 0 ? 100 : 0);
+    const trend = classifyTrend(pctChange);
+    const dailyPredicted = predictedNext7 / 7;
+    const daysOfStockLeft = dailyPredicted > 0 ? Math.round((product.stock / dailyPredicted) * 10) / 10 : null;
+    return { sku: product.id, name: product.name, stock: product.stock, predictedNext7, actualLast7, pctChange, trend, daysOfStockLeft };
+  });
+}
+
+// rawSku may be an exact SKU, an exact/partial product name, or a category/plural/general term
+// ("the laptops", "webcams") — resolveSkuMatches decides how many real products that maps to.
+// A single match returns the same flat shape as before (so the existing single-result summary/
+// confirmation-card code is untouched); 2+ matches return a `{ multiple, products }` shape that
+// summarizeReadOnlyResult formats into one combined answer.
+async function getDemandForecast(rawSku) {
+  const skus = resolveSkuMatches(rawSku);
+  const referenceDate = getReferenceDate();
+  if (!referenceDate) throw new Error('No sales data yet');
+
+  const products = skus.map((sku) => db.prepare('SELECT id, name, category, price, stock, threshold FROM products WHERE id = ?').get(sku));
+  const forecasts = await computeForecastsForProducts(products, referenceDate);
+  return forecasts.length === 1 ? forecasts[0] : { multiple: true, term: rawSku, products: forecasts };
+}
+
+function getCategoryDistribution() {
+  return { categories: db.prepare('SELECT category, SUM(stock) as totalStock FROM products GROUP BY category').all() };
+}
+
+function getDeadStock(deadStockDays) {
+  return {
+    deadStock: db.prepare('SELECT id, name, days_unsold as daysUnsold FROM products WHERE days_unsold > ? ORDER BY days_unsold DESC')
+      .all(deadStockDays),
+  };
+}
+
+// The model only ever decides WHICH tool to call — it never sees the query results (they don't
+// exist yet when it responds), so the reply text has to be built here from the real data, not
+// trusted from the model's own `content` field.
+function summarizeReadOnlyResult(name, data) {
+  if (data?.error) return `I couldn't look that up: ${data.error}`;
+  switch (name) {
+    case 'get_health_score':
+      return `Health score: ${data.score}/100 (${data.label}). ${data.outOfStock} out-of-stock, ${data.deadStock} dead-stock, out of ${data.total} products.`;
+    case 'audit_data_quality':
+      return data.clean
+        ? 'Data looks clean — no missing prices, duplicate names, or negative stock found.'
+        : `Found issues: ${data.missingPrice.length} missing/zero price, ${data.duplicates.length} duplicate name(s), ${data.negativeStock.length} negative stock.`;
+    case 'audit_activity_logs':
+      return data.clean ? 'Logs look normal — no unusual drops detected.' : `Found ${data.spikes.length} unusual large drop(s) in recent activity.`;
+    case 'get_last_activity':
+      return data.found ? `${data.user} performed "${data.action}" on ${data.item} (${data.sku}) at ${data.timestamp}.` : 'No activity logged yet.';
+    case 'get_marketing_suggestions':
+      return data.suggestions.length
+        ? `${data.suggestions.length} product(s) could use a clearance discount: ${data.suggestions.slice(0, 5).map((s) => `${s.name} (${s.suggestedDiscountPct}%)`).join(', ')}.`
+        : 'Nothing needs a clearance discount right now.';
+    case 'calculate_restock':
+      return data.atRisk
+        ? `${data.atRisk.length} product(s) at or below threshold: ${data.atRisk.slice(0, 5).map((p) => p.name).join(', ')}.`
+        : `${data.name}: recommend ordering ${data.recommendedQty} units (currently ${data.stock}, threshold ${data.threshold}).`;
+    case 'get_demand_forecast':
+      if (data.multiple) {
+        return `${data.products.length} product(s) matching "${data.term}": ` + data.products.map((p) =>
+          `${p.name} — ~${p.predictedNext7} units next week (${p.trend}, ${p.pctChange > 0 ? '+' : ''}${p.pctChange}%)`
+        ).join('; ') + '.';
+      }
+      return `${data.name}: predicted ~${data.predictedNext7} units next week (${data.trend}, ${data.pctChange > 0 ? '+' : ''}${data.pctChange}% vs the model's forecast for last week)${data.daysOfStockLeft != null ? `, about ${data.daysOfStockLeft} days of stock left at that pace` : ''}.`;
+    case 'get_category_distribution':
+      return data.categories.map((c) => `${c.category}: ${c.totalStock} units`).join(', ');
+    case 'get_dead_stock':
+      return data.deadStock.length
+        ? `${data.deadStock.length} dead-stock product(s): ${data.deadStock.slice(0, 5).map((d) => `${d.name} (${d.daysUnsold}d)`).join(', ')}.`
+        : 'No dead stock right now.';
+    default:
+      return JSON.stringify(data);
+  }
+}
+
+// Resolves+names the product for display in the confirmation card — falls back to the model's
+// raw value if it doesn't resolve, so the card still renders; the real /confirm call is what
+// actually enforces resolution (and surfaces a clean error if it truly can't find the product).
+function describeProduct(rawSku) {
+  try {
+    const sku = resolveSku(rawSku);
+    const name = db.prepare('SELECT name FROM products WHERE id = ?').get(sku)?.name;
+    return name ? `${name} (${sku})` : sku;
+  } catch {
+    return rawSku;
+  }
+}
+
+function describeWriteToolCall(name, args) {
+  switch (name) {
+    case 'apply_promotion':
+      return `Apply a ${args.discountPct}% discount to ${describeProduct(args.sku)}${args.campaignName ? ` ("${args.campaignName}")` : ''}${args.endsOn ? ` until ${args.endsOn}` : ''}?`;
+    case 'end_promotion':
+      return `End the active promotion on ${describeProduct(args.sku)}?`;
+    case 'reactivate_promotion':
+      return `Reactivate the most recently ended promotion on ${describeProduct(args.sku)}?`;
+    case 'delete_promotion':
+      return `Permanently delete the most recently ended promotion on ${describeProduct(args.sku)}?`;
+    case 'trigger_restock':
+      return args.sku ? `Restock ${describeProduct(args.sku)} now (AI-recommended quantity)?` : 'Restock every below-threshold product now (AI-recommended quantities)?';
+    default:
+      return 'Proceed with this action?';
+  }
+}
+
+async function executeReadOnlyTool(name, args, deadStockDays) {
+  switch (name) {
+    case 'get_health_score': return getHealthScore();
+    case 'audit_data_quality': return auditDataQuality();
+    case 'audit_activity_logs': return auditActivityLogs();
+    case 'get_last_activity': return getLastActivity();
+    case 'get_marketing_suggestions': return getMarketingSuggestions();
+    case 'calculate_restock': return calculateRestock(args?.sku);
+    case 'get_demand_forecast': return getDemandForecast(args?.sku);
+    case 'get_category_distribution': return getCategoryDistribution();
+    case 'get_dead_stock': return getDeadStock(deadStockDays);
+    default: throw new Error(`Unknown read-only tool: ${name}`);
+  }
+}
+
+// ---------- write tools: only ever run from POST /confirm, after the user approves ----------
+
+async function executeWriteTool({ name, arguments: args }, authHeader) {
+  const headers = { 'Content-Type': 'application/json', Authorization: authHeader };
+
+  switch (name) {
+    case 'apply_promotion': {
+      const { discountPct, campaignName, endsOn } = args;
+      const sku = resolveSku(args.sku);
+      const r = await fetch(`${SELF_BASE_URL}/promotions/apply`, {
+        method: 'POST', headers,
+        body: JSON.stringify({ skus: [sku], discountPct, campaignName, endsOn, source: 'manual' }),
+      });
+      if (!r.ok) throw new Error((await r.json()).error || `Failed (${r.status})`);
+      return r.json();
+    }
+    case 'end_promotion': {
+      const sku = resolveSku(args.sku);
+      const id = findPromotionId(sku, 'active');
+      if (!id) throw new Error(`No active promotion found for ${sku}`);
+      const r = await fetch(`${SELF_BASE_URL}/promotions/${id}/end`, { method: 'POST', headers });
+      if (!r.ok) throw new Error((await r.json()).error || `Failed (${r.status})`);
+      return r.json();
+    }
+    case 'reactivate_promotion': {
+      const sku = resolveSku(args.sku);
+      const id = findPromotionId(sku, 'ended');
+      if (!id) throw new Error(`No ended promotion found for ${sku}`);
+      const r = await fetch(`${SELF_BASE_URL}/promotions/${id}/reactivate`, { method: 'POST', headers });
+      if (!r.ok) throw new Error((await r.json()).error || `Failed (${r.status})`);
+      return r.json();
+    }
+    case 'delete_promotion': {
+      const sku = resolveSku(args.sku);
+      const id = findPromotionId(sku, 'ended');
+      if (!id) throw new Error(`No ended promotion found for ${sku}`);
+      const r = await fetch(`${SELF_BASE_URL}/promotions/${id}`, { method: 'DELETE', headers });
+      if (!r.ok) throw new Error((await r.json()).error || `Failed (${r.status})`);
+      return { deleted: true };
+    }
+    case 'trigger_restock': {
+      const path = args.sku ? `${SELF_BASE_URL}/inventory/${resolveSku(args.sku)}/restock` : `${SELF_BASE_URL}/inventory/restock-all`;
+      const r = await fetch(path, { method: 'POST', headers });
+      if (!r.ok) throw new Error((await r.json()).error || `Failed (${r.status})`);
+      return r.json();
+    }
+    default:
+      throw new Error(`Unknown write tool: ${name}`);
+  }
+}
+
+router.post('/query', async (req, res) => {
+  const { message, history } = req.body;
+  if (!message || typeof message !== 'string') return res.status(400).json({ error: 'message is required' });
+
+  const inventory = db.prepare('SELECT id, name, category, stock, threshold, days_unsold as daysUnsold FROM products').all();
+  const deadStockDays = db.prepare('SELECT dead_stock_days FROM app_settings WHERE id = 1').get()?.dead_stock_days ?? 90;
+
+  let assistantRes;
+  try {
+    const response = await withTimeout(
+      fetch(`${ASSISTANT_SERVICE_URL}/query`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, context: { inventory, deadStockDays }, history: Array.isArray(history) ? history : [] }),
+      }),
+      30000, // generous enough to cover a cold Ollama model load (~20s); warm calls return in <1s
+    );
+    if (!response.ok) throw new Error(`Assistant service returned ${response.status}`);
+    assistantRes = await response.json();
+  } catch (err) {
+    // Local LLM service down/unreachable/slow — frontend falls back to the old keyword matcher.
+    return res.json({ fallback: true, error: err.message });
+  }
+
+  if (assistantRes.error) return res.json({ fallback: true, error: assistantRes.error });
+
+  const toolCalls = assistantRes.toolCalls || [];
+  if (toolCalls.length === 0) {
+    return res.json({ reply: assistantRes.content || "I'm not sure how to help with that." });
+  }
+
+  const navigateCall = toolCalls.find((tc) => tc.name === 'navigate');
+  if (navigateCall) {
+    const page = navigateCall.arguments?.page;
+    return res.json({ reply: `Navigating to ${page}.`, action: { type: 'NAVIGATE', payload: page } });
+  }
+
+  const writeCall = toolCalls.find((tc) => WRITE_TOOL_NAMES.has(tc.name));
+  if (writeCall) {
+    return res.json({
+      reply: describeWriteToolCall(writeCall.name, writeCall.arguments || {}),
+      pendingConfirmation: { toolCall: writeCall },
+    });
+  }
+
+  // All remaining calls are read-only — run every one, then either use the existing fast
+  // single-tool template, or (2+ results) ask the model to weave them into one cohesive answer,
+  // which is what makes broad questions ("what's changed?") read as a real synthesized response
+  // instead of one narrow canned line.
+  const results = [];
+  for (const tc of toolCalls) {
+    try {
+      const data = await executeReadOnlyTool(tc.name, tc.arguments, deadStockDays);
+      results.push({ tool: tc.name, data });
+    } catch (err) {
+      results.push({ tool: tc.name, data: { error: err.message } });
+    }
+  }
+
+  if (results.length === 1) {
+    return res.json({ reply: summarizeReadOnlyResult(results[0].tool, results[0].data), data: results[0].data, tool: results[0].tool });
+  }
+
+  try {
+    const synthRes = await withTimeout(
+      fetch(`${ASSISTANT_SERVICE_URL}/synthesize`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, results }),
+      }),
+      30000,
+    );
+    const synth = await synthRes.json();
+    if (synth.content) return res.json({ reply: synth.content, data: results });
+  } catch {
+    // fall through to the template-stitched fallback below
+  }
+
+  return res.json({ reply: results.map((r) => summarizeReadOnlyResult(r.tool, r.data)).join(' '), data: results });
+});
+
+router.post('/confirm', async (req, res) => {
+  const { toolCall } = req.body;
+  if (!toolCall?.name || !WRITE_TOOL_NAMES.has(toolCall.name)) {
+    return res.status(400).json({ error: 'A valid write toolCall is required' });
+  }
+  try {
+    const result = await executeWriteTool(toolCall, req.headers.authorization);
+    res.json({ success: true, result });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+export default router;

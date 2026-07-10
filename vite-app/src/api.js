@@ -141,6 +141,16 @@ export function deletePromotion(id) {
   return apiFetch(`/promotions/${id}`, { method: 'DELETE' });
 }
 
+// Atlas's local LLM assistant (local-ai/assistant-service) — see local-ai/Atlas_Instructions.md.
+// history is a short list of { role: 'user'|'assistant', content } turns for conversation memory.
+export function queryAssistant(message, history = []) {
+  return apiFetch('/assistant/query', { method: 'POST', body: JSON.stringify({ message, history }) });
+}
+
+export function confirmAssistantAction(toolCall) {
+  return apiFetch('/assistant/confirm', { method: 'POST', body: JSON.stringify({ toolCall }) });
+}
+
 export function submitStockCount(payload) {
   return apiFetch('/stock-counts', { method: 'POST', body: JSON.stringify(payload) });
 }

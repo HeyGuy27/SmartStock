@@ -51,8 +51,9 @@ plus the substantial work that happened outside that original scope.
 - [ ] Real notification service (email/SMS via Twilio, etc.) for low-stock alerts — not built.
   The in-app notification bell derives from real inventory data, but nothing is delivered
   externally.
-- [ ] Atlas AI voice commands / broader NLP — not built. Atlas is still scripted
-  pattern-matching, not a real model.
+- ~~Atlas AI voice commands / broader NLP~~ — **built.** Atlas now runs a real local LLM with
+  tool-calling instead of keyword pattern-matching — see "Atlas AI — local LLM tool-calling
+  assistant" below and `local-ai/Atlas_Instructions.md` for full detail.
 
 ---
 
@@ -87,7 +88,12 @@ The project grew well past this original 6-phase plan. Summary of what actually 
 - **RBAC** — see Phase 5 above; role exists but isn't enforced anywhere.
 - **No email/SMS alert delivery** — see Phase 6 above.
 - **No external system integration** — no POS/ERP/e-commerce API/webhooks anywhere.
-- **No cloud deployment** — local-only, no Docker/Vercel/AWS config.
+- **No cloud deployment** — local-only, no Docker/Vercel/AWS config. **⚠ Before deploying: read
+  the "Atlas AI" section below** — the assistant now depends on Ollama running locally, which
+  needs a deliberate decision once the site itself isn't on this PC anymore.
+- **Atlas's local LLM has known matching/tool-selection edge cases** — see "Known limitations" in
+  `local-ai/Atlas_Instructions.md`. Not launch-blocking (it fails safe — worst case it asks for
+  clarification instead of acting), but worth knowing about before a live demo.
 - **No multi-branch support** — the "HQ Branch" shown in the UI is a single hardcoded record,
   not a real concept in the database.
 - ~~No barcode scanning~~ — **built.** Real camera-based QR scanning (SKU encoded as the scannable
@@ -300,3 +306,97 @@ Rule slider's interaction pattern (drag → release → persist → "Saved" chec
   Promotions page (product + discount % + expiry modal) was already live, posting to the same
   `/promotions/apply` endpoint the AI-recommendation flow uses. Noting this here since it came up as
   an open question — nothing new was needed.
+
+## Atlas AI — local LLM tool-calling assistant (complete)
+
+Atlas used to be a ~360-line chain of `.includes()` keyword checks (`AtlasChat.jsx`'s old
+`processQuery`) — read-only/navigation only, never actually calling a real API. Full design,
+architecture, setup instructions, and the complete tool catalog are documented in
+**`local-ai/Atlas_Instructions.md`** — this entry is a summary; that file is the source of truth
+for anyone needing to explain or extend this later.
+
+- [x] **Real local NLP, not keyword matching** — free-typed chat messages now go to a genuinely
+  local, free, open-weight LLM (Ollama, `qwen2.5:14b-instruct`, swappable via one env var), run
+  entirely on-machine (no external API, no per-request cost, consistent with how the rest of the
+  project already avoids third-party service dependencies). New service:
+  `local-ai/assistant-service` (FastAPI, port 8100) — kept in its own top-level folder, deliberately
+  separate from `backend/`/`ai_traning/`, so it reads as "local-machine-only, do not deploy" at a
+  glance. Started on the 7B model, upgraded to 14B after verifying VRAM headroom (`nvidia-smi`/
+  `ollama ps`: ~9.5GB loaded, ~12.3GB/16.3GB used total, 100% GPU, no CPU spillover).
+- [x] **Can now actually control the website, not just suggest** — via tool-calling, Atlas can
+  create/end/reactivate/delete a real promotion or trigger a real restock, in addition to its
+  existing read-only insights (health score, data/log audits, dead stock, category breakdown,
+  restock math, and now real AI demand forecasts per-product via `get_demand_forecast`) and page
+  navigation.
+- [x] **Conversation memory + multi-tool synthesis + warmer tone** — the chat now sends its last
+  10 messages as history so follow-ups work without repeating context; broad questions ("what's
+  changed?", "how can you help me?") can trigger several tools at once and get woven into one
+  natural answer via a new `/synthesize` endpoint instead of canned per-tool template lines; the
+  system prompt now permits genuine small talk and an honest self-description instead of forcing
+  every reply into a tool call.
+- [x] **Category/plural product matching** — "the laptops", "webcams", etc. now resolve
+  deterministically in code (`resolveSkuMatches()` in `assistant.js`, name/category substring +
+  all-words-present fallback) to every real matching product (up to 5), each with a real forecast,
+  rather than relying on the model to enumerate matches itself.
+- [x] **Safety design**: the model only ever decides *which* tool + arguments — it never touches
+  the database directly. `backend/routes/assistant.js` is the sole executor, and every write tool
+  calls the site's own existing, already-validated endpoints (same code path a real button click
+  uses). Any mutating tool call (promotions, restock) surfaces as a Confirm/Cancel card in the chat
+  first; read-only tools and navigation execute immediately.
+- [x] **Graceful degradation** — preset option buttons still call the old keyword-matching
+  `processQuery` directly (instant, works with no dependency on Ollama). Free-typed messages fall
+  back to that same old matcher automatically if the local LLM service is slow/down/errors, so the
+  chat never hangs or goes silent — it just gets dumber, exactly like it behaved before this
+  upgrade.
+- [x] **Reliability fixes found via repeated/structured testing, not just a single try**:
+  `temperature: 0` (tool selection was silently non-deterministic without it), reordering the
+  system prompt so operational instructions sit closer to the user's question than the ~75-line
+  inventory dump (a "lost in the middle" effect that caused exact-name product matches to
+  intermittently fail), and removing "MUTATING — requires confirmation" wording from write-tool
+  descriptions (the model was reading it as a refusal cue and calling those tools 0/11 times in
+  testing — the actual confirmation gate is enforced in code regardless of the description text,
+  so nothing unsafe about removing it). Full writeup in `local-ai/Atlas_Instructions.md`'s
+  "Reliability fixes learned the hard way" section.
+- [x] **Chat UI polish** — window resized (~780×975px, capped at 90vh) and gained an A-/A+ button
+  pair to cycle text size across 5 steps.
+- [x] **Full-page "Atlas" tab** (`vite-app/src/pages/AtlasPage.jsx`) — Atlas is no longer only the
+  floating widget; a dedicated sidebar tab gives it a full-page landing experience (SmartStock logo,
+  tagline, 4 shortcut cards — Forecast/Restock/Promotions/Audit — regrouping the original 6 preset
+  actions, each with example questions that populate the input without auto-sending). Sending a
+  message flips to a full transcript view with a "New chat" button to return to the hero. Shared
+  conversation logic was extracted into `hooks/useAtlasChat.jsx` + `components/atlas/AtlasMessageList.jsx`/
+  `AtlasInputBar.jsx` so the floating widget and the full page run identical behavior with zero
+  duplicated code — each keeps its own independent conversation (a deliberate choice, not a bug: a
+  shared live transcript would make the widget and full page fight over the same conversation).
+  Dark mode needed no extra design work — it falls out of the app's existing `dark:` class
+  convention for free.
+- [x] **Real charts in the LLM's own answers, not just the old keyword-matcher's** —
+  `get_category_distribution` and `get_demand_forecast` (both single-product and multi-match) now
+  render an actual Recharts bar chart alongside the reply text, reusing the exact chart-building
+  code the old fallback matcher already had (`buildBarChart()` in `useAtlasChat.jsx`). Turned out to
+  be a small addition, not a new pipeline: the backend's `/query` response already carried the raw
+  structured data, it just wasn't being used — only needed one added field (naming which tool
+  produced a single-result reply) plus the frontend chart-building logic.
+- [x] **Bug found and fixed while building that**: chart-bearing replies are stored as
+  `type: 'jsx'`, and the conversation-history builder only ever included `type === 'text'` messages
+  — so every chart reply silently vanished from history the moment it was sent. In a multi-turn
+  conversation the model then saw only consecutive user questions with no assistant replies between
+  them, and tried to "catch up" by redundantly re-invoking `get_demand_forecast` for earlier turns'
+  products alongside the current one, producing stray duplicate charts (confirmed 6/6 in isolated
+  testing before the fix). Fixed by recording the reply text on the message regardless of render
+  type, and basing the history filter on "has text" rather than "is type text" — re-verified with a
+  4-turn regression test, including confirming the earlier anti-hallucination fix still forces a
+  fresh tool call rather than reusing a number from history.
+- [x] **Hero visual redesign** — full-page content column widened ~40%, and the logo/heading/cards/
+  spacing scaled up and top-anchored (previously vertically centered with a lot of empty space
+  above), matching a reference mockup provided during review.
+
+**⚠ Cloudflare Tunnel reminder — read this before deploying to AWS/cloud:** this assistant depends
+on Ollama running on this development PC. Once the site itself is hosted elsewhere, that's no
+longer automatically true. Before shipping, decide one of: (a) keep the LLM on this PC and reach it
+from the cloud-hosted backend via a Cloudflare Tunnel (**not** raw port-forwarding) with an auth
+token in front of it — free, but the assistant only works while this PC is on; (b) rent a small GPU
+cloud instance (AWS `g4dn`/`g5`) and run Ollama there instead — real ongoing cost, always-on; or
+(c) point `OLLAMA_URL` at a free-tier hosted API for an open model (e.g. Groq, OpenRouter). Full
+writeup of the tradeoffs is in `local-ai/Atlas_Instructions.md`'s "Deploying to the cloud" section —
+don't forget this exists once deployment planning starts.
