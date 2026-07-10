@@ -1,0 +1,60 @@
+{
+  "banners": {
+    "loadingData": "Loading live data from the server...",
+    "aiForecastUnavailable": "AI forecast unavailable: {{error}}",
+    "simulationRunning": "Store simulation running — Day: {{date}}",
+    "stop": "Stop"
+  },
+  "sidebar": {
+    "group": {
+      "MAIN": "Main",
+      "INVENTORY": "Inventory",
+      "MARKETING": "Marketing",
+      "REPORTS": "Reports"
+    },
+    "nav": {
+      "dashboard": "Dashboard",
+      "atlas": "Atlas",
+      "admin": "Admin",
+      "products": "Products",
+      "categories": "Categories",
+      "stockCounts": "Stock Counts",
+      "promotions": "Promotions",
+      "alerts": "Alerts",
+      "activityLogs": "Activity Logs",
+      "salesReport": "Sales Report",
+      "settings": "Settings"
+    },
+    "logout": "Log out",
+    "guest": "Guest",
+    "profileAlt": "Profile"
+  },
+  "header": {
+    "branchTooltip": "Multi-branch support isn't built yet — single branch for now",
+    "hqBranch": "HQ Branch",
+    "systemStatusOnline": "System Status: Online",
+    "apiLatency": "API Latency: 24ms",
+    "notificationsTitle": "Notifications",
+    "activeCount_one": "{{count}} active",
+    "activeCount_other": "{{count}} active",
+    "clearAlertsTooltip": "Clear all alerts",
+    "allCaughtUp": "You're all caught up! No active alerts.",
+    "lowStockAlert": "{{name}} is low on stock",
+    "lowStockDetail": "{{stock}} left (threshold {{threshold}}) · {{id}}",
+    "deadStockAlert": "{{name}} is at dead-stock risk",
+    "deadStockDetail": "{{days}} days unsold · {{id}}",
+    "viewAllAlerts": "View all alerts",
+    "clearAlertsTitle": "Clear all alerts?",
+    "clearAlertsMessage": "This permanently deletes every sales-anomaly and shrinkage alert. Low-stock and dead-stock warnings are based on live inventory and are not affected.",
+    "clearAllLabel": "Clear All",
+    "accountSettings": "Account Settings",
+    "logout": "Log out",
+    "profileAlt": "Profile",
+    "guest": "Guest"
+  },
+  "errorBoundary": {
+    "title": "Something went wrong.",
+    "description": "The application encountered an unexpected rendering error in this section. Rest assured, your data is safe.",
+    "reloadButton": "Reload Component"
+  }
+}

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, Camera, ScanLine } from 'lucide-react';
 import jsQR from 'jsqr';
 
@@ -8,6 +9,7 @@ const SCAN_COOLDOWN_MS = 1500;
 // frames continuously so a "scan to tally" flow (see InventoryCounting.jsx) can keep the camera
 // open across many consecutive scans, matching how a real handheld scanner is used during a count.
 export default function BarcodeScannerModal({ open, onScan, onClose, feedback, feedbackIsError }) {
+  const { t } = useTranslation('modals');
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
@@ -35,8 +37,8 @@ export default function BarcodeScannerModal({ open, onScan, onClose, feedback, f
       })
       .catch((err) => {
         setError(err.name === 'NotAllowedError'
-          ? 'Camera permission denied. Allow camera access to scan codes.'
-          : `Could not access camera: ${err.message}`);
+          ? t('barcodeScanner.permissionDenied')
+          : t('barcodeScanner.cameraError', { message: err.message }));
       });
 
     function tick() {
@@ -79,7 +81,7 @@ export default function BarcodeScannerModal({ open, onScan, onClose, feedback, f
       <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-md shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
         <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-700">
           <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-            <ScanLine size={20} /> Scan to Count
+            <ScanLine size={20} /> {t('barcodeScanner.title')}
           </h3>
           <button
             onClick={onClose}
@@ -104,14 +106,14 @@ export default function BarcodeScannerModal({ open, onScan, onClose, feedback, f
             <p className={`text-sm font-semibold text-center mt-3 ${feedbackIsError ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>{feedback}</p>
           ) : (
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-3 text-center">
-              Point the camera at a product's QR code — each scan adds 1 to that product's counted quantity.
+              {t('barcodeScanner.hint')}
             </p>
           )}
           <button
             onClick={onClose}
             className="w-full mt-4 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 px-4 py-2.5 rounded-lg text-sm font-bold transition-colors"
           >
-            Done Scanning
+            {t('barcodeScanner.done')}
           </button>
         </div>
       </div>

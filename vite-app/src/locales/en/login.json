@@ -1,0 +1,10 @@
+{
+  "title": "STAFF LOGIN",
+  "emailPlaceholder": "Email ID",
+  "passwordPlaceholder": "Password",
+  "rememberMe": "Remember me",
+  "forgotPassword": "Forgot Password?",
+  "loginFailed": "Login failed",
+  "signingIn": "SIGNING IN...",
+  "loginButton": "LOGIN"
+}

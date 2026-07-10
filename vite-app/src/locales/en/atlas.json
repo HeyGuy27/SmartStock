@@ -1,0 +1,135 @@
+{
+  "charts": {
+    "categoryDistribution": "Current Stock by Category",
+    "demandMultiple": "Predicted units next week — \"{{term}}\"",
+    "demandSingle": "{{name}} — actual vs. predicted"
+  },
+  "greeting": {
+    "withDeadStock": "Hi Guy, I noticed {{count}} items are sitting in storage for too long. Would you like to generate a 20% discount promotion to clear space?",
+    "default": "Hi there! I'm Atlas, your SmartStock Command Center. How can I assist you today?"
+  },
+  "options": {
+    "checkHealthScore": "Check Health Score",
+    "auditData": "Audit Data",
+    "auditLogs": "Audit Logs",
+    "smartMarketing": "Smart Marketing",
+    "calculateRestock": "Calculate Restock",
+    "categoryDistribution": "Category Distribution",
+    "createClearancePromo": "Create Clearance Promo"
+  },
+  "confirm": {
+    "done": "Done.",
+    "failed": "Couldn't do that: {{error}}",
+    "error": "Something went wrong: {{message}}",
+    "cancelled": "Okay, I won't do that."
+  },
+  "fallbackReply": "I'm not sure how to help with that.",
+  "noLogsAvailable": "No activity logs available.",
+  "noChartData": "No inventory data available to chart.",
+  "analysis": {
+    "health": {
+      "empty": "Your inventory is currently empty. Add items to calculate a health score.",
+      "title": "**Warehouse Health Score: {{score}}/100**",
+      "totalItems": "Total Items: {{count}}",
+      "outOfStock": "Out of Stock: {{count}} items",
+      "deadStock": "Dead Stock (Unsold > 20 days): {{count}} items",
+      "excellent": "Status: **Excellent**. Keep up the good work!",
+      "needsAttention": "Status: **Needs Attention**. Consider promotions for dead stock.",
+      "critical": "Status: **Critical**. Immediate action required on stockouts and dead inventory."
+    },
+    "audit": {
+      "missingPrice": "Item ID {{id}} ({{name}}) is missing a valid price.",
+      "duplicateName": "Duplicate item name detected: \"{{name}}\".",
+      "negativeStock": "Item ID {{id}} ({{name}}) has negative stock ({{stock}}).",
+      "clean": "Data Audit Complete. No anomalies found. Your inventory data looks clean!",
+      "foundIssues": "**Data Audit Found {{count}} Issues:**\n\n{{list}}"
+    },
+    "logAudit": {
+      "warning": "**Warning:** I found {{count}} deletions/downward adjustments in the last hour. You should review the Activity Logs.",
+      "ok": "The logs look okay. There haven't been more than 3 deletions or downward adjustments in the last hour.",
+      "clean": "Log Audit Complete. No suspicious spikes or large deletions detected recently.",
+      "spikesDetected": "Spikes Detected",
+      "spikeLine": "{{user}} modified {{item}} by {{change}}."
+    },
+    "lastAction": "The last action was performed by <user>{{user}}</user>. They executed a <action>{{action}}</action> on {{item}} at {{time}}.",
+    "marketing": {
+      "noneNeeded": "Good news! You have no dead stock (items unsold for >20 days) that require promotions right now.",
+      "targetsTitle": "Smart Promotion Targets",
+      "unsoldLine": "Unsold: {{days}} days | Potential: {{potential}}",
+      "suggestedDiscount": "Suggested Discount: {{percent}}%"
+    },
+    "restock": {
+      "currentStock": "For <bold>{{name}}</bold>, you currently have {{stock}} in stock.",
+      "orderUnits": "You should order <bold>{{units}} units</bold> to reach the optimal safety level of {{level}}.",
+      "genericIntro": "I calculate restock levels using a dynamic algorithm designed to buffer against demand spikes. The formula is:",
+      "formulaLegend": "Where <mathS/> is the recommended stock and <mathT/> is the threshold.",
+      "imminentTitle": "Imminent Stockouts Detected",
+      "imminentLine": "{{name}}: Stock is {{stock}} (Threshold: {{threshold}})"
+    },
+    "deadStock": {
+      "none": "I've analyzed the inventory: You currently have **no dead stock**. Everything has moved within the last 90 days.",
+      "found": "I found **{{count}} items** that haven't sold in over 90 days, including: {{items}}. This is tying up your capital. Should we create a clearance promotion?"
+    }
+  },
+  "navigation": {
+    "inventory": "Navigating to the Inventory page.",
+    "sales": "Navigating to Sales Reports.",
+    "dashboard": "Navigating to Dashboard.",
+    "logs": "Navigating to Activity Logs.",
+    "promotions": "Navigating to Promotions.",
+    "categories": "Navigating to Categories.",
+    "admin": "Navigating to Admin Panel.",
+    "settings": "Navigating to Settings."
+  },
+  "fallback": "I'm sorry, I didn't quite catch that. Try asking for 'Category Distribution', 'Audit Logs', or 'Calculate Restock'.",
+  "thinking": "Atlas is thinking…",
+  "confirmButton": "Confirm",
+  "cancelButton": "Cancel",
+  "inputPlaceholder": "Ask Atlas about inventory, logs, or metrics...",
+  "poweredBy": "Powered by SmartStock AI",
+  "widget": {
+    "openTooltip": "Open Command Center",
+    "title": "Atlas Assistant",
+    "online": "Online",
+    "decreaseTextSize": "Decrease text size",
+    "increaseTextSize": "Increase text size"
+  },
+  "page": {
+    "title": "Atlas",
+    "back": "Back",
+    "newChat": "New chat",
+    "heroTitle": "Your Atlas for inventory",
+    "heroSubtitle": "Ask about stock, restocking, promotions, or audits — Atlas has full context on your warehouse.",
+    "deadStockBanner": "{{count}} items sitting too long — audit now"
+  },
+  "cards": {
+    "forecast": {
+      "label": "Forecast",
+      "examples": {
+        "categoryDistribution": "Show category stock distribution",
+        "salesTrend": "What's the sales trend?"
+      }
+    },
+    "restock": {
+      "label": "Restock",
+      "examples": {
+        "calculateLevels": "Calculate restock levels",
+        "howMuchReorder": "How much should I reorder?"
+      }
+    },
+    "promotions": {
+      "label": "Promotions",
+      "examples": {
+        "suggestClearance": "Suggest a clearance promotion",
+        "whichNeedDiscount": "Which items need a discount?"
+      }
+    },
+    "audit": {
+      "label": "Audit",
+      "examples": {
+        "healthScore": "What's my warehouse health score?",
+        "auditData": "Audit my inventory data"
+      }
+    }
+  }
+}

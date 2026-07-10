@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Bell,
   User,
@@ -24,6 +25,7 @@ import { formatMoney as sharedFormatMoney } from '../utils/formatMoney';
 import { getPromotions, applyPromotion, endPromotion, reactivatePromotion, deletePromotion } from '../api';
 
 export default function Promotions({ inventoryData, setCurrentPage, currency, exchangeRateUsdToIls, onMutated }) {
+  const { t } = useTranslation('promotions');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [promotionsData, setPromotionsData] = useState([]);
   const [summary, setSummary] = useState({ activePromotions: 0, promotionRevenue: 0, deadStockRiskValue: 0 });
@@ -143,7 +145,7 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
     <>
       {/* Main Content */}
       <main className="flex-1 flex flex-col h-screen overflow-hidden bg-white dark:bg-slate-900 transition-colors duration-300">
-        <Header pageTitleSearchPlaceholder="Search promotions..." />
+        <Header pageTitleSearchPlaceholder={t('header.searchPlaceholder')} />
 
         {/* Scrollable Content Area */}
         <div className="flex-1 overflow-auto p-6 space-y-8">
@@ -151,14 +153,14 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
           {/* Page Title */}
           <div className="flex justify-between items-end">
             <div>
-              <h1 className="text-2xl font-bold text-[#1e3a8a] dark:text-white">Promotions Management</h1>
-              <p className="text-slate-500 dark:text-slate-400 mt-1">Manage discounts and automated campaigns.</p>
+              <h1 className="text-2xl font-bold text-[#1e3a8a] dark:text-white">{t('header.title')}</h1>
+              <p className="text-slate-500 dark:text-slate-400 mt-1">{t('header.subtitle')}</p>
             </div>
             <button
               onClick={() => setIsModalOpen(true)}
               className="bg-[#f97316] hover:bg-[#ea580c] text-white px-4 py-2 rounded-md text-sm font-medium transition-colors shadow-sm inline-flex items-center gap-2"
             >
-              <TicketPercent size={18} /> Create Promotion
+              <TicketPercent size={18} /> {t('header.createButton')}
             </button>
           </div>
 
@@ -169,7 +171,7 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
                 <TicketPercent size={24} />
               </div>
               <div>
-                <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">Active Promotions</p>
+                <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">{t('summary.activePromotions')}</p>
                 <h3 className="text-2xl font-bold text-slate-800 dark:text-slate-200">{summary.activePromotions}</h3>
               </div>
             </div>
@@ -179,7 +181,7 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
                 <ShoppingCart size={24} />
               </div>
               <div>
-                <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">Promotion Revenue</p>
+                <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">{t('summary.promotionRevenue')}</p>
                 <h3 className="text-2xl font-bold text-slate-800 dark:text-slate-200">{formatMoney(summary.promotionRevenue)}</h3>
               </div>
             </div>
@@ -189,7 +191,7 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
                 <TrendingDown size={24} />
               </div>
               <div>
-                <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">Dead Stock Risk</p>
+                <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">{t('summary.deadStockRisk')}</p>
                 <h3 className="text-2xl font-bold text-slate-800 dark:text-slate-200">{formatMoney(summary.deadStockRiskValue)}</h3>
               </div>
             </div>
@@ -208,7 +210,7 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
               <div className="w-10 h-10 rounded-lg bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-[#f97316]">
                 <Sparkles size={20} className="fill-[#f97316]/20" />
               </div>
-              <h2 className="text-lg font-bold text-[#1e3a8a] dark:text-white">AI-Suggested Campaigns</h2>
+              <h2 className="text-lg font-bold text-[#1e3a8a] dark:text-white">{t('aiSuggestions.title')}</h2>
             </div>
 
             <div className="flex gap-4 overflow-x-auto pb-2 snap-x">
@@ -216,10 +218,10 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
                 <div key={rec.id} className="min-w-[320px] max-w-[350px] bg-white dark:bg-slate-800 rounded-xl p-5 shadow-sm border border-slate-200 dark:border-slate-700 shrink-0 snap-start flex flex-col justify-between transition-colors duration-300">
                   <div>
                     <span className="inline-block px-2.5 py-1 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 text-xs font-bold rounded-md mb-3 border border-red-100 dark:border-red-800/40">
-                      Unsold for {rec.daysUnsold}d
+                      {t('aiSuggestions.unsoldFor', { days: rec.daysUnsold })}
                     </span>
                     <p className="text-slate-700 dark:text-slate-300 text-sm leading-relaxed font-medium">
-                      We detected that <span className="font-bold text-slate-900 dark:text-slate-100">{rec.product} <span className="text-slate-400 dark:text-slate-500 font-mono font-normal">({rec.id})</span></span> hasn't sold for {rec.daysUnsold} days. Suggesting a <span className="font-bold text-[#f97316]">{rec.suggestDiscount} discount</span> to clear {rec.clearUnits} units and recover <span className="font-bold text-green-600 dark:text-green-400">{formatMoney(rec.revenuePotential)}</span>.
+                      {t('aiSuggestions.detectedThat')} <span className="font-bold text-slate-900 dark:text-slate-100">{rec.product} <span className="text-slate-400 dark:text-slate-500 font-mono font-normal">({rec.id})</span></span> {t('aiSuggestions.hasntSold', { days: rec.daysUnsold })} <span className="font-bold text-[#f97316]">{t('aiSuggestions.discountLabel', { discount: rec.suggestDiscount })}</span> {t('aiSuggestions.toClear', { units: rec.clearUnits })} <span className="font-bold text-green-600 dark:text-green-400">{formatMoney(rec.revenuePotential)}</span>.
                     </p>
                   </div>
                   <div className="flex items-center gap-3 mt-5">
@@ -227,18 +229,18 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
                       onClick={() => handleApproveRec(rec)}
                       className="flex-1 bg-[#f97316] hover:bg-[#ea580c] text-white px-3 py-2 rounded-lg text-sm font-semibold transition-colors shadow-sm"
                     >
-                      Approve & Sync
+                      {t('aiSuggestions.approve')}
                     </button>
                     <button
                       onClick={() => handleDismissRec(rec.id)}
                       className="flex-1 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700/50 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 px-3 py-2 rounded-lg text-sm font-semibold transition-colors"
                     >
-                      Dismiss
+                      {t('aiSuggestions.dismiss')}
                     </button>
                   </div>
                 </div>
               )) : (
-                <div className="text-sm text-slate-500 dark:text-slate-400 italic p-4">No AI recommendations at this time. All stock levels are healthy!</div>
+                <div className="text-sm text-slate-500 dark:text-slate-400 italic p-4">{t('aiSuggestions.empty')}</div>
               )}
             </div>
           </div>
@@ -246,26 +248,26 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
           {/* Promotions Table */}
           <div className="bg-white dark:bg-slate-800 rounded-xl p-0 shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden transition-colors duration-300">
             <div className="p-5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
-              <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">Active Campaigns</h2>
+              <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">{t('table.title')}</h2>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold text-xs uppercase tracking-wider">
-                    <th className="py-4 px-6">Campaign Name</th>
-                    <th className="py-4 px-6">Product</th>
-                    <th className="py-4 px-6">Discount</th>
-                    <th className="py-4 px-6">Duration</th>
-                    <th className="py-4 px-6">Status</th>
-                    <th className="py-4 px-6">Performance</th>
+                    <th className="py-4 px-6">{t('table.campaignName')}</th>
+                    <th className="py-4 px-6">{t('table.product')}</th>
+                    <th className="py-4 px-6">{t('table.discount')}</th>
+                    <th className="py-4 px-6">{t('table.duration')}</th>
+                    <th className="py-4 px-6">{t('table.status')}</th>
+                    <th className="py-4 px-6">{t('table.performance')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">
                   {promotionsData.length === 0 && (
                     <tr>
                       <td colSpan={6} className="py-8 px-6 text-center text-sm text-slate-400 dark:text-slate-500 italic">
-                        No campaigns yet — approve an AI recommendation or create one above.
+                        {t('table.empty')}
                       </td>
                     </tr>
                   )}
@@ -289,14 +291,14 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
                       <td className="py-4 px-6">
                         <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${prm.status === 'active' ? 'bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800/40' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600'}`}>
                           <span className={`w-1.5 h-1.5 rounded-full ${prm.status === 'active' ? 'bg-green-500' : 'bg-slate-400'}`}></span>
-                          {prm.status === 'active' ? 'Active' : 'Ended'}
+                          {prm.status === 'active' ? t('table.active') : t('table.ended')}
                         </span>
                         {prm.status === 'active' ? (
                           <button
                             onClick={() => handleEndPromotion(prm.id)}
                             className="block mt-1.5 text-xs font-semibold text-red-600 dark:text-red-400 hover:underline"
                           >
-                            End
+                            {t('table.endButton')}
                           </button>
                         ) : (
                           <div className="flex items-center gap-3 mt-1.5">
@@ -304,11 +306,11 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
                               onClick={() => handleReactivatePromotion(prm.id)}
                               className="flex items-center gap-1 text-xs font-semibold text-green-600 dark:text-green-400 hover:underline"
                             >
-                              <RotateCcw size={12} /> Reactivate
+                              <RotateCcw size={12} /> {t('table.reactivate')}
                             </button>
                             <button
                               onClick={() => setDeleteTargetId(prm.id)}
-                              title="Delete permanently"
+                              title={t('table.deletePermanently')}
                               className="flex items-center gap-1 text-xs font-semibold text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400"
                             >
                               <Trash2 size={12} />
@@ -318,7 +320,7 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
                       </td>
                       <td className="py-4 px-6 w-48">
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{prm.uses} uses</span>
+                          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{t('table.uses', { count: prm.uses })}</span>
                         </div>
                         <div className="h-8 w-full bg-slate-50 dark:bg-slate-900/50 rounded-md overflow-hidden p-1 border border-slate-100 dark:border-slate-700">
                           <ResponsiveContainer width="100%" height="100%">
@@ -343,7 +345,7 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
           <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
             <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-700">
-              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">Create Promotion</h3>
+              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">{t('createModal.title')}</h3>
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="p-1.5 text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-600 dark:hover:text-slate-300 rounded-lg transition-colors"
@@ -354,13 +356,13 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
 
             <div className="p-6 space-y-5">
               <div>
-                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Select Product</label>
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{t('createModal.selectProduct')}</label>
                 <select
                   value={newPromo.product}
                   onChange={(e) => setNewPromo(p => ({ ...p, product: e.target.value }))}
                   className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
                 >
-                  <option value="">Select a product...</option>
+                  <option value="">{t('createModal.selectProductPlaceholder')}</option>
                   {inventoryData.map(item => (
                     <option key={item.id} value={item.id}>{item.name} ({item.id})</option>
                   ))}
@@ -368,12 +370,12 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Discount (%)</label>
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{t('createModal.discountLabel')}</label>
                 <input
                   type="number"
                   value={newPromo.value}
                   onChange={(e) => setNewPromo(p => ({ ...p, value: e.target.value }))}
-                  placeholder="e.g. 15"
+                  placeholder={t('createModal.discountPlaceholder')}
                   min="1"
                   max="99"
                   className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
@@ -381,7 +383,7 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Expiry Date</label>
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{t('createModal.expiryLabel')}</label>
                 <input
                   type="date"
                   value={newPromo.expiry}
@@ -391,19 +393,19 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2.5">Target System</label>
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2.5">{t('createModal.targetSystem')}</label>
                 <div className="flex gap-4">
                   <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
                     <input type="checkbox" defaultChecked className="w-4 h-4 rounded text-[#f97316] border-slate-300 dark:border-slate-600 focus:ring-[#f97316]" />
-                    In-store POS
+                    {t('createModal.inStorePos')}
                   </label>
                   <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
                     <input type="checkbox" defaultChecked className="w-4 h-4 rounded text-[#f97316] border-slate-300 dark:border-slate-600 focus:ring-[#f97316]" />
-                    Online Store
+                    {t('createModal.onlineStore')}
                   </label>
                   <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
                     <input type="checkbox" className="w-4 h-4 rounded text-[#f97316] border-slate-300 dark:border-slate-600 focus:ring-[#f97316]" />
-                    Mobile App
+                    {t('createModal.mobileApp')}
                   </label>
                 </div>
               </div>
@@ -414,14 +416,14 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
                 onClick={() => setIsModalOpen(false)}
                 className="px-4 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-slate-100 transition-colors"
               >
-                Cancel
+                {t('createModal.cancel')}
               </button>
               <button
                 onClick={handleCreateCampaign}
                 disabled={!newPromo.product || !newPromo.value}
                 className="bg-[#f97316] hover:bg-[#ea580c] disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm"
               >
-                Create Campaign
+                {t('createModal.createCampaign')}
               </button>
             </div>
           </div>
@@ -430,9 +432,9 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
 
       <ConfirmModal
         open={deleteTargetId !== null}
-        title="Delete promotion?"
-        message="This permanently removes this ended campaign. This cannot be undone."
-        confirmLabel="Delete"
+        title={t('deleteModal.title')}
+        message={t('deleteModal.message')}
+        confirmLabel={t('deleteModal.confirm')}
         loading={isDeleting}
         onCancel={() => setDeleteTargetId(null)}
         onConfirm={handleDeletePromotion}

@@ -1,0 +1,87 @@
+{
+  "header": {
+    "title": "Sales Report",
+    "subtitle": "Real-time financial analytics and profitability tracking.",
+    "tabs": {
+      "overview": "Overview",
+      "periods": "Quarterly/Yearly",
+      "rotation": "Rotation"
+    }
+  },
+  "shared": {
+    "exportPdf": "Export to PDF",
+    "exportExcel": "Export to Excel",
+    "revenueVsProfit": "Revenue vs. Estimated Profit",
+    "profitTooltip": "Historical data only. Profit = revenue minus a modeled per-product cost estimate, not an AI prediction.",
+    "byCategory": "By Category",
+    "byQuarter": "By Quarter",
+    "byYear": "By Year",
+    "quarterly": "Quarterly",
+    "yearly": "Yearly",
+    "product": "Product",
+    "sku": "SKU",
+    "sold": "Sold",
+    "revenue": "Revenue",
+    "margin": "Margin",
+    "marginPct": "Margin %",
+    "start": "Start",
+    "end": "End",
+    "revenueChangePct": "Revenue % Change"
+  },
+  "overview": {
+    "loadError": "Could not load live report data: {{error}}",
+    "kpis": {
+      "allTime": "All-Time",
+      "netRevenue": "Net Revenue",
+      "avgOrderValue": "Avg Order Value",
+      "topPerformer": "Top Performer",
+      "topMarginCategory": "Top Margin Category",
+      "grossMarginPct": "{{margin}}% Gross Margin"
+    },
+    "aiInsight": {
+      "title": "Profit Optimization Suggested",
+      "badge": "AI Insight",
+      "summary": "<bold>{{category}}</bold> carries the highest gross margin at <bold>{{margin}}%</bold>.",
+      "recommendation": " Recommendation: prioritize restocking <bold>{{name}}</bold> ({{sku}}), your top revenue driver historically."
+    },
+    "table": {
+      "title": "Product Performance"
+    }
+  },
+  "periods": {
+    "loadError": "Could not load period report data: {{error}}",
+    "kpis": {
+      "revenue": "Revenue",
+      "purchase": "Purchase",
+      "profit": "Profit",
+      "unitsSold": "Units Sold",
+      "returns": "Returns",
+      "vsPrevious": "vs previous"
+    },
+    "table": {
+      "title": "Period Comparison",
+      "period": "Period",
+      "purchase": "Purchase",
+      "profit": "Profit",
+      "units": "Units",
+      "returns": "Returns",
+      "vsPrevious": "vs Previous",
+      "loading": "Loading period data…"
+    }
+  },
+  "rotation": {
+    "loadError": "Could not load rotation report data: {{error}}",
+    "insufficientData": "Turnover figures require simulated restock/return history to compute accurately — run the store simulation forward past a full quarter to populate this report.",
+    "chartTitle": "Inventory Turnover & Days Sales of Inventory",
+    "chartTooltip": "Turnover = units sold ÷ average inventory during the period. DSI = how many days of stock, on average, were on hand. Average inventory is reconstructed from real sales, restocks, and returns for that period — not today's stock applied retroactively.",
+    "table": {
+      "title": "Product Rotation",
+      "subtitle": "Fastest-moving products first.",
+      "avgInventory": "Avg. Inventory",
+      "turnover": "Turnover",
+      "dsi": "DSI",
+      "status": "Status",
+      "loading": "Loading rotation data…"
+    }
+  }
+}

@@ -8,8 +8,10 @@ import {
   Tooltip,
   ResponsiveContainer
 } from 'recharts';
+import { useTranslation } from 'react-i18next';
 
 export default function RevenueProfitBarChart({ data, xKey, formatMoney, height = 350 }) {
+  const { t } = useTranslation('charts');
   return (
     <div style={{ height }} className="w-full mt-4">
       <ResponsiveContainer width="100%" height="100%">
@@ -21,8 +23,8 @@ export default function RevenueProfitBarChart({ data, xKey, formatMoney, height 
             contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)' }}
             formatter={(value) => formatMoney(value)}
           />
-          <Bar dataKey="revenue" name="Revenue" fill="#3b82f6" radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false} />
-          <Bar dataKey="profit" name="Estimated Profit" fill="#14b8a6" radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false} />
+          <Bar dataKey="revenue" name={t('revenueProfit.revenue')} fill="#3b82f6" radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false} />
+          <Bar dataKey="profit" name={t('revenueProfit.estimatedProfit')} fill="#14b8a6" radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>

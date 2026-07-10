@@ -1,0 +1,107 @@
+{
+  "addCategory": {
+    "title": "הוספת קטגוריה",
+    "nameLabel": "שם",
+    "namePlaceholder": "לדוגמה: צעצועים",
+    "iconLabel": "סמל",
+    "colorLabel": "צבע",
+    "assignProductsLabel": "שיוך מוצרים כעת (אופציונלי)",
+    "errorNameRequired": "יש להזין שם קטגוריה.",
+    "cancel": "ביטול",
+    "create": "יצירת קטגוריה",
+    "creating": "יוצר..."
+  },
+  "editCategory": {
+    "title": "עריכת {{name}}",
+    "iconLabel": "סמל",
+    "colorLabel": "צבע",
+    "productsInCategory": "מוצרים בקטגוריה זו ({{count}})",
+    "noProducts": "אין מוצרים בקטגוריה זו.",
+    "removeTooltip": "הסרה מקטגוריה זו (מעביר ל'לא מסווג')",
+    "close": "סגירה",
+    "save": "שמירת סמל וצבע",
+    "saving": "שומר..."
+  },
+  "barcodeScanner": {
+    "title": "סריקה לספירה",
+    "permissionDenied": "הגישה למצלמה נדחתה. אשרו גישה למצלמה כדי לסרוק קודים.",
+    "cameraError": "לא ניתן לגשת למצלמה: {{message}}",
+    "hint": "כוונו את המצלמה לקוד ה-QR של המוצר — כל סריקה מוסיפה 1 לכמות הנספרת של אותו מוצר.",
+    "done": "סיום סריקה"
+  },
+  "moveProducts": {
+    "title": "העברת מוצרים אל {{category}}",
+    "errorSelectAtLeastOne": "יש לבחור לפחות מוצר אחד להעברה.",
+    "cancel": "ביטול",
+    "move": "העברת מוצרים",
+    "moving": "מעביר..."
+  },
+  "productInsight": {
+    "defaultTitle": "תובנת מוצר",
+    "trendRising": "ביקוש עולה",
+    "trendDeclining": "ביקוש יורד",
+    "trendStable": "ביקוש יציב",
+    "lowStockTitle": "המלאי אוזל",
+    "lowStockDesc": "נותרו רק {{stock}} יחידות — מתחת לסף החידוש של {{threshold}}.",
+    "deadStockTitle": "לא נמכר — סיכון למלאי מת",
+    "deadStockDesc": "אין מכירות כבר {{days}} ימים. כדאי לשקול מבצע או הנחה.",
+    "shrinkageTitle": "אובדן מלאי בלתי מוסבר",
+    "anomalySpikeTitle": "זינוק חריג במכירות",
+    "anomalyDropTitle": "ירידה חריגה במכירות",
+    "loadingForecast": "טוען תחזית AI…",
+    "loadForecastError": "טעינת התחזית נכשלה: {{error}}",
+    "skuLabel": "מק\"ט",
+    "categoryLabel": "קטגוריה",
+    "currentStockLabel": "מלאי נוכחי",
+    "priceLabel": "מחיר",
+    "thresholdAbbr": "/ סף {{threshold}}",
+    "daysOfStockLeft": "~{{days}} ימי מלאי נותרו",
+    "unitsValue": "{{value}} יחידות",
+    "actualLabel": "בפועל",
+    "aiForecastLabel": "תחזית AI",
+    "aiRecommendationLabel": "המלצת חידוש מלאי מבוססת AI",
+    "recentActivityLabel": "פעילות אחרונה",
+    "loadingActivity": "טוען פעילות אחרונה…",
+    "noActivity": "לא נרשמה פעילות אחרונה עבור מוצר זה."
+  },
+  "productQr": {
+    "title": "קוד לסריקה",
+    "qrAlt": "קוד QR עבור {{id}}",
+    "generating": "יוצר...",
+    "instructions": "הציגו זאת על מסך של מכשיר אחר והשתמשו ב'סריקה לספירה' בעמוד ספירות המלאי כדי לבדוק את הסריקה."
+  },
+  "productSales": {
+    "defaultTitle": "היסטוריית מכירות",
+    "loading": "טוען היסטוריית מכירות…",
+    "loadError": "טעינת היסטוריית המכירות נכשלה: {{error}}",
+    "skuLabel": "מק\"ט",
+    "categoryLabel": "קטגוריה",
+    "priceLabel": "מחיר",
+    "marginLabel": "מרווח",
+    "allTimeRevenue": "הכנסות מצטברות",
+    "allTimeProfit": "רווח מצטבר",
+    "unitsSold": "יחידות שנמכרו",
+    "categoryShareText": "מהווה <bold>{{share}}%</bold> מכלל הכנסות הקטגוריה {{category}}.",
+    "quarterlyRevenueProfit": "הכנסות ורווח לפי רבעון",
+    "quarterlyTooltip": "נתונים היסטוריים בלבד. הרווח מחושב כהכנסות פחות אומדן עלות מודל לכל מוצר, ואינו תחזית AI."
+  },
+  "stockDecrease": {
+    "question": "מדוע המלאי יורד?",
+    "summary_one": "{{item}} — יחידה {{count}}",
+    "summary_other": "{{item}} — {{count}} יחידות",
+    "correctionTitle": "תיקון / ספירה שגויה",
+    "correctionDesc": "התאמה שגרתית, שום דבר לא חסר.",
+    "missingTitle": "חסר / חשד לגניבה",
+    "missingDesc": "מסמן זאת למעקב אחר כחש מלאי.",
+    "notePlaceholder": "הערה אופציונלית...",
+    "cancel": "ביטול",
+    "confirm": "אישור",
+    "saving": "שומר..."
+  },
+  "productMultiSelect": {
+    "searchPlaceholder": "חיפוש מוצרים לפי שם או מק\"ט...",
+    "noMatches": "לא נמצאו מוצרים תואמים.",
+    "selectedCount_one": "נבחר {{count}}",
+    "selectedCount_other": "נבחרו {{count}}"
+  }
+}

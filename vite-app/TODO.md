@@ -390,6 +390,14 @@ for anyone needing to explain or extend this later.
 - [x] **Hero visual redesign** — full-page content column widened ~40%, and the logo/heading/cards/
   spacing scaled up and top-anchored (previously vertically centered with a lot of empty space
   above), matching a reference mockup provided during review.
+- [x] **"Back" button on the full-page tab** — a non-destructive way to peek at the shortcut-cards
+  hero screen mid-conversation without losing it, distinct from "New chat" (which actually resets).
+  Sending a message from the hero while "Back" is active flips back to the transcript automatically
+  and the prior exchange is still there.
+- [ ] **Not yet done: test Atlas's own Hebrew query/tool-calling understanding** — separate from the
+  Hebrew *site* localization below (that's static UI text only). This is about whether the local LLM
+  itself can understand a Hebrew question and still match/call the right tool — untested, no
+  estimate of accuracy yet.
 
 **⚠ Cloudflare Tunnel reminder — read this before deploying to AWS/cloud:** this assistant depends
 on Ollama running on this development PC. Once the site itself is hosted elsewhere, that's no
@@ -400,3 +408,51 @@ cloud instance (AWS `g4dn`/`g5`) and run Ollama there instead — real ongoing c
 (c) point `OLLAMA_URL` at a free-tier hosted API for an open model (e.g. Groq, OpenRouter). Full
 writeup of the tradeoffs is in `local-ai/Atlas_Instructions.md`'s "Deploying to the cloud" section —
 don't forget this exists once deployment planning starts.
+
+## Hebrew localization (complete)
+
+The Settings page's language dropdown ("Regional & Financial") used to be fully disabled decoration
+— a `<select disabled>` with one hardcoded "English (United States)" option and a tooltip admitting
+it wasn't built yet. There was no i18n library, no translation files, and no RTL support anywhere —
+a genuinely greenfield build, not something to "turn on."
+
+Scope decisions: **text-only Hebrew, current LTR layout kept** (no RTL mirroring — sidebar/tables/
+charts stay exactly where they are, only visible text changes), and **translate everything** across
+all pages/components in one pass (~1000+ strings estimated across 12 pages and ~21 components),
+rather than a partial/phased rollout. Atlas's own AI-generated chat replies are explicitly out of
+scope (separate effort, tracked above) — this covers static UI text only, including Atlas's own
+*canned* strings (greeting, quick-option labels) which are static text, not LLM output.
+
+- [x] Added `i18next` + `react-i18next`, static per-namespace JSON resources
+  (`src/locales/en|he/*.json`, 15 namespaces: `common`, `charts`, `modals`, `dashboard`, `inventory`,
+  `reports`, `categories`, `admin`, `alerts`, `activityLogs`, `inventoryCounting`, `promotions`,
+  `login`, `settings`, `atlas`), `src/i18n.js` init, wired into `main.jsx`/`App.jsx` following the
+  exact same lifted-state + localStorage-persist pattern already used for `theme`/`currency`.
+- [x] Real language dropdown in Settings (replacing the disabled placeholder), plus a `LANGUAGE`
+  case in `handleAtlasAction` for symmetry with the existing `THEME`/`CURRENCY` actions.
+- [x] Translated all 12 pages + 21 components (9 modals, Sidebar, Header, ErrorBoundary, both chart
+  wrapper components, and the whole Atlas surface — floating widget, full-page tab, and the shared
+  `useAtlasChat` hook), executed as 6 parallel batches by namespace, each independently verified
+  (JSON validation, and several batches ran their own `vite build`/Node smoke tests). Full app build
+  confirmed clean afterward; extensive manual click-through in Hebrew mode (Dashboard, Inventory,
+  Categories + Add Category modal, Atlas hero + chat) found zero missing-translation-key warnings
+  and zero regressions.
+- [x] **Two real bugs found and fixed during translation, not just extraction**:
+  - Several `<select>` filter dropdowns (Inventory's category/status filters, ActivityLogs'
+    user/action filters) relied on their **English display text doubling as the internal filter
+    value** (no explicit `value` attribute on the `<option>`) — translating the visible text alone
+    would have silently broken those filters the moment Hebrew was active. Fixed by adding explicit
+    `value="All Categories"` etc. so display text and comparison value are decoupled.
+  - Atlas's quick-option chips and shortcut-card examples are both **rendered text and functional
+    input** — their exact string gets fed into `processQuery()`'s hardcoded English `.includes()`
+    matching. Translating them directly would have broken every preset shortcut in Hebrew mode
+    (Hebrew text would never match an English substring check). Fixed by splitting each into
+    `{ labelKey, query }` — the chip displays `t(labelKey)` but still passes the untouched English
+    `query` into the click handler. Verified live: clicking a Hebrew-labeled "warehouse health
+    score" chip correctly populates the input with the English question and returns the real,
+    correct health-score data.
+- [x] Known non-goals/limitations, by design: backend-sourced error text (`api.js`, raw
+  `err.message` in a few banners) stays English-only; category/product/supplier names are DB data,
+  never translated; no RTL layout mirroring; a handful of color-swatch accessibility labels (e.g.
+  "blue", "teal" in the category color picker) remain English — cosmetic, screen-reader-only, not
+  visible UI text.

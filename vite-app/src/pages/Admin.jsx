@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Users, Settings, Link as LinkIcon, Building2,
   Search, Bell, ShieldCheck, Plus, CheckCircle2,
@@ -28,6 +29,7 @@ const mockBranches = [
 ];
 
 const Admin = ({ appSettings, setAppSettings }) => {
+  const { t } = useTranslation('admin');
   const [activeTab, setActiveTab] = useState('team');
   const [deadStockDays, setDeadStockDays] = useState(appSettings?.deadStockDays ?? 90);
   const [defaultThreshold, setDefaultThreshold] = useState(appSettings?.defaultThreshold ?? 20);
@@ -48,29 +50,29 @@ const Admin = ({ appSettings, setAppSettings }) => {
   };
 
   const tabs = [
-    { id: 'team', label: 'Team Management', icon: Users },
-    { id: 'system', label: 'System Configuration', icon: Settings },
-    { id: 'integrations', label: 'Integrations', icon: LinkIcon },
-    { id: 'branches', label: 'Branches', icon: Building2 }
+    { id: 'team', label: t('tabs.team'), icon: Users },
+    { id: 'system', label: t('tabs.system'), icon: Settings },
+    { id: 'integrations', label: t('tabs.integrations'), icon: LinkIcon },
+    { id: 'branches', label: t('tabs.branches'), icon: Building2 }
   ];
 
   return (
     <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[#F3F4F6] dark:bg-slate-900">
-      <Header pageTitleSearchPlaceholder="Search settings, users, or branches..." />
+      <Header pageTitleSearchPlaceholder={t('header.searchPlaceholder')} />
       <div className="flex-1 overflow-auto p-8 font-sans pb-20 animate-in fade-in slide-in-from-bottom-2 duration-300">
         {/* 2. Header Section */}
       <div className="flex justify-between items-end mb-8">
         <div>
           <div className="flex items-center gap-3 mb-2">
-            <h1 className="text-3xl font-black text-slate-800 dark:text-white tracking-tight">Command Center</h1>
+            <h1 className="text-3xl font-black text-slate-800 dark:text-white tracking-tight">{t('title')}</h1>
             <span className="bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-300 text-[10px] font-black px-3 py-1 rounded-full flex items-center gap-1 uppercase tracking-wider">
               <ShieldCheck className="w-3 h-3" />
-              Admin Access
+              {t('adminAccess')}
             </span>
           </div>
           <p className="text-slate-500 dark:text-slate-400 flex items-center gap-2">
             <SlidersHorizontal className="w-4 h-4" />
-            Manage organization settings, teams, integrations, and global rules.
+            {t('subtitle')}
           </p>
         </div>
       </div>
@@ -105,28 +107,28 @@ const Admin = ({ appSettings, setAppSettings }) => {
         {activeTab === 'team' && (
           <div className="space-y-6">
             <div className="flex justify-between items-center">
-              <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">System Users</h2>
+              <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">{t('users.heading')}</h2>
               <button
                 disabled
-                title="Multi-user management isn't built yet — the app currently supports a single admin account"
+                title={t('users.addUserDisabledTitle')}
                 className="bg-slate-200 dark:bg-slate-700 text-slate-400 dark:text-slate-500 px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 text-sm cursor-not-allowed"
               >
                 <UserPlus className="w-4 h-4" />
-                Add New User
+                {t('users.addUser')}
               </button>
             </div>
 
-            <p className="text-xs text-slate-400 dark:text-slate-500 -mt-2">Example roster shown for illustration — user management isn't wired to the backend yet.</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500 -mt-2">{t('users.mockNotice')}</p>
 
             <div className="bg-white dark:bg-slate-800 rounded-[24px] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
               <table className="w-full text-left">
                 <thead className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700">
                   <tr>
-                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">User</th>
-                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Role</th>
-                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Email Address</th>
-                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Status</th>
-                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">Actions</th>
+                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('users.table.user')}</th>
+                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('users.table.role')}</th>
+                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('users.table.email')}</th>
+                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('users.table.status')}</th>
+                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('users.table.actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">
@@ -157,8 +159,8 @@ const Admin = ({ appSettings, setAppSettings }) => {
                         </span>
                       </td>
                       <td className="px-8 py-5 text-right">
-                        <button disabled title="User management isn't built yet" className="text-slate-300 dark:text-slate-600 font-medium text-sm cursor-not-allowed">
-                          Edit
+                        <button disabled title={t('users.editDisabledTitle')} className="text-slate-300 dark:text-slate-600 font-medium text-sm cursor-not-allowed">
+                          {t('users.edit')}
                         </button>
                       </td>
                     </tr>
@@ -173,21 +175,21 @@ const Admin = ({ appSettings, setAppSettings }) => {
         {activeTab === 'system' && (
           <div>
           {settingsError && (
-            <p className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-4 py-2.5 rounded-xl mb-6">Could not save: {settingsError}</p>
+            <p className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-4 py-2.5 rounded-xl mb-6">{t('system.saveError', { error: settingsError })}</p>
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="bg-white dark:bg-slate-800 p-8 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col group hover:shadow-md transition-all">
               <div className="w-12 h-12 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
                 <ShieldCheck className="w-6 h-6" />
               </div>
-              <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-2">Inventory Defaults</h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">Set global defaults for new product constraints.</p>
+              <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-2">{t('system.inventoryDefaults.title')}</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">{t('system.inventoryDefaults.description')}</p>
 
               <div className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-2">
-                    Default Threshold
-                    {savedField === 'defaultThreshold' && <span className="text-green-600 dark:text-green-400 normal-case flex items-center gap-1"><Check className="w-3 h-3" /> Saved</span>}
+                    {t('system.inventoryDefaults.defaultThreshold')}
+                    {savedField === 'defaultThreshold' && <span className="text-green-600 dark:text-green-400 normal-case flex items-center gap-1"><Check className="w-3 h-3" /> {t('system.saved')}</span>}
                   </label>
                   <input
                     type="number"
@@ -197,7 +199,7 @@ const Admin = ({ appSettings, setAppSettings }) => {
                     onBlur={() => persistSettings({ defaultThreshold }, 'defaultThreshold')}
                     className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-800 dark:text-slate-200 font-bold outline-none focus:ring-2 focus:ring-blue-500/20"
                   />
-                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1.5">Used to pre-fill the threshold field when adding a new product.</p>
+                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1.5">{t('system.inventoryDefaults.thresholdHint')}</p>
                 </div>
               </div>
             </div>
@@ -206,15 +208,15 @@ const Admin = ({ appSettings, setAppSettings }) => {
               <div className="w-12 h-12 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
                 <RefreshCw className="w-6 h-6" />
               </div>
-              <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-2">Smart Restock Params</h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">Configure the AI's buffer percentage for predictive restocks.</p>
+              <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-2">{t('system.restockParams.title')}</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">{t('system.restockParams.description')}</p>
 
               <div className="space-y-6">
                 <div>
                   <div className="flex justify-between items-end mb-2">
                     <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
-                      Restock Buffer (%)
-                      {savedField === 'restockBufferPct' && <span className="text-green-600 dark:text-green-400 normal-case flex items-center gap-1"><Check className="w-3 h-3" /> Saved</span>}
+                      {t('system.restockParams.restockBuffer')}
+                      {savedField === 'restockBufferPct' && <span className="text-green-600 dark:text-green-400 normal-case flex items-center gap-1"><Check className="w-3 h-3" /> {t('system.saved')}</span>}
                     </label>
                     <span className="text-lg font-black text-emerald-600 dark:text-emerald-400">{restockBufferPct}%</span>
                   </div>
@@ -229,7 +231,7 @@ const Admin = ({ appSettings, setAppSettings }) => {
                     onTouchEnd={() => persistSettings({ restockBufferPct }, 'restockBufferPct')}
                     className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-emerald-500"
                   />
-                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1.5">Extra safety margin added on top of predicted demand when sizing a restock — applies to both AI-driven and fallback restock recommendations across the app.</p>
+                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1.5">{t('system.restockParams.bufferHint')}</p>
                   <div className="flex justify-between text-xs font-bold text-slate-400 dark:text-slate-500 mt-2">
                     <span>0%</span>
                     <span>15%</span>
@@ -242,17 +244,17 @@ const Admin = ({ appSettings, setAppSettings }) => {
               <div className="w-12 h-12 bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
                 <AlertCircle className="w-6 h-6" />
               </div>
-              <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-2">AI Dead Stock Rule</h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">Define how many days of inactivity triggers a dead stock alert across the system.</p>
+              <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-2">{t('system.deadStockRule.title')}</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">{t('system.deadStockRule.description')}</p>
 
               <div className="space-y-6">
                 <div>
                   <div className="flex justify-between items-end mb-2">
                     <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
-                      Inactivity Period (Days)
-                      {savedField === 'deadStockDays' && <span className="text-green-600 dark:text-green-400 normal-case flex items-center gap-1"><Check className="w-3 h-3" /> Saved</span>}
+                      {t('system.deadStockRule.inactivityPeriod')}
+                      {savedField === 'deadStockDays' && <span className="text-green-600 dark:text-green-400 normal-case flex items-center gap-1"><Check className="w-3 h-3" /> {t('system.saved')}</span>}
                     </label>
-                    <span className="text-lg font-black text-orange-600 dark:text-orange-400">{deadStockDays} Days</span>
+                    <span className="text-lg font-black text-orange-600 dark:text-orange-400">{t('system.deadStockRule.daysValue', { count: deadStockDays })}</span>
                   </div>
                   <input
                     type="range"
@@ -265,7 +267,7 @@ const Admin = ({ appSettings, setAppSettings }) => {
                     onTouchEnd={() => persistSettings({ deadStockDays }, 'deadStockDays')}
                     className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
                   />
-                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1.5">Affects the Dead Stock alerts on Dashboard, Categories, and the notification bell everywhere in the app.</p>
+                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1.5">{t('system.deadStockRule.hint')}</p>
                   <div className="flex justify-between text-xs font-bold text-slate-400 dark:text-slate-500 mt-2">
                     <span>30</span>
                     <span>180</span>
@@ -286,17 +288,17 @@ const Admin = ({ appSettings, setAppSettings }) => {
                   <div className="text-3xl">{integration.icon}</div>
                   {integration.status === 'Connected' && (
                     <span className="flex items-center gap-1 text-[10px] font-bold text-green-700 dark:text-green-300 bg-green-100 dark:bg-green-900/40 px-2.5 py-1 rounded-full uppercase tracking-wider">
-                      <CheckCircle2 className="w-3 h-3" /> Connected
+                      <CheckCircle2 className="w-3 h-3" /> {t('integrations.connected')}
                     </span>
                   )}
                   {integration.status === 'Warning' && (
                     <span className="flex items-center gap-1 text-[10px] font-bold text-orange-700 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/40 px-2.5 py-1 rounded-full uppercase tracking-wider">
-                      <AlertCircle className="w-3 h-3" /> Issue Detected
+                      <AlertCircle className="w-3 h-3" /> {t('integrations.issueDetected')}
                     </span>
                   )}
                   {integration.status === 'Syncing' && (
                     <span className="flex items-center gap-1 text-[10px] font-bold text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/40 px-2.5 py-1 rounded-full uppercase tracking-wider">
-                      <RefreshCw className="w-3 h-3 animate-spin" /> Syncing
+                      <RefreshCw className="w-3 h-3 animate-spin" /> {t('integrations.syncing')}
                     </span>
                   )}
                 </div>
@@ -307,27 +309,27 @@ const Admin = ({ appSettings, setAppSettings }) => {
                 <div className="mt-auto pt-6 border-t border-slate-100 dark:border-slate-700">
                   {integration.lastSync && (
                     <p className="text-xs text-slate-500 dark:text-slate-400 mb-4 flex justify-between">
-                      <span className="font-bold uppercase tracking-wider">Last Sync</span>
+                      <span className="font-bold uppercase tracking-wider">{t('integrations.lastSync')}</span>
                       <span className="font-medium text-slate-700 dark:text-slate-300">{integration.lastSync}</span>
                     </p>
                   )}
                   {integration.active !== undefined && (
                     <p className="text-xs text-slate-500 dark:text-slate-400 mb-4 flex justify-between items-center">
-                      <span className="font-bold uppercase tracking-wider">Device Status</span>
+                      <span className="font-bold uppercase tracking-wider">{t('integrations.deviceStatus')}</span>
                       <span className="font-medium flex gap-2">
-                        <span className="text-green-600 dark:text-green-400">{integration.active} Active</span>
+                        <span className="text-green-600 dark:text-green-400">{t('integrations.activeCount', { count: integration.active })}</span>
                         <span className="text-slate-300 dark:text-slate-600">|</span>
-                        <span className="text-red-500 dark:text-red-400">{integration.offline} Offline</span>
+                        <span className="text-red-500 dark:text-red-400">{t('integrations.offlineCount', { count: integration.offline })}</span>
                       </span>
                     </p>
                   )}
 
                   <button
                     disabled
-                    title="Third-party integrations aren't wired up yet — this is example data"
+                    title={t('integrations.manageDisabledTitle')}
                     className="w-full bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-600 font-bold py-2.5 rounded-xl text-sm cursor-not-allowed flex items-center justify-center gap-2"
                   >
-                    {integration.status === 'Syncing' ? 'Managing...' : 'Manage Configuration'}
+                    {integration.status === 'Syncing' ? t('integrations.managing') : t('integrations.manage')}
                   </button>
                 </div>
               </div>
@@ -339,24 +341,24 @@ const Admin = ({ appSettings, setAppSettings }) => {
         {activeTab === 'branches' && (
           <div className="space-y-6">
             <div className="flex justify-between items-center">
-              <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">Branch Locations</h2>
+              <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">{t('branches.heading')}</h2>
               <button
                 disabled
-                title="Multi-branch support isn't built yet — single branch for now"
+                title={t('branches.addBranchDisabledTitle')}
                 className="bg-slate-200 dark:bg-slate-700 text-slate-400 dark:text-slate-500 px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 text-sm cursor-not-allowed"
               >
                 <Plus className="w-4 h-4" />
-                Add Branch
+                {t('branches.addBranch')}
               </button>
             </div>
-            <p className="text-xs text-slate-400 dark:text-slate-500 -mt-4">Example branches shown for illustration — multi-branch data isn't tracked by the backend yet.</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500 -mt-4">{t('branches.mockNotice')}</p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {mockBranches.map(branch => (
                 <div key={branch.id} className="bg-white dark:bg-slate-800 p-6 rounded-[24px] shadow-sm border border-slate-100 dark:border-slate-700 hover:shadow-md transition-all relative overflow-hidden group">
                   {branch.isDefault && (
                      <div className="absolute top-0 right-0 bg-blue-500 text-white text-[10px] font-black px-4 py-1.5 rounded-bl-xl uppercase tracking-wider z-10">
-                        Primary Node
+                        {t('branches.primaryNode')}
                      </div>
                   )}
                   <div className="flex items-start gap-4 mb-6 relative z-10">
@@ -365,27 +367,27 @@ const Admin = ({ appSettings, setAppSettings }) => {
                     </div>
                     <div>
                       <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 leading-tight mb-1">{branch.name}</h3>
-                      <p className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Manager: {branch.manager}</p>
+                      <p className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">{t('branches.managerLabel', { manager: branch.manager })}</p>
                     </div>
                   </div>
 
                   <div className="space-y-4 mb-6 relative z-10">
                     <div className="flex justify-between items-center bg-slate-50 dark:bg-slate-900 p-3 rounded-xl">
-                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total SKUs</span>
+                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('branches.totalSkus')}</span>
                       <span className="text-sm font-black text-slate-800 dark:text-slate-200">{branch.totalSkus.toLocaleString()}</span>
                     </div>
                     <div className="flex justify-between items-center bg-slate-50 dark:bg-slate-900 p-3 rounded-xl">
-                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Storage Cap.</span>
+                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('branches.storageCap')}</span>
                       <span className="text-sm font-black text-slate-800 dark:text-slate-200">{branch.capacity}</span>
                     </div>
                   </div>
 
                   <button
                     disabled
-                    title="Multi-branch support isn't built yet"
+                    title={t('branches.viewOperationsDisabledTitle')}
                     className="w-full bg-slate-50 dark:bg-slate-900/60 border-2 border-slate-100 dark:border-slate-700 text-slate-300 dark:text-slate-600 font-bold py-2.5 rounded-xl text-sm cursor-not-allowed relative z-10"
                   >
-                    View Operations
+                    {t('branches.viewOperations')}
                   </button>
                 </div>
               ))}

@@ -1,0 +1,10 @@
+{
+  "title": "כניסת צוות",
+  "emailPlaceholder": "כתובת אימייל",
+  "passwordPlaceholder": "סיסמה",
+  "rememberMe": "זכור אותי",
+  "forgotPassword": "שכחת סיסמה?",
+  "loginFailed": "ההתחברות נכשלה",
+  "signingIn": "מתחבר...",
+  "loginButton": "התחברות"
+}

@@ -1,0 +1,60 @@
+{
+  "banners": {
+    "loadingData": "טוען נתונים חיים מהשרת...",
+    "aiForecastUnavailable": "תחזית ה-AI אינה זמינה: {{error}}",
+    "simulationRunning": "סימולציית חנות פועלת — יום: {{date}}",
+    "stop": "עצור"
+  },
+  "sidebar": {
+    "group": {
+      "MAIN": "ראשי",
+      "INVENTORY": "מלאי",
+      "MARKETING": "שיווק",
+      "REPORTS": "דוחות"
+    },
+    "nav": {
+      "dashboard": "לוח בקרה",
+      "atlas": "Atlas",
+      "admin": "ניהול",
+      "products": "מוצרים",
+      "categories": "קטגוריות",
+      "stockCounts": "ספירות מלאי",
+      "promotions": "מבצעים",
+      "alerts": "התראות",
+      "activityLogs": "יומן פעילות",
+      "salesReport": "דוח מכירות",
+      "settings": "הגדרות"
+    },
+    "logout": "התנתקות",
+    "guest": "אורח",
+    "profileAlt": "תמונת פרופיל"
+  },
+  "header": {
+    "branchTooltip": "תמיכה במספר סניפים עדיין לא זמינה — כרגע סניף יחיד",
+    "hqBranch": "סניף ראשי",
+    "systemStatusOnline": "סטטוס מערכת: פעילה",
+    "apiLatency": "זמן תגובת API: 24ms",
+    "notificationsTitle": "התראות",
+    "activeCount_one": "{{count}} פעילה",
+    "activeCount_other": "{{count}} פעילות",
+    "clearAlertsTooltip": "ניקוי כל ההתראות",
+    "allCaughtUp": "הכול מעודכן! אין התראות פעילות.",
+    "lowStockAlert": "{{name}} עם מלאי נמוך",
+    "lowStockDetail": "נותרו {{stock}} (סף {{threshold}}) · {{id}}",
+    "deadStockAlert": "{{name}} בסיכון למלאי מת",
+    "deadStockDetail": "{{days}} ימים ללא מכירה · {{id}}",
+    "viewAllAlerts": "צפייה בכל ההתראות",
+    "clearAlertsTitle": "לנקות את כל ההתראות?",
+    "clearAlertsMessage": "פעולה זו מוחקת לצמיתות כל התראת חריגת מכירות וכחש מלאי. התראות מלאי נמוך ומלאי מת מבוססות על נתוני מלאי חיים ואינן מושפעות.",
+    "clearAllLabel": "ניקוי הכול",
+    "accountSettings": "הגדרות חשבון",
+    "logout": "התנתקות",
+    "profileAlt": "תמונת פרופיל",
+    "guest": "אורח"
+  },
+  "errorBoundary": {
+    "title": "משהו השתבש.",
+    "description": "האפליקציה נתקלה בשגיאת תצוגה בלתי צפויה באזור זה. אין חשש — הנתונים שלכם בטוחים.",
+    "reloadButton": "טעינה מחדש של הרכיב"
+  }
+}

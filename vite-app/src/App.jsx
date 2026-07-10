@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from './i18n';
 import Sidebar from './components/Sidebar';
 import Dashboard from './pages/Dashboard';
 import Inventory from './pages/Inventory';
@@ -38,6 +40,8 @@ function App() {
   const [chartMode, setChartMode] = useState('units');
   const [chartPeriod, setChartPeriod] = useState('weekly');
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'system');
+  const [language, setLanguage] = useState(() => localStorage.getItem('language') || 'en');
+  const { t } = useTranslation('common');
   const [appSettings, setAppSettings] = useState({ deadStockDays: 90, defaultThreshold: 20, restockBufferPct: 10, exchangeRateUsdToIls: null });
   const [dynamicSalesData, setDynamicSalesData] = useState([]);
   const [forecastError, setForecastError] = useState('');
@@ -173,6 +177,12 @@ function App() {
     localStorage.setItem('currency', currency);
   }, [currency]);
 
+  useEffect(() => {
+    i18n.changeLanguage(language);
+    document.documentElement.lang = language; // no `dir` change — LTR layout stays fixed
+    localStorage.setItem('language', language);
+  }, [language]);
+
   // AI-driven global restock: the server sizes every below-threshold product's reorder from
   // the forecasting model in one batched call (see backend/lib/restockRecommendation.js), so
   // this is now async — no more optimistic client-side formula.
@@ -213,6 +223,7 @@ function App() {
       case 'NAVIGATE': if (currentPage !== action.payload) setCurrentPage(action.payload); break;
       case 'THEME': setTheme(action.payload); break;
       case 'CURRENCY': setCurrency(action.payload); break;
+      case 'LANGUAGE': setLanguage(action.payload); break;
       case 'EXPORT': window.print(); break;
       default: console.warn('Unknown action', action.type);
     }
@@ -227,7 +238,7 @@ function App() {
       <div className="flex-1 h-full overflow-y-auto">
         {isLoadingData && (
           <div className="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-200 text-sm font-semibold px-6 py-2 text-center">
-            Loading live data from the server...
+            {t('banners.loadingData')}
           </div>
         )}
         {dataError && !isLoadingData && (
@@ -237,7 +248,7 @@ function App() {
         )}
         {forecastError && currentPage === 'dashboard' && (
           <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-200 text-sm font-semibold px-6 py-2 text-center">
-            AI forecast unavailable: {forecastError}
+            {t('banners.aiForecastUnavailable', { error: forecastError })}
           </div>
         )}
         {simulationStatus?.is_running && (
@@ -246,8 +257,8 @@ function App() {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </span>
-            Store simulation running — Day: {simulationStatus.current_date}
-            <button onClick={handleStopSimulation} className="underline hover:no-underline cursor-pointer">Stop</button>
+            {t('banners.simulationRunning', { date: simulationStatus.current_date })}
+            <button onClick={handleStopSimulation} className="underline hover:no-underline cursor-pointer">{t('banners.stop')}</button>
           </div>
         )}
         <ErrorBoundary>
@@ -264,6 +275,7 @@ function App() {
           {currentPage === 'settings' && (
             <Settings
               currency={currency} setCurrency={setCurrency} theme={theme} setTheme={setTheme}
+              language={language} setLanguage={setLanguage}
               simulationStatus={simulationStatus}
               onStartSimulation={handleStartSimulation}
               onStopSimulation={handleStopSimulation}

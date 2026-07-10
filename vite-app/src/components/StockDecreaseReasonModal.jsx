@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AlertTriangle, ClipboardCheck, ShieldAlert } from 'lucide-react';
 
 export default function StockDecreaseReasonModal({ open, itemName, quantity, onConfirm, onCancel, loading }) {
+  const { t } = useTranslation('modals');
   const [reason, setReason] = useState('correction');
   const [note, setNote] = useState('');
 
@@ -25,9 +27,9 @@ export default function StockDecreaseReasonModal({ open, itemName, quantity, onC
           <div className="w-16 h-16 rounded-full bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center text-orange-600 dark:text-orange-400 mx-auto mb-4">
             <AlertTriangle size={32} />
           </div>
-          <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-1 text-center">Why is stock decreasing?</h3>
+          <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-1 text-center">{t('stockDecrease.question')}</h3>
           <p className="text-sm text-slate-500 dark:text-slate-400 mb-5 text-center">
-            {itemName} &mdash; {quantity} unit{quantity === 1 ? '' : 's'}
+            {t('stockDecrease.summary', { item: itemName, count: quantity })}
           </p>
 
           <div className="space-y-2 mb-4">
@@ -38,8 +40,8 @@ export default function StockDecreaseReasonModal({ open, itemName, quantity, onC
             >
               <ClipboardCheck size={20} className="text-blue-600 dark:text-blue-400 shrink-0" />
               <div>
-                <p className="text-sm font-bold text-slate-800 dark:text-slate-200">Correction / miscount</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Routine adjustment, nothing missing.</p>
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{t('stockDecrease.correctionTitle')}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{t('stockDecrease.correctionDesc')}</p>
               </div>
             </button>
             <button
@@ -49,8 +51,8 @@ export default function StockDecreaseReasonModal({ open, itemName, quantity, onC
             >
               <ShieldAlert size={20} className="text-red-600 dark:text-red-400 shrink-0" />
               <div>
-                <p className="text-sm font-bold text-slate-800 dark:text-slate-200">Missing / suspected theft</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Flags this for shrinkage tracking.</p>
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{t('stockDecrease.missingTitle')}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{t('stockDecrease.missingDesc')}</p>
               </div>
             </button>
           </div>
@@ -58,17 +60,17 @@ export default function StockDecreaseReasonModal({ open, itemName, quantity, onC
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Optional note..."
+            placeholder={t('stockDecrease.notePlaceholder')}
             rows={2}
             className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-200 mb-5 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
           />
 
           <div className="flex gap-3">
             <button onClick={onCancel} className="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer">
-              Cancel
+              {t('stockDecrease.cancel')}
             </button>
             <button onClick={handleConfirm} disabled={loading} className="flex-1 bg-orange-600 text-white px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-orange-700 disabled:opacity-60 transition-colors shadow-sm cursor-pointer">
-              {loading ? 'Saving...' : 'Confirm'}
+              {loading ? t('stockDecrease.saving') : t('stockDecrease.confirm')}
             </button>
           </div>
         </div>

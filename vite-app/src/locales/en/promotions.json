@@ -1,0 +1,60 @@
+{
+  "header": {
+    "searchPlaceholder": "Search promotions...",
+    "title": "Promotions Management",
+    "subtitle": "Manage discounts and automated campaigns.",
+    "createButton": "Create Promotion"
+  },
+  "summary": {
+    "activePromotions": "Active Promotions",
+    "promotionRevenue": "Promotion Revenue",
+    "deadStockRisk": "Dead Stock Risk"
+  },
+  "aiSuggestions": {
+    "title": "AI-Suggested Campaigns",
+    "unsoldFor": "Unsold for {{days}}d",
+    "detectedThat": "We detected that",
+    "hasntSold": "hasn't sold for {{days}} days. Suggesting a",
+    "discountLabel": "{{discount}} discount",
+    "toClear": "to clear {{units}} units and recover",
+    "approve": "Approve & Sync",
+    "dismiss": "Dismiss",
+    "empty": "No AI recommendations at this time. All stock levels are healthy!"
+  },
+  "table": {
+    "title": "Active Campaigns",
+    "campaignName": "Campaign Name",
+    "product": "Product",
+    "discount": "Discount",
+    "duration": "Duration",
+    "status": "Status",
+    "performance": "Performance",
+    "empty": "No campaigns yet — approve an AI recommendation or create one above.",
+    "active": "Active",
+    "ended": "Ended",
+    "endButton": "End",
+    "reactivate": "Reactivate",
+    "deletePermanently": "Delete permanently",
+    "uses_one": "{{count}} use",
+    "uses_other": "{{count}} uses"
+  },
+  "createModal": {
+    "title": "Create Promotion",
+    "selectProduct": "Select Product",
+    "selectProductPlaceholder": "Select a product...",
+    "discountLabel": "Discount (%)",
+    "discountPlaceholder": "e.g. 15",
+    "expiryLabel": "Expiry Date",
+    "targetSystem": "Target System",
+    "inStorePos": "In-store POS",
+    "onlineStore": "Online Store",
+    "mobileApp": "Mobile App",
+    "cancel": "Cancel",
+    "createCampaign": "Create Campaign"
+  },
+  "deleteModal": {
+    "title": "Delete promotion?",
+    "message": "This permanently removes this ended campaign. This cannot be undone.",
+    "confirm": "Delete"
+  }
+}

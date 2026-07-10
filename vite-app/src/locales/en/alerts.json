@@ -1,0 +1,60 @@
+{
+  "header": {
+    "title": "Alerts",
+    "subtitle": "Every stock, sales-pattern, and inventory-loss alert in one place — click any row to investigate.",
+    "readAll": "Read All",
+    "clearAll": "Clear All"
+  },
+  "cards": {
+    "totalAlerts": "Total Alerts",
+    "unread": "Unread",
+    "shrinkage": "Shrinkage (Unaccounted)",
+    "anomalies": "Anomalies"
+  },
+  "filters": {
+    "searchPlaceholder": "Search by message or SKU...",
+    "allTypes": "All Types",
+    "read": {
+      "all": "All",
+      "unread": "Unread",
+      "read": "Read"
+    }
+  },
+  "errors": {
+    "loadFailed": "Could not load alerts: {{error}}"
+  },
+  "table": {
+    "product": "Product",
+    "type": "Type",
+    "message": "Message",
+    "severity": "Severity",
+    "date": "Date",
+    "status": "Status",
+    "loading": "Loading alerts…",
+    "emptyTitle": "No alerts match your filters",
+    "emptySubtitle": "Everything looks good.",
+    "statusRead": "Read",
+    "statusNew": "New"
+  },
+  "types": {
+    "lowStock": "Low Stock",
+    "deadStock": "Dead Stock",
+    "salesSpike": "Sales Spike",
+    "salesDrop": "Sales Drop",
+    "shrinkage": "Shrinkage (Unaccounted)"
+  },
+  "severityLevels": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High"
+  },
+  "messages": {
+    "lowStock": "{{name}} is low on stock",
+    "deadStock": "{{name}} is at dead-stock risk"
+  },
+  "clearConfirm": {
+    "title": "Clear all alerts?",
+    "message": "This permanently deletes every sales-anomaly and shrinkage alert. Low-stock and dead-stock warnings are based on live inventory and are not affected.",
+    "confirmLabel": "Clear All"
+  }
+}

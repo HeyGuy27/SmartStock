@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation, Trans } from 'react-i18next';
 
 import {
   Download,
@@ -34,6 +35,7 @@ const TIER_COLORS = {
 };
 
 export default function Reports({ isDemoMode, currency, inventoryData = [], exchangeRateUsdToIls }) {
+  const { t } = useTranslation('reports');
   const [activeTab, setActiveTab] = React.useState('overview');
   const [insightSku, setInsightSku] = React.useState(null);
 
@@ -73,7 +75,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
   };
 
   const handleExportExcel = () => {
-    const headers = ['Product', 'SKU', 'Sold', 'Revenue', 'Margin %'];
+    const headers = [t('shared.product'), t('shared.sku'), t('shared.sold'), t('shared.revenue'), t('shared.marginPct')];
     const rows = dynamicProfitabilityData.map(item => [
       `"${item.name}"`, `"${item.sku}"`, item.sold, item.revenue, item.margin,
     ]);
@@ -123,7 +125,11 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
   };
 
   const handleExportPeriodsExcel = () => {
-    const headers = ['Period', 'Start', 'End', 'Revenue', 'Purchase', 'Profit', 'Units', 'Returns', 'Revenue % Change'];
+    const headers = [
+      t('periods.table.period'), t('shared.start'), t('shared.end'), t('shared.revenue'),
+      t('periods.table.purchase'), t('periods.table.profit'), t('periods.table.units'),
+      t('periods.table.returns'), t('shared.revenueChangePct'),
+    ];
     const rows = periods.map(p => [
       `"${p.label}"`, p.start, p.end, p.revenue, p.purchase, p.profit, p.units, p.returns, p.pctChangeRevenue ?? '',
     ]);
@@ -141,11 +147,11 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
   };
 
   const periodKpis = latestPeriod ? [
-    { title: 'Revenue', value: formatMoney(latestPeriod.revenue), change: latestPeriod.pctChangeRevenue, color: 'bg-[#1e3a8a]', icon: DollarSign },
-    { title: 'Purchase', value: formatMoney(latestPeriod.purchase), change: null, color: 'bg-[#3b82f6]', icon: ShoppingCart },
-    { title: 'Profit', value: formatMoney(latestPeriod.profit), change: latestPeriod.pctChangeProfit, color: 'bg-[#14b8a6]', icon: TrendingUp },
-    { title: 'Units Sold', value: latestPeriod.units.toLocaleString(), change: latestPeriod.pctChangeUnits, color: 'bg-[#f97316]', icon: Package },
-    { title: 'Returns', value: formatMoney(latestPeriod.returns), change: null, color: 'bg-slate-600', icon: RefreshCcw },
+    { titleKey: 'periods.kpis.revenue', value: formatMoney(latestPeriod.revenue), change: latestPeriod.pctChangeRevenue, color: 'bg-[#1e3a8a]', icon: DollarSign },
+    { titleKey: 'periods.kpis.purchase', value: formatMoney(latestPeriod.purchase), change: null, color: 'bg-[#3b82f6]', icon: ShoppingCart },
+    { titleKey: 'periods.kpis.profit', value: formatMoney(latestPeriod.profit), change: latestPeriod.pctChangeProfit, color: 'bg-[#14b8a6]', icon: TrendingUp },
+    { titleKey: 'periods.kpis.unitsSold', value: latestPeriod.units.toLocaleString(), change: latestPeriod.pctChangeUnits, color: 'bg-[#f97316]', icon: Package },
+    { titleKey: 'periods.kpis.returns', value: formatMoney(latestPeriod.returns), change: null, color: 'bg-slate-600', icon: RefreshCcw },
   ] : [];
 
   // ---------- Rotation tab state ----------
@@ -182,9 +188,9 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
   }, [rotationLatestPeriod]);
 
   const tabs = [
-    { id: 'overview', label: 'Overview', icon: LayoutGrid },
-    { id: 'periods', label: 'Quarterly/Yearly', icon: CalendarRange },
-    { id: 'rotation', label: 'Rotation', icon: Repeat },
+    { id: 'overview', labelKey: 'header.tabs.overview', icon: LayoutGrid },
+    { id: 'periods', labelKey: 'header.tabs.periods', icon: CalendarRange },
+    { id: 'rotation', labelKey: 'header.tabs.rotation', icon: Repeat },
   ];
 
   return (
@@ -196,10 +202,10 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
         {/* Page Header + Tabs */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-4 mb-2">
           <div>
-            <h1 className="text-3xl font-black text-slate-800 dark:text-white tracking-tight">Sales Report</h1>
+            <h1 className="text-3xl font-black text-slate-800 dark:text-white tracking-tight">{t('header.title')}</h1>
             <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-green-500" />
-              Real-time financial analytics and profitability tracking.
+              {t('header.subtitle')}
             </p>
           </div>
           <div className="flex bg-white dark:bg-slate-800 p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
@@ -212,7 +218,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                   onClick={() => setActiveTab(tab.id)}
                   className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${isActive ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
                 >
-                  <Icon className="w-4 h-4" /> {tab.label}
+                  <Icon className="w-4 h-4" /> {t(tab.labelKey)}
                 </button>
               );
             })}
@@ -224,7 +230,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
           <div className="space-y-8 animate-in fade-in duration-200">
             {reportsError && (
               <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-sm font-semibold px-6 py-2 text-center rounded-xl">
-                Could not load live report data: {reportsError}
+                {t('overview.loadError', { error: reportsError })}
               </div>
             )}
 
@@ -233,13 +239,13 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                 onClick={handleExportPdf}
                 className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-red-400 hover:text-red-500 text-slate-600 dark:text-slate-300 font-bold px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2 shadow-sm text-sm"
               >
-                <FileText className="w-4 h-4" /> Export to PDF
+                <FileText className="w-4 h-4" /> {t('shared.exportPdf')}
               </button>
               <button
                 onClick={handleExportExcel}
                 className="bg-[#14b8a6] hover:bg-[#0d9488] text-white font-bold px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2 shadow-sm text-sm"
               >
-                <Download className="w-4 h-4" /> Export to Excel
+                <Download className="w-4 h-4" /> {t('shared.exportExcel')}
               </button>
             </div>
 
@@ -250,9 +256,9 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                   <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 text-[#1e3a8a] dark:text-blue-300 rounded-2xl flex items-center justify-center">
                     <DollarSign className="w-6 h-6" />
                   </div>
-                  <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-[10px] font-black px-2.5 py-1 rounded-full uppercase">All-Time</span>
+                  <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-[10px] font-black px-2.5 py-1 rounded-full uppercase">{t('overview.kpis.allTime')}</span>
                 </div>
-                <p className="text-slate-400 dark:text-slate-500 text-xs font-bold uppercase tracking-widest mb-1">Net Revenue</p>
+                <p className="text-slate-400 dark:text-slate-500 text-xs font-bold uppercase tracking-widest mb-1">{t('overview.kpis.netRevenue')}</p>
                 <h3 className="text-3xl font-black text-slate-800 dark:text-slate-200">{formatMoney(Math.round(netRevenue))}</h3>
               </div>
 
@@ -261,9 +267,9 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                   <div className="w-12 h-12 bg-orange-100 dark:bg-orange-900/30 text-[#f97316] dark:text-orange-300 rounded-2xl flex items-center justify-center">
                     <ShoppingCart className="w-6 h-6" />
                   </div>
-                  <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-[10px] font-black px-2.5 py-1 rounded-full uppercase">All-Time</span>
+                  <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-[10px] font-black px-2.5 py-1 rounded-full uppercase">{t('overview.kpis.allTime')}</span>
                 </div>
-                <p className="text-slate-400 dark:text-slate-500 text-xs font-bold uppercase tracking-widest mb-1">Avg Order Value</p>
+                <p className="text-slate-400 dark:text-slate-500 text-xs font-bold uppercase tracking-widest mb-1">{t('overview.kpis.avgOrderValue')}</p>
                 <h3 className="text-3xl font-black text-slate-800 dark:text-slate-200">{formatMoney(Math.round(avgOrderValue * 100) / 100)}</h3>
               </div>
 
@@ -272,11 +278,11 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                   <div className="w-12 h-12 bg-teal-100 dark:bg-teal-900/30 text-[#14b8a6] dark:text-teal-300 rounded-2xl flex items-center justify-center">
                     <Percent className="w-6 h-6" />
                   </div>
-                  <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 text-[10px] font-black px-2.5 py-1 rounded-full uppercase">Top Performer</span>
+                  <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 text-[10px] font-black px-2.5 py-1 rounded-full uppercase">{t('overview.kpis.topPerformer')}</span>
                 </div>
-                <p className="text-slate-400 dark:text-slate-500 text-xs font-bold uppercase tracking-widest mb-1">Top Margin Category</p>
+                <p className="text-slate-400 dark:text-slate-500 text-xs font-bold uppercase tracking-widest mb-1">{t('overview.kpis.topMarginCategory')}</p>
                 <h3 className="text-3xl font-black text-slate-800 dark:text-slate-200">{topMarginCategory.category}</h3>
-                <p className="text-sm font-bold text-teal-600 dark:text-teal-400 mt-1">{topMarginCategory.margin}% Gross Margin</p>
+                <p className="text-sm font-bold text-teal-600 dark:text-teal-400 mt-1">{t('overview.kpis.grossMarginPct', { margin: topMarginCategory.margin })}</p>
               </div>
             </div>
 
@@ -288,13 +294,23 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-white mb-2 tracking-wide flex items-center gap-2">
-                    Profit Optimization Suggested
-                    <span className="bg-blue-500/50 text-blue-100 text-[10px] font-black px-2 py-0.5 rounded uppercase">AI Insight</span>
+                    {t('overview.aiInsight.title')}
+                    <span className="bg-blue-500/50 text-blue-100 text-[10px] font-black px-2 py-0.5 rounded uppercase">{t('overview.aiInsight.badge')}</span>
                   </h3>
                   <p className="text-blue-100 font-medium leading-relaxed">
-                    <span className="font-bold text-white">{topMarginCategory.category}</span> carries the highest gross margin at <span className="font-bold text-white">{topMarginCategory.margin}%</span>.
+                    <Trans
+                      t={t}
+                      i18nKey="overview.aiInsight.summary"
+                      values={{ category: topMarginCategory.category, margin: topMarginCategory.margin }}
+                      components={{ bold: <span className="font-bold text-white" /> }}
+                    />
                     {dynamicProfitabilityData[0] && (
-                      <> Recommendation: prioritize restocking <span className="font-bold text-white">{dynamicProfitabilityData[0].name}</span> ({dynamicProfitabilityData[0].sku}), your top revenue driver historically.</>
+                      <Trans
+                        t={t}
+                        i18nKey="overview.aiInsight.recommendation"
+                        values={{ name: dynamicProfitabilityData[0].name, sku: dynamicProfitabilityData[0].sku }}
+                        components={{ bold: <span className="font-bold text-white" /> }}
+                      />
                     )}
                   </p>
                 </div>
@@ -306,10 +322,10 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
               <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 p-8">
                 <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-6 flex justify-between items-center">
                   <span className="flex items-center gap-2">
-                    Revenue vs. Estimated Profit
-                    <InfoTooltip text="Historical data only. Profit = revenue minus a modeled per-product cost estimate, not an AI prediction." />
+                    {t('shared.revenueVsProfit')}
+                    <InfoTooltip text={t('shared.profitTooltip')} />
                   </span>
-                  <span className="text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 px-3 py-1.5 rounded-lg">By Category</span>
+                  <span className="text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 px-3 py-1.5 rounded-lg">{t('shared.byCategory')}</span>
                 </h3>
                 <RevenueProfitBarChart data={categoryStats} xKey="category" formatMoney={formatMoney} />
               </div>
@@ -317,16 +333,16 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
               {/* Profitability Table */}
               <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
                 <div className="p-8 border-b border-slate-50 dark:border-slate-700">
-                  <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">Product Performance</h3>
+                  <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">{t('overview.table.title')}</h3>
                 </div>
                 <div className="overflow-y-auto overflow-x-auto max-h-[420px]">
                   <table className="w-full text-left">
                     <thead className="bg-slate-50 dark:bg-slate-900 sticky top-0 z-10">
                       <tr>
-                        <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Product</th>
-                        <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">Sold</th>
-                        <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">Revenue</th>
-                        <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">Margin</th>
+                        <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('shared.product')}</th>
+                        <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">{t('shared.sold')}</th>
+                        <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('shared.revenue')}</th>
+                        <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('shared.margin')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">
@@ -367,26 +383,26 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
           <div className="space-y-8 animate-in fade-in duration-200">
             {periodsError && (
               <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-sm font-semibold px-6 py-2 text-center rounded-xl">
-                Could not load period report data: {periodsError}
+                {t('periods.loadError', { error: periodsError })}
               </div>
             )}
 
             <div className="flex justify-end gap-3">
               <div className="flex bg-slate-100 dark:bg-slate-700 p-1 rounded-xl">
-                <button onClick={() => setPeriodType('quarterly')} className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${periodType === 'quarterly' ? 'bg-white dark:bg-slate-600 shadow-sm text-slate-800 dark:text-white' : 'text-slate-400'}`}>Quarterly</button>
-                <button onClick={() => setPeriodType('yearly')} className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${periodType === 'yearly' ? 'bg-white dark:bg-slate-600 shadow-sm text-slate-800 dark:text-white' : 'text-slate-400'}`}>Yearly</button>
+                <button onClick={() => setPeriodType('quarterly')} className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${periodType === 'quarterly' ? 'bg-white dark:bg-slate-600 shadow-sm text-slate-800 dark:text-white' : 'text-slate-400'}`}>{t('shared.quarterly')}</button>
+                <button onClick={() => setPeriodType('yearly')} className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${periodType === 'yearly' ? 'bg-white dark:bg-slate-600 shadow-sm text-slate-800 dark:text-white' : 'text-slate-400'}`}>{t('shared.yearly')}</button>
               </div>
               <button
                 onClick={handleExportPdf}
                 className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-red-400 hover:text-red-500 text-slate-600 dark:text-slate-300 font-bold px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2 shadow-sm text-sm"
               >
-                <FileText className="w-4 h-4" /> Export to PDF
+                <FileText className="w-4 h-4" /> {t('shared.exportPdf')}
               </button>
               <button
                 onClick={handleExportPeriodsExcel}
                 className="bg-[#14b8a6] hover:bg-[#0d9488] text-white font-bold px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2 shadow-sm text-sm"
               >
-                <Download className="w-4 h-4" /> Export to Excel
+                <Download className="w-4 h-4" /> {t('shared.exportExcel')}
               </button>
             </div>
 
@@ -395,10 +411,10 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
               {periodKpis.map((stat, i) => (
                 <div key={i} className={`${stat.color} rounded-[28px] p-6 text-white shadow-xl relative overflow-hidden group hover:translate-y-[-4px] transition-all`}>
                   <div className="relative z-10">
-                    <p className="text-white/70 text-xs font-bold uppercase mb-1">{stat.title} {latestPeriod && `(${latestPeriod.label})`}</p>
+                    <p className="text-white/70 text-xs font-bold uppercase mb-1">{t(stat.titleKey)} {latestPeriod && `(${latestPeriod.label})`}</p>
                     <h3 className="text-3xl font-bold mb-2">{stat.value}</h3>
                     {stat.change !== null && (
-                      <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full">{formatPct(stat.change)} vs previous</span>
+                      <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full">{formatPct(stat.change)} {t('periods.kpis.vsPrevious')}</span>
                     )}
                   </div>
                   <stat.icon className="absolute right-[-10px] bottom-[-10px] w-24 h-24 text-white/10 group-hover:rotate-12 transition-transform" />
@@ -410,10 +426,10 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
             <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 p-8">
               <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-6 flex justify-between items-center">
                 <span className="flex items-center gap-2">
-                  Revenue vs. Estimated Profit
-                  <InfoTooltip text="Historical data only. Profit = revenue minus a modeled per-product cost estimate, not an AI prediction." />
+                  {t('shared.revenueVsProfit')}
+                  <InfoTooltip text={t('shared.profitTooltip')} />
                 </span>
-                <span className="text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 px-3 py-1.5 rounded-lg">By {periodType === 'quarterly' ? 'Quarter' : 'Year'}</span>
+                <span className="text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 px-3 py-1.5 rounded-lg">{periodType === 'quarterly' ? t('shared.byQuarter') : t('shared.byYear')}</span>
               </h3>
               <RevenueProfitBarChart data={periods} xKey="label" formatMoney={formatMoney} />
             </div>
@@ -421,19 +437,19 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
             {/* Period Comparison Table */}
             <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
               <div className="p-8 border-b border-slate-50 dark:border-slate-700">
-                <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">Period Comparison</h3>
+                <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">{t('periods.table.title')}</h3>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
                   <thead className="bg-slate-50/50 dark:bg-slate-900/50">
                     <tr>
-                      <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Period</th>
-                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">Revenue</th>
-                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">Purchase</th>
-                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">Profit</th>
-                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">Units</th>
-                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">Returns</th>
-                      <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">vs Previous</th>
+                      <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('periods.table.period')}</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('shared.revenue')}</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('periods.table.purchase')}</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('periods.table.profit')}</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('periods.table.units')}</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('periods.table.returns')}</th>
+                      <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('periods.table.vsPrevious')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">
@@ -457,7 +473,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                     ))}
                     {periods.length === 0 && !periodsError && (
                       <tr>
-                        <td colSpan="7" className="px-8 py-16 text-center text-slate-400 dark:text-slate-500 italic">Loading period data…</td>
+                        <td colSpan="7" className="px-8 py-16 text-center text-slate-400 dark:text-slate-500 italic">{t('periods.table.loading')}</td>
                       </tr>
                     )}
                   </tbody>
@@ -472,20 +488,20 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
           <div className="space-y-8 animate-in fade-in duration-200">
             {rotationError && (
               <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-sm font-semibold px-6 py-2 text-center rounded-xl">
-                Could not load rotation report data: {rotationError}
+                {t('rotation.loadError', { error: rotationError })}
               </div>
             )}
 
             {rotationLatestPeriod && rotationLatestPeriod.dataConfidence === 'insufficient' && (
               <div className="bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300 text-sm font-semibold px-6 py-3 text-center rounded-xl">
-                Turnover figures require simulated restock/return history to compute accurately — run the store simulation forward past a full quarter to populate this report.
+                {t('rotation.insufficientData')}
               </div>
             )}
 
             <div className="flex justify-end gap-3">
               <div className="flex bg-slate-100 dark:bg-slate-700 p-1 rounded-xl">
-                <button onClick={() => setRotationPeriodType('quarterly')} className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${rotationPeriodType === 'quarterly' ? 'bg-white dark:bg-slate-600 shadow-sm text-slate-800 dark:text-white' : 'text-slate-400'}`}>Quarterly</button>
-                <button onClick={() => setRotationPeriodType('yearly')} className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${rotationPeriodType === 'yearly' ? 'bg-white dark:bg-slate-600 shadow-sm text-slate-800 dark:text-white' : 'text-slate-400'}`}>Yearly</button>
+                <button onClick={() => setRotationPeriodType('quarterly')} className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${rotationPeriodType === 'quarterly' ? 'bg-white dark:bg-slate-600 shadow-sm text-slate-800 dark:text-white' : 'text-slate-400'}`}>{t('shared.quarterly')}</button>
+                <button onClick={() => setRotationPeriodType('yearly')} className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${rotationPeriodType === 'yearly' ? 'bg-white dark:bg-slate-600 shadow-sm text-slate-800 dark:text-white' : 'text-slate-400'}`}>{t('shared.yearly')}</button>
               </div>
             </div>
 
@@ -493,10 +509,10 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
             <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 p-8">
               <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-6 flex justify-between items-center">
                 <span className="flex items-center gap-2">
-                  Inventory Turnover &amp; Days Sales of Inventory
-                  <InfoTooltip text="Turnover = units sold ÷ average inventory during the period. DSI = how many days of stock, on average, were on hand. Average inventory is reconstructed from real sales, restocks, and returns for that period — not today's stock applied retroactively." />
+                  {t('rotation.chartTitle')}
+                  <InfoTooltip text={t('rotation.chartTooltip')} />
                 </span>
-                <span className="text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 px-3 py-1.5 rounded-lg">By {rotationPeriodType === 'quarterly' ? 'Quarter' : 'Year'}</span>
+                <span className="text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 px-3 py-1.5 rounded-lg">{rotationPeriodType === 'quarterly' ? t('shared.byQuarter') : t('shared.byYear')}</span>
               </h3>
               <TurnoverDsiChart data={rotationChartData} xKey="label" />
             </div>
@@ -505,20 +521,20 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
             <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
               <div className="p-8 border-b border-slate-50 dark:border-slate-700">
                 <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">
-                  Product Rotation {rotationLatestPeriod && `(${rotationLatestPeriod.label})`}
+                  {t('rotation.table.title')} {rotationLatestPeriod && `(${rotationLatestPeriod.label})`}
                 </h3>
-                <p className="text-slate-400 dark:text-slate-500 text-sm mt-1">Fastest-moving products first.</p>
+                <p className="text-slate-400 dark:text-slate-500 text-sm mt-1">{t('rotation.table.subtitle')}</p>
               </div>
               <div className="overflow-y-auto overflow-x-auto max-h-[420px]">
                 <table className="w-full text-left">
                   <thead className="bg-slate-50 dark:bg-slate-900 sticky top-0 z-10">
                     <tr>
-                      <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Product</th>
-                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">Sold</th>
-                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">Avg. Inventory</th>
-                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">Turnover</th>
-                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">DSI</th>
-                      <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">Status</th>
+                      <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('shared.product')}</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">{t('shared.sold')}</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">{t('rotation.table.avgInventory')}</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">{t('rotation.table.turnover')}</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">{t('rotation.table.dsi')}</th>
+                      <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('rotation.table.status')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">
@@ -550,7 +566,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                     ))}
                     {rotationProducts.length === 0 && !rotationError && (
                       <tr>
-                        <td colSpan="6" className="px-8 py-16 text-center text-slate-400 dark:text-slate-500 italic">Loading rotation data…</td>
+                        <td colSpan="6" className="px-8 py-16 text-center text-slate-400 dark:text-slate-500 italic">{t('rotation.table.loading')}</td>
                       </tr>
                     )}
                   </tbody>

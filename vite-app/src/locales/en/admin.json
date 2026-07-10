@@ -1,0 +1,76 @@
+{
+  "header": {
+    "searchPlaceholder": "Search settings, users, or branches..."
+  },
+  "title": "Command Center",
+  "adminAccess": "Admin Access",
+  "subtitle": "Manage organization settings, teams, integrations, and global rules.",
+  "tabs": {
+    "team": "Team Management",
+    "system": "System Configuration",
+    "integrations": "Integrations",
+    "branches": "Branches"
+  },
+  "users": {
+    "heading": "System Users",
+    "addUser": "Add New User",
+    "addUserDisabledTitle": "Multi-user management isn't built yet — the app currently supports a single admin account",
+    "mockNotice": "Example roster shown for illustration — user management isn't wired to the backend yet.",
+    "table": {
+      "user": "User",
+      "role": "Role",
+      "email": "Email Address",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "edit": "Edit",
+    "editDisabledTitle": "User management isn't built yet"
+  },
+  "system": {
+    "saveError": "Could not save: {{error}}",
+    "saved": "Saved",
+    "inventoryDefaults": {
+      "title": "Inventory Defaults",
+      "description": "Set global defaults for new product constraints.",
+      "defaultThreshold": "Default Threshold",
+      "thresholdHint": "Used to pre-fill the threshold field when adding a new product."
+    },
+    "restockParams": {
+      "title": "Smart Restock Params",
+      "description": "Configure the AI's buffer percentage for predictive restocks.",
+      "restockBuffer": "Restock Buffer (%)",
+      "bufferHint": "Extra safety margin added on top of predicted demand when sizing a restock — applies to both AI-driven and fallback restock recommendations across the app."
+    },
+    "deadStockRule": {
+      "title": "AI Dead Stock Rule",
+      "description": "Define how many days of inactivity triggers a dead stock alert across the system.",
+      "inactivityPeriod": "Inactivity Period (Days)",
+      "daysValue": "{{count}} Days",
+      "hint": "Affects the Dead Stock alerts on Dashboard, Categories, and the notification bell everywhere in the app."
+    }
+  },
+  "integrations": {
+    "connected": "Connected",
+    "issueDetected": "Issue Detected",
+    "syncing": "Syncing",
+    "lastSync": "Last Sync",
+    "deviceStatus": "Device Status",
+    "activeCount": "{{count}} Active",
+    "offlineCount": "{{count}} Offline",
+    "manage": "Manage Configuration",
+    "managing": "Managing...",
+    "manageDisabledTitle": "Third-party integrations aren't wired up yet — this is example data"
+  },
+  "branches": {
+    "heading": "Branch Locations",
+    "addBranch": "Add Branch",
+    "addBranchDisabledTitle": "Multi-branch support isn't built yet — single branch for now",
+    "mockNotice": "Example branches shown for illustration — multi-branch data isn't tracked by the backend yet.",
+    "primaryNode": "Primary Node",
+    "managerLabel": "Manager: {{manager}}",
+    "totalSkus": "Total SKUs",
+    "storageCap": "Storage Cap.",
+    "viewOperations": "View Operations",
+    "viewOperationsDisabledTitle": "Multi-branch support isn't built yet"
+  }
+}

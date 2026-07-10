@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
 
 // Reusable searchable checkbox list of products, shared by AddCategoryModal (optional immediate
 // assignment while creating a category) and MoveProductsModal (bulk-assigning existing products
 // into an already-existing category) so the list/search/select logic isn't duplicated.
 export default function ProductMultiSelect({ products, selectedIds, onChange }) {
+  const { t } = useTranslation('modals');
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => {
@@ -25,13 +27,13 @@ export default function ProductMultiSelect({ products, selectedIds, onChange }) 
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search products by name or SKU..."
+          placeholder={t('productMultiSelect.searchPlaceholder')}
           className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm rounded-lg pl-9 pr-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
         />
       </div>
       <div className="max-h-56 overflow-y-auto border border-slate-100 dark:border-slate-700 rounded-lg divide-y divide-slate-50 dark:divide-slate-700/50">
         {filtered.length === 0 && (
-          <p className="text-sm text-slate-400 dark:text-slate-500 text-center py-6">No matching products.</p>
+          <p className="text-sm text-slate-400 dark:text-slate-500 text-center py-6">{t('productMultiSelect.noMatches')}</p>
         )}
         {filtered.map((p) => (
           <label
@@ -51,7 +53,7 @@ export default function ProductMultiSelect({ products, selectedIds, onChange }) 
         ))}
       </div>
       {selectedIds.length > 0 && (
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">{selectedIds.length} selected</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">{t('productMultiSelect.selectedCount', { count: selectedIds.length })}</p>
       )}
     </div>
   );

@@ -1,0 +1,14 @@
+{
+  "revenueProfit": {
+    "revenue": "Revenue",
+    "estimatedProfit": "Estimated Profit"
+  },
+  "turnoverDsi": {
+    "turnoverAxisLabel": "Turnover ×",
+    "dsiAxisLabel": "DSI (days)",
+    "noData": "No data",
+    "turnover": "Turnover",
+    "dsi": "DSI",
+    "dsiValue": "{{value}} days"
+  }
+}

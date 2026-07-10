@@ -1,3 +1,4 @@
+import './i18n.js' // must init before App renders — synchronous, so no flash of untranslated content
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'

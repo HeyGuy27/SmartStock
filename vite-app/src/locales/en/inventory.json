@@ -1,0 +1,107 @@
+{
+  "header": {
+    "searchPlaceholder": "Search inventory by Name or SKU..."
+  },
+  "actionBar": {
+    "title": "Inventory List",
+    "itemCount": "{{count}} items",
+    "subtitle": "Manage, track, and update your product catalog.",
+    "addProduct": "Add Product"
+  },
+  "liveSalesFeed": {
+    "title": "Live Sales Feed",
+    "live": "Live",
+    "description": "Every sale shown here is written straight into the data the AI forecast trains on.",
+    "promo": "Promo",
+    "empty": "No sales activity yet. Start the store simulation in Settings to see this feed come alive."
+  },
+  "recentRestocks": {
+    "title": "Recent Restocks",
+    "description": "Manual, system, and auto-restocks — most recent first.",
+    "empty": "No restocks yet."
+  },
+  "filters": {
+    "searchPlaceholder": "Search by Name or SKU...",
+    "downloadCsv": "Download CSV",
+    "label": "Filters:",
+    "allCategories": "All Categories",
+    "stockStatusLabel": "Stock Status"
+  },
+  "status": {
+    "inStock": "In Stock",
+    "lowStock": "Low Stock",
+    "outOfStock": "Out of Stock"
+  },
+  "table": {
+    "columns": {
+      "productInfo": "Product Info",
+      "category": "Category",
+      "stockLevel": "Stock Level",
+      "price": "Price",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "rowTitle": "View AI demand insight",
+    "thresholdAbbr": "TH: {{threshold}}",
+    "actionsCell": {
+      "quickRestock": "Smart Quick Restock (AI-sized)",
+      "viewQrCode": "View Scannable Code",
+      "editProduct": "Edit Product",
+      "deleteProduct": "Delete Product"
+    },
+    "emptyState": {
+      "title": "No products found",
+      "description": "We couldn't find any products matching your active filters or search phrase.",
+      "clearFilters": "Clear Filters"
+    }
+  },
+  "csv": {
+    "headers": {
+      "name": "Name",
+      "sku": "SKU",
+      "category": "Category",
+      "stock": "Stock",
+      "price": "Price"
+    }
+  },
+  "addProduct": {
+    "title": "Add New Product",
+    "fields": {
+      "productName": "Product Name",
+      "productNamePlaceholder": "e.g. Wireless Noise-cancelling Headphones",
+      "sku": "SKU",
+      "skuPlaceholder": "e.g. SKU-1029",
+      "category": "Category",
+      "categoryPlaceholder": "Select Category...",
+      "supplier": "Supplier",
+      "supplierPlaceholder": "Search supplier... (not yet tracked by the backend)",
+      "initialStock": "Initial Stock",
+      "initialStockPlaceholder": "0",
+      "minThreshold": "Min. Threshold",
+      "minThresholdPlaceholder": "10",
+      "unitPrice": "Unit Price ($)",
+      "unitPricePlaceholder": "0.00"
+    },
+    "cancel": "Cancel",
+    "save": "Save Product",
+    "saving": "Saving..."
+  },
+  "deleteModal": {
+    "title": "Delete Product?",
+    "confirmMessage": "Are you sure you want to delete <bold>{{name}}</bold>? This action cannot be undone.",
+    "cancel": "Cancel",
+    "delete": "Delete"
+  },
+  "editModal": {
+    "title": "Edit {{name}}",
+    "fields": {
+      "productName": "Product Name",
+      "category": "Category",
+      "threshold": "Threshold",
+      "price": "Price ($)"
+    },
+    "cancel": "Cancel",
+    "save": "Save Changes",
+    "saving": "Saving..."
+  }
+}

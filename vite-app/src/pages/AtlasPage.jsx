@@ -1,5 +1,6 @@
-import React, { useRef } from 'react';
-import { Package, TrendingUp, DollarSign, ShieldAlert, Plus } from 'lucide-react';
+import React, { useRef, useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Package, TrendingUp, DollarSign, ShieldAlert, Plus, ArrowLeft } from 'lucide-react';
 import Header from '../components/Header';
 import useAtlasChat from '../hooks/useAtlasChat';
 import AtlasMessageList from '../components/atlas/AtlasMessageList';
@@ -7,37 +8,51 @@ import AtlasInputBar from '../components/atlas/AtlasInputBar';
 
 // Broad shortcut categories regrouping the 6 existing preset actions (see useAtlasChat's
 // processQuery) into 4 buckets that make sense for inventory management, in place of the generic
-// "Create/Brainstorm/Blueprint/Describe" cards from the Figma reference. Each example is the exact
-// wording processQuery already matches against, so clicking one behaves identically to the old
-// preset buttons once sent.
+// "Create/Brainstorm/Blueprint/Describe" cards from the Figma reference. Each example carries both
+// a labelKey (translated, for display) and a query (the exact English wording processQuery already
+// matches against) — clicking a card must always send the English query, regardless of UI
+// language, or the keyword-matching fallback silently breaks in Hebrew mode.
 const CARDS = [
   {
     key: 'forecast',
-    label: 'Forecast',
+    labelKey: 'cards.forecast.label',
     icon: TrendingUp,
-    examples: ['Show category stock distribution', "What's the sales trend?"],
+    examples: [
+      { labelKey: 'cards.forecast.examples.categoryDistribution', query: 'Show category stock distribution' },
+      { labelKey: 'cards.forecast.examples.salesTrend', query: "What's the sales trend?" },
+    ],
   },
   {
     key: 'restock',
-    label: 'Restock',
+    labelKey: 'cards.restock.label',
     icon: Package,
-    examples: ['Calculate restock levels', 'How much should I reorder?'],
+    examples: [
+      { labelKey: 'cards.restock.examples.calculateLevels', query: 'Calculate restock levels' },
+      { labelKey: 'cards.restock.examples.howMuchReorder', query: 'How much should I reorder?' },
+    ],
   },
   {
     key: 'promotions',
-    label: 'Promotions',
+    labelKey: 'cards.promotions.label',
     icon: DollarSign,
-    examples: ['Suggest a clearance promotion', 'Which items need a discount?'],
+    examples: [
+      { labelKey: 'cards.promotions.examples.suggestClearance', query: 'Suggest a clearance promotion' },
+      { labelKey: 'cards.promotions.examples.whichNeedDiscount', query: 'Which items need a discount?' },
+    ],
   },
   {
     key: 'audit',
-    label: 'Audit',
+    labelKey: 'cards.audit.label',
     icon: ShieldAlert,
-    examples: ["What's my warehouse health score?", 'Audit my inventory data'],
+    examples: [
+      { labelKey: 'cards.audit.examples.healthScore', query: "What's my warehouse health score?" },
+      { labelKey: 'cards.audit.examples.auditData', query: 'Audit my inventory data' },
+    ],
   },
 ];
 
 const ShortcutCard = ({ card, highlighted, onPick }) => {
+  const { t } = useTranslation('atlas');
   const Icon = card.icon;
   return (
     <div
@@ -48,20 +63,20 @@ const ShortcutCard = ({ card, highlighted, onPick }) => {
       }`}
     >
       <button
-        onClick={() => onPick(card.examples[0])}
+        onClick={() => onPick(card.examples[0].query)}
         className="w-full flex items-center gap-3 mb-4 hover:opacity-80 transition-opacity cursor-pointer"
       >
         <Icon className={`w-7 h-7 ${highlighted ? 'text-orange-600 dark:text-orange-400' : 'text-blue-600 dark:text-blue-400'}`} />
-        <span className="font-semibold text-lg text-slate-800 dark:text-white">{card.label}</span>
+        <span className="font-semibold text-lg text-slate-800 dark:text-white">{t(card.labelKey)}</span>
       </button>
       <div className="flex flex-col gap-2">
         {card.examples.map((example) => (
           <button
-            key={example}
-            onClick={() => onPick(example)}
+            key={example.query}
+            onClick={() => onPick(example.query)}
             className="text-left text-sm text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 bg-slate-50 dark:bg-slate-900/50 hover:bg-blue-50 dark:hover:bg-blue-900/20 px-4 py-3 rounded-xl transition-colors"
           >
-            {example}
+            {t(example.labelKey)}
           </button>
         ))}
       </div>
@@ -70,6 +85,7 @@ const ShortcutCard = ({ card, highlighted, onPick }) => {
 };
 
 const AtlasPage = ({ inventoryData, activityLogs, appState, handleAction, deadStockDays = 90 }) => {
+  const { t } = useTranslation('atlas');
   const inputRef = useRef(null);
   const atlas = useAtlasChat({ inventoryData, activityLogs, appState, handleAction, deadStockDays });
   const {
@@ -79,6 +95,13 @@ const AtlasPage = ({ inventoryData, activityLogs, appState, handleAction, deadSt
   } = atlas;
 
   const hasUserEngaged = messages.some((m) => m.sender === 'user');
+  // Lets you peek at the hero/shortcut-cards screen without losing the current conversation —
+  // distinct from "New chat", which actually clears it. Keyed off messages.length (not a wrapped
+  // send handler) so it clears on every path a message can be sent from the hero — button click,
+  // Enter key, etc. — without having to intercept each one individually.
+  const [forceHero, setForceHero] = useState(false);
+  useEffect(() => { setForceHero(false); }, [messages.length]);
+  const showHero = !hasUserEngaged || forceHero;
 
   const pickExample = (text) => {
     setInputValue(text);
@@ -90,20 +113,28 @@ const AtlasPage = ({ inventoryData, activityLogs, appState, handleAction, deadSt
       <Header />
       <div className="border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center justify-between px-6 py-3 max-w-[1075px] mx-auto">
-          <h2 className="font-semibold text-slate-800 dark:text-white">Atlas</h2>
+          <h2 className="font-semibold text-slate-800 dark:text-white">{t('page.title')}</h2>
           <div className="flex items-center gap-1">
+            {hasUserEngaged && !forceHero && (
+              <button
+                onClick={() => setForceHero(true)}
+                className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> {t('page.back')}
+              </button>
+            )}
             {hasUserEngaged && (
               <button
                 onClick={resetConversation}
                 className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors mr-1"
               >
-                <Plus className="w-3.5 h-3.5" /> New chat
+                <Plus className="w-3.5 h-3.5" /> {t('page.newChat')}
               </button>
             )}
             <button
               onClick={() => setTextSizeIndex((i) => Math.max(0, i - 1))}
               disabled={textSizeIndex === 0}
-              title="Decrease text size"
+              title={t('widget.decreaseTextSize')}
               className="text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 text-xs font-bold w-7 h-7 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
             >
               A-
@@ -111,7 +142,7 @@ const AtlasPage = ({ inventoryData, activityLogs, appState, handleAction, deadSt
             <button
               onClick={() => setTextSizeIndex((i) => Math.min(TEXT_SIZES.length - 1, i + 1))}
               disabled={textSizeIndex === TEXT_SIZES.length - 1}
-              title="Increase text size"
+              title={t('widget.increaseTextSize')}
               className="text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 text-sm font-bold w-7 h-7 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
             >
               A+
@@ -120,15 +151,15 @@ const AtlasPage = ({ inventoryData, activityLogs, appState, handleAction, deadSt
         </div>
       </div>
       <div className="flex-1 overflow-auto font-sans">
-        {!hasUserEngaged ? (
+        {showHero ? (
           <div className="flex flex-col items-center justify-start min-h-full px-6 pt-12 pb-12">
             {/* SmartStock brand mark — same composition as Sidebar.jsx's logo, sized up */}
             <div className="bg-orange-500 p-5 rounded-3xl mb-8">
               <Package className="text-white w-14 h-14" />
             </div>
-            <h1 className="text-5xl font-bold text-slate-800 dark:text-white mb-3 text-center">Your Atlas for inventory</h1>
+            <h1 className="text-5xl font-bold text-slate-800 dark:text-white mb-3 text-center">{t('page.heroTitle')}</h1>
             <p className="text-lg text-slate-500 dark:text-slate-400 mb-10 text-center max-w-xl">
-              Ask about stock, restocking, promotions, or audits — Atlas has full context on your warehouse.
+              {t('page.heroSubtitle')}
             </p>
 
             {hasDeadStock && (
@@ -136,7 +167,7 @@ const AtlasPage = ({ inventoryData, activityLogs, appState, handleAction, deadSt
                 onClick={() => pickExample(`Show me the ${deadStockCount} dead stock items and suggest a clearance promo`)}
                 className="mb-8 flex items-center gap-2 text-sm bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 text-orange-700 dark:text-orange-300 px-4 py-2 rounded-full hover:bg-orange-100 dark:hover:bg-orange-900/30 transition-colors"
               >
-                <ShieldAlert className="w-4 h-4" /> {deadStockCount} items sitting too long — audit now
+                <ShieldAlert className="w-4 h-4" /> {t('page.deadStockBanner', { count: deadStockCount })}
               </button>
             )}
 

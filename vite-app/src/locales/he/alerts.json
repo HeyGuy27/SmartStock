@@ -1,0 +1,60 @@
+{
+  "header": {
+    "title": "התראות",
+    "subtitle": "כל התראות המלאי, דפוסי המכירות ואובדן המלאי במקום אחד — יש ללחוץ על כל שורה כדי לבדוק לעומק.",
+    "readAll": "סימון הכול כנקרא",
+    "clearAll": "ניקוי הכול"
+  },
+  "cards": {
+    "totalAlerts": "סך ההתראות",
+    "unread": "לא נקראו",
+    "shrinkage": "כיווץ (לא מוסבר)",
+    "anomalies": "חריגות"
+  },
+  "filters": {
+    "searchPlaceholder": "חיפוש לפי הודעה או מק״ט...",
+    "allTypes": "כל הסוגים",
+    "read": {
+      "all": "הכול",
+      "unread": "לא נקראו",
+      "read": "נקראו"
+    }
+  },
+  "errors": {
+    "loadFailed": "טעינת ההתראות נכשלה: {{error}}"
+  },
+  "table": {
+    "product": "מוצר",
+    "type": "סוג",
+    "message": "הודעה",
+    "severity": "חומרה",
+    "date": "תאריך",
+    "status": "סטטוס",
+    "loading": "טוען התראות…",
+    "emptyTitle": "אין התראות התואמות את הסינון",
+    "emptySubtitle": "הכול נראה תקין.",
+    "statusRead": "נקרא",
+    "statusNew": "חדש"
+  },
+  "types": {
+    "lowStock": "מלאי נמוך",
+    "deadStock": "מלאי מת",
+    "salesSpike": "זינוק במכירות",
+    "salesDrop": "ירידה במכירות",
+    "shrinkage": "כיווץ (לא מוסבר)"
+  },
+  "severityLevels": {
+    "low": "נמוכה",
+    "medium": "בינונית",
+    "high": "גבוהה"
+  },
+  "messages": {
+    "lowStock": "{{name}} במלאי נמוך",
+    "deadStock": "{{name}} בסיכון למלאי מת"
+  },
+  "clearConfirm": {
+    "title": "לנקות את כל ההתראות?",
+    "message": "פעולה זו מוחקת לצמיתות את כל התראות חריגות המכירות והכיווץ. אזהרות מלאי נמוך ומלאי מת מבוססות על נתוני מלאי חיים ואינן מושפעות מכך.",
+    "confirmLabel": "ניקוי הכול"
+  }
+}

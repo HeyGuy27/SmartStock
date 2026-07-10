@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Mail, Lock, UserCircle } from 'lucide-react';
 
 const Login = ({ onLogin }) => {
+  const { t } = useTranslation('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
@@ -15,7 +17,7 @@ const Login = ({ onLogin }) => {
     try {
       await onLogin(email, password);
     } catch (err) {
-      setError(err.message || 'Login failed');
+      setError(err.message || t('loginFailed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -37,7 +39,7 @@ const Login = ({ onLogin }) => {
             <UserCircle className="w-[70px] h-[70px] text-white opacity-95" strokeWidth={1.2} />
           </div>
           <h1 className="text-white text-[1.4rem] font-light tracking-[0.2em] uppercase">
-            STAFF LOGIN
+            {t('title')}
           </h1>
         </div>
 
@@ -51,7 +53,7 @@ const Login = ({ onLogin }) => {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email ID"
+              placeholder={t('emailPlaceholder')}
               className="w-full bg-transparent border-none outline-none text-white placeholder-white/70 pl-[52px] pr-4 text-[17px] font-light py-1 focus:ring-0"
             />
           </div>
@@ -63,7 +65,7 @@ const Login = ({ onLogin }) => {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
+              placeholder={t('passwordPlaceholder')}
               className="w-full bg-transparent border-none outline-none text-white placeholder-white/70 pl-[52px] pr-4 text-[17px] font-light py-1 focus:ring-0"
             />
           </div>
@@ -84,10 +86,10 @@ const Login = ({ onLogin }) => {
                   </svg>
                 )}
               </div>
-              <span className="text-[14px] font-light tracking-wide opacity-95 ml-2">Remember me</span>
+              <span className="text-[14px] font-light tracking-wide opacity-95 ml-2">{t('rememberMe')}</span>
             </label>
             <a href="#" className="text-[14px] italic hover:underline font-light tracking-wide opacity-90 transition-opacity">
-              Forgot Password?
+              {t('forgotPassword')}
             </a>
           </div>
 
@@ -105,7 +107,7 @@ const Login = ({ onLogin }) => {
               disabled={isSubmitting}
               className="w-full bg-[#0A3D73] hover:bg-[#07305c] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-[15px] py-[16px] tracking-[0.2em] transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0 shadow-lg"
             >
-              {isSubmitting ? 'SIGNING IN...' : 'LOGIN'}
+              {isSubmitting ? t('signingIn') : t('loginButton')}
             </button>
           </div>
         </form>

@@ -1,0 +1,53 @@
+{
+  "header": {
+    "searchPlaceholder": "Search products to count...",
+    "title": "Inventory Counting",
+    "subtitle": "Physically count products and reconcile against system stock — shortages are confirmed shrinkage, no need to wait for detection."
+  },
+  "info": {
+    "pre": "This store also runs an automated weekly cycle count in the background (mimicking RFID-style scanning) — see Activity Logs or Alerts for its findings. Use",
+    "scanToCount": "Scan to Count",
+    "post": "or type quantities directly for manual/ad hoc counts."
+  },
+  "results": {
+    "title": "Last Submission Results",
+    "verified_one": "{{count}} verified",
+    "verified_other": "{{count}} verified",
+    "shortagesFound_one": "{{count}} shortage found",
+    "shortagesFound_other": "{{count}} shortages found",
+    "overagesFound_one": "{{count}} overage found",
+    "overagesFound_other": "{{count}} overages found",
+    "unitsSuffix": " ({{units}} units)",
+    "shortageDetail": "{{severity}} severity, shrinkage alert raised",
+    "overageDetail": "logged as inventory correction"
+  },
+  "filters": {
+    "label": "Filters:",
+    "allCategories": "All Categories",
+    "searchPlaceholder": "Search by name or SKU..."
+  },
+  "scanButton": "Scan to Count",
+  "table": {
+    "productInfo": "Product Info",
+    "category": "Category",
+    "systemStock": "System Stock",
+    "countedQty": "Counted Qty",
+    "discrepancy": "Discrepancy",
+    "code": "Code",
+    "matches": "Matches",
+    "missing": "missing",
+    "found": "found",
+    "viewCode": "View Scannable Code"
+  },
+  "note": {
+    "label": "Session Note (optional)",
+    "placeholder": "e.g. Q2 2029 cycle count",
+    "submitting": "Submitting...",
+    "submitCount_one": "Submit Count ({{count}} item)",
+    "submitCount_other": "Submit Count ({{count}} items)"
+  },
+  "scan": {
+    "unrecognized": "Unrecognized code: {{code}}",
+    "scanned": "Scanned: {{name}} — tally now {{tally}}"
+  }
+}

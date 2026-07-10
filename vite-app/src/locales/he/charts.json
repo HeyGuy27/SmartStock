@@ -1,0 +1,14 @@
+{
+  "revenueProfit": {
+    "revenue": "הכנסות",
+    "estimatedProfit": "רווח משוער"
+  },
+  "turnoverDsi": {
+    "turnoverAxisLabel": "מחזור ×",
+    "dsiAxisLabel": "DSI (ימים)",
+    "noData": "אין נתונים",
+    "turnover": "מחזור",
+    "dsi": "DSI",
+    "dsiValue": "{{value}} ימים"
+  }
+}

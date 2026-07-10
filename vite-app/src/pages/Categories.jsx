@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation, Trans } from 'react-i18next';
 import {
   Package,
   TrendingUp,
@@ -21,6 +22,7 @@ import { colorTokensFor, iconFor } from '../utils/categoryColors';
 import { getCategories, deleteCategory } from '../api';
 
 export default function Categories({ inventoryData, setCurrentPage, setActiveCategoryFilter, currency, exchangeRateUsdToIls, isDemoMode, deadStockDays = 90, onMutated }) {
+  const { t } = useTranslation('categories');
   const [categories, setCategories] = useState([]);
   const [loadError, setLoadError] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -107,7 +109,7 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
 
   return (
     <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[#F3F4F6] dark:bg-slate-900">
-      <Header pageTitleSearchPlaceholder="Search across categories..." />
+      <Header pageTitleSearchPlaceholder={t('page.searchPlaceholder')} />
 
       {/* Main Content */}
       <div className="flex-1 overflow-auto p-8 space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
@@ -116,18 +118,18 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
         <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
           <div>
             <h1 className="text-3xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-3">
-              Category Analytics
+              {t('page.title')}
               <span className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 text-xs px-2.5 py-1 rounded-full font-bold uppercase tracking-wider flex items-center gap-1">
-                <Sparkles className="w-3 h-3" /> AI Forecasting Active
+                <Sparkles className="w-3 h-3" /> {t('page.aiForecastingBadge')}
               </span>
             </h1>
-            <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium">Strategic overview of warehouse departments and inventory health.</p>
+            <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium">{t('page.subtitle')}</p>
           </div>
           <button
             onClick={() => setIsAddOpen(true)}
             className="bg-[#1e3a8a] hover:bg-blue-900 text-white font-bold px-5 py-3 rounded-xl transition-colors shadow-sm flex items-center gap-2 shrink-0 cursor-pointer"
           >
-            <Plus className="w-4 h-4" /> Add Category
+            <Plus className="w-4 h-4" /> {t('page.addCategory')}
           </button>
         </div>
 
@@ -162,11 +164,11 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
                   <div className="flex flex-col items-end gap-1.5">
                     <div className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 shadow-inner">
                       <TrendingUp className="w-3.5 h-3.5" />
-                      {salesShare}% of Inventory Value
+                      {t('page.salesShare', { percent: salesShare })}
                     </div>
                     {!cat.trainedForForecast && (
                       <div className="bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold px-2.5 py-1 rounded-lg border border-amber-200 dark:border-amber-800/50">
-                        Forecasts pending model retrain
+                        {t('page.forecastsPending')}
                       </div>
                     )}
                   </div>
@@ -178,14 +180,14 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => setEditTarget(cat)}
-                        title="Edit category (icon, color, items)"
+                        title={t('page.editCategoryTooltip')}
                         className="p-2 text-slate-300 dark:text-slate-600 hover:text-[#1e3a8a] dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors cursor-pointer"
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => setDeleteTarget(catName)}
-                        title="Delete category"
+                        title={t('page.deleteCategoryTooltip')}
                         className="p-2 text-slate-300 dark:text-slate-600 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -196,11 +198,11 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
 
                 <div className="grid grid-cols-2 gap-4 mb-6">
                   <div className="bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-4 border border-slate-100 dark:border-slate-700">
-                    <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1">Total SKUs</p>
+                    <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1">{t('page.totalSkus')}</p>
                     <p className="text-2xl font-black text-slate-800 dark:text-slate-200">{stats.skus}</p>
                   </div>
                   <div className="bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-4 border border-slate-100 dark:border-slate-700">
-                    <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1">Total Value</p>
+                    <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1">{t('page.totalValue')}</p>
                     <p className="text-2xl font-black text-[#1e3a8a] dark:text-blue-400">
                       {formatMoney(stats.value, currency, exchangeRateUsdToIls)}
                     </p>
@@ -209,7 +211,7 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
 
                 <div className="mb-6">
                   <div className="flex justify-between items-end mb-2">
-                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Inventory Health</span>
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('page.inventoryHealth')}</span>
                     <span className={`text-sm font-black ${healthPercentage < 50 ? 'text-orange-500 dark:text-orange-400' : 'text-green-500 dark:text-green-400'}`}>{healthPercentage}%</span>
                   </div>
                   <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
@@ -226,7 +228,14 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
                       <AlertTriangle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
                       <div>
                         <span className="font-bold text-slate-700 dark:text-slate-300">{stats.outOfStockItem.id}</span>
-                        <span className="text-slate-500 dark:text-slate-400"> ({stats.outOfStockItem.name}) is <span className="font-bold text-red-600 dark:text-red-400">Out of Stock</span>.</span>
+                        <span className="text-slate-500 dark:text-slate-400">
+                          <Trans
+                            t={t}
+                            i18nKey="page.outOfStockLine"
+                            values={{ name: stats.outOfStockItem.name }}
+                            components={{ bold: <span className="font-bold text-red-600 dark:text-red-400" /> }}
+                          />
+                        </span>
                       </div>
                     </div>
                   )}
@@ -235,7 +244,14 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
                       <AlertTriangle className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
                       <div>
                         <span className="font-bold text-slate-700 dark:text-slate-300">{stats.lowStockItem.id}</span>
-                        <span className="text-slate-500 dark:text-slate-400"> ({stats.lowStockItem.name}) is in <span className="font-bold text-orange-600 dark:text-orange-400">Low Stock</span>.</span>
+                        <span className="text-slate-500 dark:text-slate-400">
+                          <Trans
+                            t={t}
+                            i18nKey="page.lowStockLine"
+                            values={{ name: stats.lowStockItem.name }}
+                            components={{ bold: <span className="font-bold text-orange-600 dark:text-orange-400" /> }}
+                          />
+                        </span>
                       </div>
                     </div>
                   )}
@@ -244,7 +260,14 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
                       <AlertTriangle className="w-4 h-4 text-purple-500 shrink-0 mt-0.5" />
                       <div>
                         <span className="font-bold text-slate-700 dark:text-slate-300">{stats.deadStockRisk.id}</span>
-                        <span className="text-slate-500 dark:text-slate-400"> Is a <span className="font-bold text-purple-600 dark:text-purple-400">Dead Stock Risk</span> ({stats.deadStockRisk.daysUnsold} days).</span>
+                        <span className="text-slate-500 dark:text-slate-400">
+                          <Trans
+                            t={t}
+                            i18nKey="page.deadStockRiskLine"
+                            values={{ days: stats.deadStockRisk.daysUnsold }}
+                            components={{ bold: <span className="font-bold text-purple-600 dark:text-purple-400" /> }}
+                          />
+                        </span>
                       </div>
                     </div>
                   )}
@@ -253,31 +276,31 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
                 <div className="mt-auto bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 border border-blue-100 dark:border-blue-800/50 p-4 rounded-2xl mb-6 relative overflow-hidden">
                   <div className="flex items-center gap-2 mb-2 relative z-10">
                     <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                    <span className="text-xs font-bold text-blue-800 dark:text-blue-300 uppercase tracking-wider">AI Strategic Insight</span>
+                    <span className="text-xs font-bold text-blue-800 dark:text-blue-300 uppercase tracking-wider">{t('page.aiStrategicInsight')}</span>
                   </div>
                   <p className="text-sm font-medium text-slate-700 dark:text-slate-300 relative z-10 leading-snug">
-                    {getCategoryInsight(catName, stats, (v) => formatMoney(v, currency, exchangeRateUsdToIls))}
+                    {getCategoryInsight(catName, stats, (v) => formatMoney(v, currency, exchangeRateUsdToIls), t)}
                   </p>
                 </div>
 
                 <div className="flex gap-3">
                   <button
                     onClick={() => handleManageItems(catName)}
-                    title="View this category's products on the Products page"
+                    title={t('page.manageTooltip')}
                     className="flex-1 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-[#1e3a8a] dark:hover:border-blue-400 hover:text-[#1e3a8a] dark:hover:text-blue-400 text-slate-600 dark:text-slate-300 font-bold py-3 text-sm rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <Package className="w-4 h-4" /> Manage
+                    <Package className="w-4 h-4" /> {t('page.manageButton')}
                   </button>
                   <button
                     onClick={() => setMoveTarget(catName)}
-                    title="Move products into this category"
+                    title={t('page.moveTooltip')}
                     className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-[#1e3a8a] dark:hover:border-blue-400 hover:text-[#1e3a8a] dark:hover:text-blue-400 text-slate-600 dark:text-slate-300 font-bold px-4 py-3 rounded-xl transition-colors cursor-pointer"
                   >
                     <PackageSearch className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => handlePromoteCategory()}
-                    title="Go to Promotions"
+                    title={t('page.promoteTooltip')}
                     className="bg-[#f97316] hover:bg-[#ea580c] text-white font-bold px-5 py-3 rounded-xl transition-colors shadow-sm cursor-pointer"
                   >
                     <ArrowRight className="w-4 h-4" />
@@ -314,13 +337,13 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
 
       <ConfirmModal
         open={!!deleteTarget}
-        title={`Delete "${deleteTarget}"?`}
+        title={t('page.deleteModal.title', { name: deleteTarget })}
         message={
           deleteTargetCount > 0
-            ? `${deleteTargetCount} product${deleteTargetCount === 1 ? '' : 's'} still use this category. They'll be moved to "Uncategorized" and the category will be removed.`
-            : 'This category has no products. It will be removed.'
+            ? t('page.deleteModal.messageWithProducts', { count: deleteTargetCount })
+            : t('page.deleteModal.messageEmpty')
         }
-        confirmLabel={deleting ? 'Deleting...' : 'Delete Category'}
+        confirmLabel={deleting ? t('page.deleteModal.deletingLabel') : t('page.deleteModal.confirmLabel')}
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteTarget(null)}
         loading={deleting}

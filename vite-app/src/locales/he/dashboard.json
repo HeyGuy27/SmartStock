@@ -1,0 +1,71 @@
+{
+  "errors": {
+    "summaryLoad": "לא ניתן היה לטעון את סיכום לוח הבקרה: {{error}}",
+    "trendLoad": "לא ניתן היה לטעון את איתותי המגמה מבינה מלאכותית: {{error}}"
+  },
+  "banner": {
+    "inventoryWarning": "אזהרת מלאי",
+    "optimalLevels": "רמות מלאי תקינות",
+    "actionRequired": "נדרשת פעולה: {{count}} פריטים מתחת לסף המלאי.",
+    "allOptimal": "כל המלאי ברמה תקינה.",
+    "restockNow": "חדש מלאי עכשיו",
+    "shrinkageDetected": "זוהתה התכווצות מלאי",
+    "shrinkageWarning_one": "{{count}} מוצר מציג אובדן מלאי בלתי מוסבר.",
+    "shrinkageWarning_other": "{{count}} מוצרים מציגים אובדן מלאי בלתי מוסבר.",
+    "investigate": "בדוק"
+  },
+  "kpi": {
+    "viewPreviousMonth": "הצג חודש קודם",
+    "backToThisMonth": "חזרה לחודש הנוכחי",
+    "vsLastMonth": "לעומת החודש שעבר"
+  },
+  "stats": {
+    "totalSales": "סך המכירות",
+    "totalReturns": "סך ההחזרות",
+    "totalPurchase": "סך הרכישות",
+    "profit": "רווח"
+  },
+  "chart": {
+    "salesRevenueForecast": "תחזית הכנסות ממכירות",
+    "unitsSoldForecast": "תחזית יחידות שנמכרו",
+    "weekly": "שבועי",
+    "monthly": "חודשי",
+    "units": "יחידות",
+    "revenue": "הכנסות",
+    "actualSales": "מכירות בפועל",
+    "aiForecast": "תחזית בינה מלאכותית",
+    "unitsValue": "{{value}} יחידות",
+    "categories": "קטגוריות"
+  },
+  "limitSelector": {
+    "all": "הכל"
+  },
+  "topSelling": {
+    "title": "המוצרים הנמכרים ביותר",
+    "trend": "מגמה"
+  },
+  "deadStock": {
+    "title": "מלאי מת",
+    "daysUnsold": "{{count}} ימים ללא מכירה",
+    "empty": "לא זוהה מלאי מת."
+  },
+  "lowStock": {
+    "title": "מלאי נמוך",
+    "itemsLeft": "{{count}} נותרו",
+    "empty": "כל רמות המלאי תקינות."
+  },
+  "trends": {
+    "onTheRise": "במגמת עלייה",
+    "inDecline": "במגמת ירידה",
+    "noneRising": "אין כרגע מוצרים במגמת עלייה.",
+    "noneDeclining": "אין כרגע מוצרים במגמת ירידה."
+  },
+  "purchaseOrderModal": {
+    "title": "הזמנות רכש שנוצרו",
+    "expectedArrival": "הגעה צפויה תוך {{days}} ימים",
+    "totalOrderCost": "עלות ההזמנה הכוללת",
+    "orderedItems": "פריטים שהוזמנו",
+    "unitsOrdered": "{{count}} יחידות",
+    "closeAndProceed": "סגור והמשך"
+  }
+}

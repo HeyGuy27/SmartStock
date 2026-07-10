@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import Draggable from 'react-draggable';
 import { X, Bot } from 'lucide-react';
 import useAtlasChat from '../hooks/useAtlasChat';
@@ -9,6 +10,7 @@ import AtlasInputBar from './atlas/AtlasInputBar';
 // page. All conversation state/logic lives in useAtlasChat; this component is chrome only
 // (collapsed launcher button vs. expanded panel, drag behavior, sizing, header controls).
 const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadStockDays = 90 }) => {
+  const { t } = useTranslation('atlas');
   const [isOpen, setIsOpen] = useState(false);
   const draggableIconRef = useRef(null);
   const draggableChatRef = useRef(null);
@@ -44,7 +46,7 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadSt
 
               {/* Tooltip */}
               <div className="absolute right-full mr-4 top-1/2 -translate-y-1/2 bg-slate-800 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none hidden md:block">
-                Open Command Center
+                {t('widget.openTooltip')}
                 <div className="absolute top-1/2 -right-1 -translate-y-1/2 border-4 border-transparent border-l-slate-800"></div>
               </div>
             </button>
@@ -63,10 +65,10 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadSt
                   <Bot size={20} className="text-white" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-sm">Atlas Assistant</h3>
+                  <h3 className="font-semibold text-sm">{t('widget.title')}</h3>
                   <p className="text-xs text-blue-100 flex items-center gap-1">
                     <span className="w-2 h-2 rounded-full bg-green-400"></span>
-                    Online
+                    {t('widget.online')}
                   </p>
                 </div>
               </div>
@@ -74,7 +76,7 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadSt
                 <button
                   onClick={() => setTextSizeIndex(i => Math.max(0, i - 1))}
                   disabled={textSizeIndex === 0}
-                  title="Decrease text size"
+                  title={t('widget.decreaseTextSize')}
                   className="text-blue-100 hover:text-white text-xs font-bold w-7 h-7 flex items-center justify-center hover:bg-white/10 rounded-md transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   A-
@@ -82,7 +84,7 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadSt
                 <button
                   onClick={() => setTextSizeIndex(i => Math.min(TEXT_SIZES.length - 1, i + 1))}
                   disabled={textSizeIndex === TEXT_SIZES.length - 1}
-                  title="Increase text size"
+                  title={t('widget.increaseTextSize')}
                   className="text-blue-100 hover:text-white text-sm font-bold w-7 h-7 flex items-center justify-center hover:bg-white/10 rounded-md transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   A+

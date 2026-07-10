@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useTranslation, Trans } from 'react-i18next';
 import { ShieldAlert, Zap } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer, Cell } from 'recharts';
 import { InlineMath, BlockMath } from 'react-katex';
@@ -38,26 +39,29 @@ function buildBarChart(title, chartData) {
 
 // Given one { tool, data } read-only result, returns a chart element if that tool's data is
 // chart-able, or null otherwise. Only get_category_distribution and get_demand_forecast are
-// chart-able today — every other tool keeps its plain-text reply.
-function buildChartForToolResult(tool, data) {
+// chart-able today — every other tool keeps its plain-text reply. `t` is threaded in from the
+// hook (this is a module-level function, not a component, so it has no hook access of its own) —
+// the chart titles are developer-authored labels, not LLM output, so they're translated like any
+// other static string.
+function buildChartForToolResult(tool, data, t) {
   if (!data || data.error) return null;
 
   if (tool === 'get_category_distribution' && data.categories) {
     const chartData = data.categories.map((c) => ({ name: c.category, value: c.totalStock }));
-    return buildBarChart('Current Stock by Category', chartData);
+    return buildBarChart(t('charts.categoryDistribution'), chartData);
   }
 
   if (tool === 'get_demand_forecast') {
     if (data.multiple && data.products) {
       const chartData = data.products.map((p) => ({ name: p.name, value: p.predictedNext7 }));
-      return buildBarChart(`Predicted units next week — "${data.term}"`, chartData);
+      return buildBarChart(t('charts.demandMultiple', { term: data.term }), chartData);
     }
     if (data.predictedNext7 != null) {
       const chartData = [
         { name: 'Last 7 days', value: data.actualLast7 },
         { name: 'Next 7 days (predicted)', value: data.predictedNext7 },
       ];
-      return buildBarChart(`${data.name} — actual vs. predicted`, chartData);
+      return buildBarChart(t('charts.demandSingle', { name: data.name }), chartData);
     }
   }
 
@@ -69,6 +73,7 @@ function buildChartForToolResult(tool, data) {
 // independently, so they have separate conversations (not a shared live transcript) but identical
 // behavior, with zero duplicated logic.
 export default function useAtlasChat({ inventoryData, activityLogs, appState, handleAction, deadStockDays = 90 }) {
+  const { t } = useTranslation('atlas');
   const deadStockCount = inventoryData.filter(item => item.daysUnsold > deadStockDays).length;
   const hasDeadStock = deadStockCount > 0;
 
@@ -91,8 +96,13 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
           {
             id: 1,
             sender: 'atlas',
-            text: `Hi Guy, I noticed ${deadStockCount} items are sitting in storage for too long. Would you like to generate a 20% discount promotion to clear space?`,
-            options: ['Create Clearance Promo', 'Check Health Score', 'Audit Data', 'Audit Logs']
+            text: t('greeting.withDeadStock', { count: deadStockCount }),
+            options: [
+              { labelKey: 'options.createClearancePromo', query: 'Create Clearance Promo' },
+              { labelKey: 'options.checkHealthScore', query: 'Check Health Score' },
+              { labelKey: 'options.auditData', query: 'Audit Data' },
+              { labelKey: 'options.auditLogs', query: 'Audit Logs' },
+            ]
           }
         ]);
       } else {
@@ -100,8 +110,15 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
           {
             id: 1,
             sender: 'atlas',
-            text: "Hi there! I'm Atlas, your SmartStock Command Center. How can I assist you today?",
-            options: ['Check Health Score', 'Audit Data', 'Audit Logs', 'Smart Marketing', 'Calculate Restock', 'Category Distribution']
+            text: t('greeting.default'),
+            options: [
+              { labelKey: 'options.checkHealthScore', query: 'Check Health Score' },
+              { labelKey: 'options.auditData', query: 'Audit Data' },
+              { labelKey: 'options.auditLogs', query: 'Audit Logs' },
+              { labelKey: 'options.smartMarketing', query: 'Smart Marketing' },
+              { labelKey: 'options.calculateRestock', query: 'Calculate Restock' },
+              { labelKey: 'options.categoryDistribution', query: 'Category Distribution' },
+            ]
           }
         ]);
       }
@@ -166,14 +183,14 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
         const charts = [];
         if (Array.isArray(res.data)) {
           res.data.forEach((r, i) => {
-            const chart = buildChartForToolResult(r.tool, r.data);
+            const chart = buildChartForToolResult(r.tool, r.data, t);
             if (chart) charts.push(<div key={i}>{chart}</div>);
           });
         } else if (res.tool) {
-          const chart = buildChartForToolResult(res.tool, res.data);
+          const chart = buildChartForToolResult(res.tool, res.data, t);
           if (chart) charts.push(<div key="0">{chart}</div>);
         }
-        const replyText = res.reply || "I'm not sure how to help with that.";
+        const replyText = res.reply || t('fallbackReply');
         if (charts.length > 0) {
           addMessage('atlas', (
             <div className="space-y-3">
@@ -202,9 +219,9 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
     setIsThinking(true);
     try {
       const res = await confirmAssistantAction(toolCall);
-      addMessage('atlas', res.success ? 'Done.' : `Couldn't do that: ${res.error}`);
+      addMessage('atlas', res.success ? t('confirm.done') : t('confirm.failed', { error: res.error }));
     } catch (err) {
-      addMessage('atlas', `Something went wrong: ${err.message}`);
+      addMessage('atlas', t('confirm.error', { message: err.message }));
     } finally {
       setIsThinking(false);
     }
@@ -212,7 +229,7 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
 
   const handleCancelAction = (msgId) => {
     setMessages(prev => prev.map(m => (m.id === msgId ? { ...m, toolCall: null } : m)));
-    addMessage('atlas', "Okay, I won't do that.");
+    addMessage('atlas', t('confirm.cancelled'));
   };
 
   const processQuery = (query) => {
@@ -234,7 +251,7 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
       analysisFired = true;
       const totalItems = inventoryData.length;
       if (totalItems === 0) {
-        addMessage('atlas', "Your inventory is currently empty. Add items to calculate a health score.");
+        addMessage('atlas', t('analysis.health.empty'));
       } else {
         const outOfStock = inventoryData.filter(item => item.stock === 0).length;
         const deadStock = inventoryData.filter(item => item.daysUnsold > 20).length;
@@ -244,14 +261,14 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
 
         const healthScore = Math.max(0, Math.round(100 - outOfStockPenalty - deadStockPenalty));
 
-        let analysis = `**Warehouse Health Score: ${healthScore}/100**\n\n`;
-        analysis += `• Total Items: ${totalItems}\n`;
-        analysis += `• Out of Stock: ${outOfStock} items\n`;
-        analysis += `• Dead Stock (Unsold > 20 days): ${deadStock} items\n\n`;
+        let analysis = `${t('analysis.health.title', { score: healthScore })}\n\n`;
+        analysis += `• ${t('analysis.health.totalItems', { count: totalItems })}\n`;
+        analysis += `• ${t('analysis.health.outOfStock', { count: outOfStock })}\n`;
+        analysis += `• ${t('analysis.health.deadStock', { count: deadStock })}\n\n`;
 
-        if (healthScore >= 80) analysis += "Status: **Excellent**. Keep up the good work!";
-        else if (healthScore >= 50) analysis += "Status: **Needs Attention**. Consider promotions for dead stock.";
-        else analysis += "Status: **Critical**. Immediate action required on stockouts and dead inventory.";
+        if (healthScore >= 80) analysis += t('analysis.health.excellent');
+        else if (healthScore >= 50) analysis += t('analysis.health.needsAttention');
+        else analysis += t('analysis.health.critical');
 
         addMessage('atlas', analysis);
       }
@@ -266,24 +283,24 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
       inventoryData.forEach(item => {
         // Missing price
         if (!item.price || item.price === '$0.00' || item.price === 0) {
-          anomalies.push(`Item ID ${item.id} (${item.name}) is missing a valid price.`);
+          anomalies.push(t('analysis.audit.missingPrice', { id: item.id, name: item.name }));
         }
         // Duplicate names
         if (names.has(item.name)) {
-          anomalies.push(`Duplicate item name detected: "${item.name}".`);
+          anomalies.push(t('analysis.audit.duplicateName', { name: item.name }));
         }
         names.add(item.name);
         // Stock vs Threshold logic (e.g. stock is negative)
         if (item.stock < 0) {
-          anomalies.push(`Item ID ${item.id} (${item.name}) has negative stock (${item.stock}).`);
+          anomalies.push(t('analysis.audit.negativeStock', { id: item.id, name: item.name, stock: item.stock }));
         }
       });
 
       if (anomalies.length === 0) {
-        addMessage('atlas', 'Data Audit Complete. No anomalies found. Your inventory data looks clean!');
+        addMessage('atlas', t('analysis.audit.clean'));
       } else {
         const anomalyText = anomalies.map(a => `• ${a}`).join('\n');
-        addMessage('atlas', `**Data Audit Found ${anomalies.length} Issues:**\n\n${anomalyText}`);
+        addMessage('atlas', t('analysis.audit.foundIssues', { count: anomalies.length, list: anomalyText }));
       }
     }
 
@@ -301,9 +318,9 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
         });
 
         if (recentDeletions.length > 3) {
-          addMessage('atlas', `**Warning:** I found ${recentDeletions.length} deletions/downward adjustments in the last hour. You should review the Activity Logs.`);
+          addMessage('atlas', t('analysis.logAudit.warning', { count: recentDeletions.length }));
         } else {
-          addMessage('atlas', "The logs look okay. There haven't been more than 3 deletions or downward adjustments in the last hour.");
+          addMessage('atlas', t('analysis.logAudit.ok'));
         }
       } else {
         // Default Logic Audit: Look for large negative changes / anomalies across the whole log
@@ -314,17 +331,17 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
         });
 
         if (anomalies.length === 0) {
-          addMessage('atlas', 'Log Audit Complete. No suspicious spikes or large deletions detected recently.');
+          addMessage('atlas', t('analysis.logAudit.clean'));
         } else {
           const alertContent = (
             <div className="space-y-2 text-sm">
               <div className="font-semibold text-red-600 dark:text-red-400 flex items-center mb-2">
                 <ShieldAlert className="w-4 h-4 mr-1" />
-                Spikes Detected
+                {t('analysis.logAudit.spikesDetected')}
               </div>
               {anomalies.map(log => (
                 <div key={log.id} className="p-2 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800 rounded">
-                  <span className="font-medium">{log.timestamp}</span>: {log.user} modified {log.item} by {log.change}.
+                  <span className="font-medium">{log.timestamp}</span>: {t('analysis.logAudit.spikeLine', { user: log.user, item: log.item, change: log.change })}
                 </div>
               ))}
             </div>
@@ -338,7 +355,7 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
     else if (query.includes('who') || query.includes('when last')) {
       analysisFired = true;
       if (activityLogs.length === 0) {
-        addMessage('atlas', "No activity logs available.");
+        addMessage('atlas', t('noLogsAvailable'));
       } else {
         // Assumes logs are pre-sorted by newest, grab the first one
         const latestLog = activityLogs[0];
@@ -346,7 +363,12 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
 
         const content = (
           <p className="text-sm">
-            The last action was performed by <strong>{latestLog.user}</strong>. They executed a <strong>{latestLog.action}</strong> on {latestLog.item} at {time}.
+            <Trans
+              t={t}
+              i18nKey="analysis.lastAction"
+              values={{ user: latestLog.user, action: latestLog.action, item: latestLog.item, time }}
+              components={{ user: <strong />, action: <strong /> }}
+            />
           </p>
         );
         addMessage('atlas', content, 'jsx');
@@ -359,7 +381,7 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
       const deadStockItems = inventoryData.filter(item => item.daysUnsold > 20);
 
       if (deadStockItems.length === 0) {
-        addMessage('atlas', "Good news! You have no dead stock (items unsold for >20 days) that require promotions right now.");
+        addMessage('atlas', t('analysis.marketing.noneNeeded'));
       } else {
         const suggestions = deadStockItems.map(item => {
           // Optimal discount heuristics
@@ -384,13 +406,13 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
           <div className="space-y-3">
             <div className="font-medium text-blue-700 dark:text-blue-300 flex items-center border-b pb-2 dark:border-slate-700">
               <Zap className="w-4 h-4 mr-1" />
-              Smart Promotion Targets
+              {t('analysis.marketing.targetsTitle')}
             </div>
             {suggestions.map((item, idx) => (
               <div key={idx} className="flex flex-col gap-1 text-sm p-2 bg-slate-50 dark:bg-slate-800 rounded">
                 <div className="font-semibold">{item.name} ({item.id})</div>
-                <div className="text-slate-500 dark:text-slate-400">Unsold: {item.daysUnsold} days | Potential: {formatMoney(item.revenuePotential, appState.currency, appState.exchangeRateUsdToIls)}</div>
-                <div className="text-emerald-600 dark:text-emerald-400 font-medium">Suggested Discount: {item.suggestedDiscount}%</div>
+                <div className="text-slate-500 dark:text-slate-400">{t('analysis.marketing.unsoldLine', { days: item.daysUnsold, potential: formatMoney(item.revenuePotential, appState.currency, appState.exchangeRateUsdToIls) })}</div>
+                <div className="text-emerald-600 dark:text-emerald-400 font-medium">{t('analysis.marketing.suggestedDiscount', { percent: item.suggestedDiscount })}</div>
               </div>
             ))}
           </div>
@@ -421,13 +443,13 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
         const content = (
           <div className="space-y-3">
             <p className="text-sm">
-              For <strong>{matchedItem.name}</strong>, you currently have {matchedItem.stock} in stock.
+              <Trans t={t} i18nKey="analysis.restock.currentStock" values={{ name: matchedItem.name, stock: matchedItem.stock }} components={{ bold: <strong /> }} />
             </p>
             <div className="p-3 bg-white dark:bg-slate-800 rounded-lg shadow-inner overflow-x-auto my-2">
               <BlockMath math={`S_{new} = ${threshold} + 5 + \\lceil 0.1 \\cdot ${threshold} \\rceil = ${recommendedStock}`} />
             </div>
             <p className="text-sm">
-              You should order <strong>{neededUnits} units</strong> to reach the optimal safety level of {recommendedStock}.
+              <Trans t={t} i18nKey="analysis.restock.orderUnits" values={{ units: neededUnits, level: recommendedStock }} components={{ bold: <strong /> }} />
             </p>
           </div>
         );
@@ -439,24 +461,24 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
         const content = (
           <div className="space-y-3">
             <p className="text-sm">
-              I calculate restock levels using a dynamic algorithm designed to buffer against demand spikes. The formula is:
+              {t('analysis.restock.genericIntro')}
             </p>
             <div className="p-3 bg-white dark:bg-slate-800 rounded-lg shadow-inner overflow-x-auto my-2">
               <BlockMath math="S_{new} = T + 5 + \lceil 0.1 \cdot T \rceil" />
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Where <InlineMath math="S_{new}" /> is the recommended stock and <InlineMath math="T" /> is the threshold.
+              <Trans t={t} i18nKey="analysis.restock.formulaLegend" components={{ mathS: <InlineMath math="S_{new}" />, mathT: <InlineMath math="T" /> }} />
             </p>
 
             {imminentStockouts.length > 0 && (
               <div className="mt-4 p-3 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-md">
                 <div className="font-medium text-orange-700 dark:text-orange-400 text-sm mb-2 flex items-center">
                   <ShieldAlert className="w-4 h-4 mr-2" />
-                  Imminent Stockouts Detected
+                  {t('analysis.restock.imminentTitle')}
                 </div>
                 <ul className="text-xs space-y-1">
                   {imminentStockouts.map(item => (
-                    <li key={item.id}>• {item.name}: Stock is {item.stock} (Threshold: {item.threshold})</li>
+                    <li key={item.id}>• {t('analysis.restock.imminentLine', { name: item.name, stock: item.stock, threshold: item.threshold })}</li>
                   ))}
                 </ul>
               </div>
@@ -482,9 +504,9 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
       }));
 
       if (chartData.length === 0) {
-        addMessage('atlas', "No inventory data available to chart.");
+        addMessage('atlas', t('noChartData'));
       } else {
-        addMessage('atlas', buildBarChart('Current Stock by Category', chartData), 'jsx');
+        addMessage('atlas', buildBarChart(t('charts.categoryDistribution'), chartData), 'jsx');
       }
     }
 
@@ -496,13 +518,16 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
       const deadStock = inventoryData.filter(item => (parseInt(item.daysUnsold) || 0) > 90);
 
       if (deadStock.length === 0) {
-        addMessage('atlas', "I've analyzed the inventory: You currently have **no dead stock**. Everything has moved within the last 90 days.");
+        addMessage('atlas', t('analysis.deadStock.none'));
       } else {
         const topThree = deadStock.slice(0, 3).map(i => i.name).join(', ');
         addMessage('atlas',
-          `I found **${deadStock.length} items** that haven't sold in over 90 days, including: ${topThree}. This is tying up your capital. Should we create a clearance promotion?`,
+          t('analysis.deadStock.found', { count: deadStock.length, items: topThree }),
           'text',
-          ['Smart Marketing', 'Audit Data']
+          [
+            { labelKey: 'options.smartMarketing', query: 'Smart Marketing' },
+            { labelKey: 'options.auditData', query: 'Audit Data' },
+          ]
         );
       }
     }
@@ -516,35 +541,35 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
         // Standard Navigation paths
         if (query.includes('inventory') || query.includes('products') || query.includes('stock')) {
           handleAction({ type: 'NAVIGATE', payload: 'products' });
-          addMessage('atlas', 'Navigating to the Inventory page.');
+          addMessage('atlas', t('navigation.inventory'));
         }
         else if (query.includes('sales') || query.includes('report') || query.includes('revenue')) {
           handleAction({ type: 'NAVIGATE', payload: 'reports' });
-          addMessage('atlas', 'Navigating to Sales Reports.');
+          addMessage('atlas', t('navigation.sales'));
         }
         else if (query.includes('dashboard') || query.includes('home')) {
           handleAction({ type: 'NAVIGATE', payload: 'dashboard' });
-          addMessage('atlas', 'Navigating to Dashboard.');
+          addMessage('atlas', t('navigation.dashboard'));
         }
         else if ((query.includes('log') || query.includes('history')) && !query.includes('?')) {
           handleAction({ type: 'NAVIGATE', payload: 'logs' });
-          addMessage('atlas', 'Navigating to Activity Logs.');
+          addMessage('atlas', t('navigation.logs'));
         }
         else if (query.includes('promo') || query.includes('marketing') || query.includes('discount') || query.includes('clearance')) {
           handleAction({ type: 'NAVIGATE', payload: 'promotions' });
-          addMessage('atlas', 'Navigating to Promotions.');
+          addMessage('atlas', t('navigation.promotions'));
         }
         else if (query.includes('categor') || query.includes('tag')) {
           handleAction({ type: 'NAVIGATE', payload: 'categories' });
-          addMessage('atlas', 'Navigating to Categories.');
+          addMessage('atlas', t('navigation.categories'));
         }
         else if (query.includes('admin') || query.includes('user') || query.includes('employee')) {
           handleAction({ type: 'NAVIGATE', payload: 'admin' });
-          addMessage('atlas', 'Navigating to Admin Panel.');
+          addMessage('atlas', t('navigation.admin'));
         }
         else if (query.includes('setting') || query.includes('config') || query.includes('preference')) {
           handleAction({ type: 'NAVIGATE', payload: 'settings' });
-          addMessage('atlas', 'Navigating to Settings.');
+          addMessage('atlas', t('navigation.settings'));
         }
         else {
           fallbackHandler(query);
@@ -572,13 +597,13 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
       const content = (
         <div className="space-y-3">
           <p className="text-sm">
-            For <strong>{matchedItem.name}</strong>, you currently have {matchedItem.stock} in stock.
+            <Trans t={t} i18nKey="analysis.restock.currentStock" values={{ name: matchedItem.name, stock: matchedItem.stock }} components={{ bold: <strong /> }} />
           </p>
           <div className="p-3 bg-white dark:bg-slate-800 rounded-lg shadow-inner overflow-x-auto my-2">
             <BlockMath math={`S_{new} = ${threshold} + 5 + \\lceil 0.1 \\cdot ${threshold} \\rceil = ${recommendedStock}`} />
           </div>
           <p className="text-sm">
-            You should order <strong>{neededUnits} units</strong> to reach the optimal safety level of {recommendedStock}.
+            <Trans t={t} i18nKey="analysis.restock.orderUnits" values={{ units: neededUnits, level: recommendedStock }} components={{ bold: <strong /> }} />
           </p>
         </div>
       );
@@ -587,7 +612,11 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
     }
 
     // Fallback
-    addMessage('atlas', "I'm sorry, I didn't quite catch that. Try asking for 'Category Distribution', 'Audit Logs', or 'Calculate Restock'.", 'text', ['Audit Data', 'Calculate Restock', 'Category Distribution']);
+    addMessage('atlas', t('fallback'), 'text', [
+      { labelKey: 'options.auditData', query: 'Audit Data' },
+      { labelKey: 'options.calculateRestock', query: 'Calculate Restock' },
+      { labelKey: 'options.categoryDistribution', query: 'Category Distribution' },
+    ]);
   };
 
   const handleKeyDown = (e) => {

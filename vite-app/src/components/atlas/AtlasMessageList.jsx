@@ -1,10 +1,12 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Bot } from 'lucide-react';
 
 // Pure transcript renderer, shared by the floating widget (AtlasChat.jsx) and the full-page tab
 // (pages/AtlasPage.jsx). No knowledge of floating vs. full-page — the parent wraps this in its own
 // sized/scrollable container.
 const AtlasMessageList = ({ messages, isThinking, textSizeClass, renderText, messagesEndRef, onOptionClick, onConfirm, onCancel }) => {
+  const { t } = useTranslation('atlas');
   return (
     <>
       {messages.map((msg) => (
@@ -33,10 +35,10 @@ const AtlasMessageList = ({ messages, isThinking, textSizeClass, renderText, mes
                 {msg.options.map((opt, i) => (
                   <button
                     key={i}
-                    onClick={() => onOptionClick(opt)}
+                    onClick={() => onOptionClick(opt.query)}
                     className="text-xs bg-slate-100 hover:bg-blue-50 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 px-2.5 py-1.5 rounded-full transition-colors border border-slate-200 dark:border-slate-600"
                   >
-                    {opt}
+                    {t(opt.labelKey)}
                   </button>
                 ))}
               </div>
@@ -49,13 +51,13 @@ const AtlasMessageList = ({ messages, isThinking, textSizeClass, renderText, mes
                   onClick={() => onConfirm(msg.id, msg.toolCall)}
                   className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-full font-semibold transition-colors"
                 >
-                  Confirm
+                  {t('confirmButton')}
                 </button>
                 <button
                   onClick={() => onCancel(msg.id)}
                   className="text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-full transition-colors border border-slate-200 dark:border-slate-600"
                 >
-                  Cancel
+                  {t('cancelButton')}
                 </button>
               </div>
             )}
@@ -69,7 +71,7 @@ const AtlasMessageList = ({ messages, isThinking, textSizeClass, renderText, mes
             <Bot size={14} className="text-blue-600 dark:text-blue-400" />
           </div>
           <div className={`max-w-[85%] rounded-2xl px-4 py-3 ${textSizeClass} bg-white dark:bg-slate-800 text-slate-400 dark:text-slate-500 border border-slate-100 dark:border-slate-700 shadow-sm rounded-tl-sm italic`}>
-            Atlas is thinking…
+            {t('thinking')}
           </div>
         </div>
       )}

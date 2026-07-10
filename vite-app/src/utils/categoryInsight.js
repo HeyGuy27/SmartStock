@@ -1,29 +1,59 @@
 // Rule-based, data-driven replacement for a hardcoded aiInsight string per category.
 // Priority order (most operationally urgent first): out-of-stock > low overall health >
 // low-stock item > dead-stock risk > steady-state fallback.
-export function getCategoryInsight(catName, stats, formatMoneyFn) {
+export function getCategoryInsight(catName, stats, formatMoneyFn, t) {
   const { outOfStockCount, outOfStockItem, lowStockCount, lowStockItem, deadStockRisk, skus, value } = stats;
   const totalItems = skus;
   const healthyItems = totalItems - (lowStockCount || 0) - (outOfStockCount || 0);
   const healthPercentage = totalItems > 0 ? Math.round((healthyItems / totalItems) * 100) : 0;
 
   if (outOfStockCount === 1) {
-    return `${outOfStockItem.name} (${outOfStockItem.id}) is out of stock — restock immediately to avoid lost ${catName.toLowerCase()} sales.`;
+    return t('categoryInsight.singleOutOfStock', {
+      itemName: outOfStockItem.name,
+      itemId: outOfStockItem.id,
+      catNameLower: catName.toLowerCase(),
+    });
   }
   if (outOfStockCount > 1) {
-    return `${outOfStockCount} items in ${catName} are out of stock, including ${outOfStockItem.name} (${outOfStockItem.id}) — prioritize restocking this category.`;
+    return t('categoryInsight.multipleOutOfStock', {
+      count: outOfStockCount,
+      catName,
+      itemName: outOfStockItem.name,
+      itemId: outOfStockItem.id,
+    });
   }
   if (healthPercentage < 50) {
-    return `Inventory health is at ${healthPercentage}% — over half of ${catName}'s ${totalItems} SKUs are low or out of stock. Consider raising reorder thresholds.`;
+    return t('categoryInsight.lowHealth', {
+      healthPercentage,
+      catName,
+      totalItems,
+    });
   }
   if (lowStockCount === 1) {
-    return `${lowStockItem.name} (${lowStockItem.id}) is running low — schedule a restock before it stocks out.`;
+    return t('categoryInsight.singleLowStock', {
+      itemName: lowStockItem.name,
+      itemId: lowStockItem.id,
+    });
   }
   if (lowStockCount > 1) {
-    return `${lowStockCount} items in ${catName} are running low on stock, including ${lowStockItem.name} (${lowStockItem.id}).`;
+    return t('categoryInsight.multipleLowStock', {
+      count: lowStockCount,
+      catName,
+      itemName: lowStockItem.name,
+      itemId: lowStockItem.id,
+    });
   }
   if (deadStockRisk) {
-    return `${deadStockRisk.name} (${deadStockRisk.id}) hasn't sold in ${deadStockRisk.daysUnsold} days — consider a clearance discount to recover value.`;
+    return t('categoryInsight.deadStockRisk', {
+      itemName: deadStockRisk.name,
+      itemId: deadStockRisk.id,
+      days: deadStockRisk.daysUnsold,
+    });
   }
-  return `${catName} is in good shape: ${healthPercentage}% inventory health across ${totalItems} SKUs worth ${formatMoneyFn(value)}.`;
+  return t('categoryInsight.healthy', {
+    catName,
+    healthPercentage,
+    totalItems,
+    value: formatMoneyFn(value),
+  });
 }

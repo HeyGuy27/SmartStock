@@ -1,0 +1,41 @@
+{
+  "page": {
+    "searchPlaceholder": "Search across categories...",
+    "title": "Category Analytics",
+    "aiForecastingBadge": "AI Forecasting Active",
+    "subtitle": "Strategic overview of warehouse departments and inventory health.",
+    "addCategory": "Add Category",
+    "salesShare": "{{percent}}% of Inventory Value",
+    "forecastsPending": "Forecasts pending model retrain",
+    "editCategoryTooltip": "Edit category (icon, color, items)",
+    "deleteCategoryTooltip": "Delete category",
+    "totalSkus": "Total SKUs",
+    "totalValue": "Total Value",
+    "inventoryHealth": "Inventory Health",
+    "outOfStockLine": " ({{name}}) is <bold>Out of Stock</bold>.",
+    "lowStockLine": " ({{name}}) is in <bold>Low Stock</bold>.",
+    "deadStockRiskLine": " Is a <bold>Dead Stock Risk</bold> ({{days}} days).",
+    "aiStrategicInsight": "AI Strategic Insight",
+    "manageButton": "Manage",
+    "manageTooltip": "View this category's products on the Products page",
+    "moveTooltip": "Move products into this category",
+    "promoteTooltip": "Go to Promotions",
+    "deleteModal": {
+      "title": "Delete \"{{name}}\"?",
+      "messageWithProducts_one": "{{count}} product still uses this category. It'll be moved to \"Uncategorized\" and the category will be removed.",
+      "messageWithProducts_other": "{{count}} products still use this category. They'll be moved to \"Uncategorized\" and the category will be removed.",
+      "messageEmpty": "This category has no products. It will be removed.",
+      "confirmLabel": "Delete Category",
+      "deletingLabel": "Deleting..."
+    }
+  },
+  "categoryInsight": {
+    "singleOutOfStock": "{{itemName}} ({{itemId}}) is out of stock — restock immediately to avoid lost {{catNameLower}} sales.",
+    "multipleOutOfStock": "{{count}} items in {{catName}} are out of stock, including {{itemName}} ({{itemId}}) — prioritize restocking this category.",
+    "lowHealth": "Inventory health is at {{healthPercentage}}% — over half of {{catName}}'s {{totalItems}} SKUs are low or out of stock. Consider raising reorder thresholds.",
+    "singleLowStock": "{{itemName}} ({{itemId}}) is running low — schedule a restock before it stocks out.",
+    "multipleLowStock": "{{count}} items in {{catName}} are running low on stock, including {{itemName}} ({{itemId}}).",
+    "deadStockRisk": "{{itemName}} ({{itemId}}) hasn't sold in {{days}} days — consider a clearance discount to recover value.",
+    "healthy": "{{catName}} is in good shape: {{healthPercentage}}% inventory health across {{totalItems}} SKUs worth {{value}}."
+  }
+}

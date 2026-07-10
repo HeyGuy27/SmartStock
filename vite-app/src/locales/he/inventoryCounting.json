@@ -1,0 +1,53 @@
+{
+  "header": {
+    "searchPlaceholder": "חיפוש מוצרים לספירה...",
+    "title": "ספירת מלאי",
+    "subtitle": "בצעו ספירה פיזית של מוצרים והשוו למלאי הרשום במערכת — חוסרים מהווים אישור לכיחוש בפועל, ואין צורך להמתין לזיהוי אוטומטי."
+  },
+  "info": {
+    "pre": "החנות גם מריצה ברקע ספירת מחזור שבועית אוטומטית (המדמה סריקת RFID) — לתוצאותיה ראו את יומני הפעילות או ההתראות. השתמשו ב",
+    "scanToCount": "סריקה לספירה",
+    "post": "או הקלידו כמויות ישירות עבור ספירות ידניות/אד-הוק."
+  },
+  "results": {
+    "title": "תוצאות ההגשה האחרונה",
+    "verified_one": "פריט אחד אומת",
+    "verified_other": "{{count}} פריטים אומתו",
+    "shortagesFound_one": "אי-התאמה אחת נמצאה",
+    "shortagesFound_other": "{{count}} אי-התאמות נמצאו",
+    "overagesFound_one": "עודף אחד נמצא",
+    "overagesFound_other": "{{count}} עודפים נמצאו",
+    "unitsSuffix": " ({{units}} יחידות)",
+    "shortageDetail": "חומרה: {{severity}} — נוצרה התראת כיחוש",
+    "overageDetail": "נרשם כתיקון מלאי"
+  },
+  "filters": {
+    "label": "מסננים:",
+    "allCategories": "כל הקטגוריות",
+    "searchPlaceholder": "חיפוש לפי שם או מק\"ט..."
+  },
+  "scanButton": "סריקה לספירה",
+  "table": {
+    "productInfo": "פרטי מוצר",
+    "category": "קטגוריה",
+    "systemStock": "מלאי במערכת",
+    "countedQty": "כמות שנספרה",
+    "discrepancy": "פער",
+    "code": "קוד",
+    "matches": "תואם",
+    "missing": "חסרים",
+    "found": "נמצאו",
+    "viewCode": "הצגת קוד לסריקה"
+  },
+  "note": {
+    "label": "הערת מפגש (אופציונלי)",
+    "placeholder": "לדוגמה: ספירת מחזור רבעון 2 2029",
+    "submitting": "שולח...",
+    "submitCount_one": "שליחת ספירה (פריט אחד)",
+    "submitCount_other": "שליחת ספירה ({{count}} פריטים)"
+  },
+  "scan": {
+    "unrecognized": "קוד לא מזוהה: {{code}}",
+    "scanned": "נסרק: {{name}} — הספירה כעת {{tally}}"
+  }
+}

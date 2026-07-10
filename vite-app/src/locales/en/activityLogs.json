@@ -1,0 +1,37 @@
+{
+  "header": {
+    "title": "Activity Logs",
+    "liveUpdates": "Live Updates",
+    "subtitle": "Tracking all inventory movements and system changes for security and transparency."
+  },
+  "actions": {
+    "searchPlaceholder": "Search logs by keyword or SKU...",
+    "export": "Export",
+    "clearLogs": "Clear Logs"
+  },
+  "filters": {
+    "last24Hours": "Last 24 Hours",
+    "allUsers": "All Users",
+    "allActionTypes": "All Action Types"
+  },
+  "table": {
+    "timestamp": "Timestamp",
+    "user": "User",
+    "action": "Action",
+    "itemSku": "Item (SKU)",
+    "change": "Change",
+    "deviceId": "Device ID"
+  },
+  "empty": {
+    "title": "No activity logs found",
+    "message": "We couldn't find any logs matching \"{{query}}\" or the active filters.",
+    "clearSearch": "Clear Search"
+  },
+  "clearLogsModal": {
+    "title": "Clear all activity logs?",
+    "message": "This permanently deletes every log entry (restocks, product changes, etc). Inventory, sales history, and the AI training data are not affected.",
+    "cancel": "Cancel",
+    "confirm": "Clear Logs",
+    "clearing": "Clearing..."
+  }
+}

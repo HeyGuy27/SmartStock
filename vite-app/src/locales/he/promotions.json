@@ -1,0 +1,60 @@
+{
+  "header": {
+    "searchPlaceholder": "חיפוש מבצעים...",
+    "title": "ניהול מבצעים",
+    "subtitle": "ניהול הנחות וקמפיינים אוטומטיים.",
+    "createButton": "יצירת מבצע"
+  },
+  "summary": {
+    "activePromotions": "מבצעים פעילים",
+    "promotionRevenue": "הכנסות ממבצעים",
+    "deadStockRisk": "סיכון מלאי מת"
+  },
+  "aiSuggestions": {
+    "title": "קמפיינים מוצעים על ידי AI",
+    "unsoldFor": "ללא מכירה {{days}} ימים",
+    "detectedThat": "זיהינו כי",
+    "hasntSold": "לא נמכר במשך {{days}} ימים. מוצעת",
+    "discountLabel": "הנחת {{discount}}",
+    "toClear": "כדי לפנות {{units}} יחידות ולהחזיר",
+    "approve": "אישור וסנכרון",
+    "dismiss": "התעלמות",
+    "empty": "אין כרגע המלצות AI. כל רמות המלאי תקינות!"
+  },
+  "table": {
+    "title": "קמפיינים פעילים",
+    "campaignName": "שם קמפיין",
+    "product": "מוצר",
+    "discount": "הנחה",
+    "duration": "משך זמן",
+    "status": "סטטוס",
+    "performance": "ביצועים",
+    "empty": "עדיין אין קמפיינים — אשרו המלצת AI או צרו אחד למעלה.",
+    "active": "פעיל",
+    "ended": "הסתיים",
+    "endButton": "סיום",
+    "reactivate": "הפעלה מחדש",
+    "deletePermanently": "מחיקה לצמיתות",
+    "uses_one": "שימוש אחד",
+    "uses_other": "{{count}} שימושים"
+  },
+  "createModal": {
+    "title": "יצירת מבצע",
+    "selectProduct": "בחירת מוצר",
+    "selectProductPlaceholder": "בחר מוצר...",
+    "discountLabel": "הנחה (%)",
+    "discountPlaceholder": "לדוגמה: 15",
+    "expiryLabel": "תאריך תפוגה",
+    "targetSystem": "מערכת יעד",
+    "inStorePos": "קופה בחנות",
+    "onlineStore": "חנות מקוונת",
+    "mobileApp": "אפליקציה סלולרית",
+    "cancel": "ביטול",
+    "createCampaign": "יצירת קמפיין"
+  },
+  "deleteModal": {
+    "title": "למחוק את המבצע?",
+    "message": "פעולה זו מסירה לצמיתות את הקמפיין שהסתיים. לא ניתן לבטל פעולה זו.",
+    "confirm": "מחיקה"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "page": {
+    "searchPlaceholder": "חיפוש בכל הקטגוריות...",
+    "title": "ניתוח קטגוריות",
+    "aiForecastingBadge": "תחזיות AI פעילות",
+    "subtitle": "סקירה אסטרטגית של מחלקות המחסן ומצב המלאי.",
+    "addCategory": "הוספת קטגוריה",
+    "salesShare": "{{percent}}% מערך המלאי",
+    "forecastsPending": "תחזיות ממתינות לאימון מחדש של המודל",
+    "editCategoryTooltip": "עריכת קטגוריה (סמל, צבע, פריטים)",
+    "deleteCategoryTooltip": "מחיקת קטגוריה",
+    "totalSkus": "סה\"כ מק\"טים",
+    "totalValue": "ערך כולל",
+    "inventoryHealth": "בריאות המלאי",
+    "outOfStockLine": " ({{name}}) <bold>אזל מהמלאי</bold>.",
+    "lowStockLine": " ({{name}}) נמצא ב<bold>מלאי נמוך</bold>.",
+    "deadStockRiskLine": " מהווה <bold>סיכון למלאי מת</bold> ({{days}} ימים).",
+    "aiStrategicInsight": "תובנה אסטרטגית של AI",
+    "manageButton": "ניהול",
+    "manageTooltip": "צפייה במוצרי קטגוריה זו בדף המוצרים",
+    "moveTooltip": "העברת מוצרים לקטגוריה זו",
+    "promoteTooltip": "מעבר למבצעים",
+    "deleteModal": {
+      "title": "למחוק את \"{{name}}\"?",
+      "messageWithProducts_one": "מוצר אחד עדיין משתמש בקטגוריה זו. הוא יועבר ל\"ללא קטגוריה\" והקטגוריה תוסר.",
+      "messageWithProducts_other": "{{count}} מוצרים עדיין משתמשים בקטגוריה זו. הם יועברו ל\"ללא קטגוריה\" והקטגוריה תוסר.",
+      "messageEmpty": "לקטגוריה זו אין מוצרים. היא תוסר.",
+      "confirmLabel": "מחיקת קטגוריה",
+      "deletingLabel": "מוחק..."
+    }
+  },
+  "categoryInsight": {
+    "singleOutOfStock": "{{itemName}} ({{itemId}}) אזל מהמלאי — יש לחדש מלאי מיידית כדי למנוע אובדן מכירות בקטגוריית {{catNameLower}}.",
+    "multipleOutOfStock": "{{count}} פריטים בקטגוריית {{catName}} אזלו מהמלאי, כולל {{itemName}} ({{itemId}}) — יש לתעדף חידוש מלאי לקטגוריה זו.",
+    "lowHealth": "בריאות המלאי עומדת על {{healthPercentage}}% — למעלה ממחצית מ-{{totalItems}} המק\"טים בקטגוריית {{catName}} במלאי נמוך או אזלו. מומלץ להעלות את סף החידוש.",
+    "singleLowStock": "{{itemName}} ({{itemId}}) במלאי נמוך — יש לתזמן חידוש מלאי לפני שהוא יאזל.",
+    "multipleLowStock": "{{count}} פריטים בקטגוריית {{catName}} נמצאים במלאי נמוך, כולל {{itemName}} ({{itemId}}).",
+    "deadStockRisk": "{{itemName}} ({{itemId}}) לא נמכר כבר {{days}} ימים — מומלץ לשקול הנחת חיסול כדי לממש את הערך.",
+    "healthy": "{{catName}} במצב טוב: {{healthPercentage}}% בריאות מלאי על פני {{totalItems}} מק\"טים בשווי {{value}}."
+  }
+}

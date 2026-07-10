@@ -1,0 +1,71 @@
+{
+  "errors": {
+    "summaryLoad": "Could not load live dashboard summary: {{error}}",
+    "trendLoad": "Could not load AI trend signals: {{error}}"
+  },
+  "banner": {
+    "inventoryWarning": "Inventory Warning",
+    "optimalLevels": "Optimal Levels",
+    "actionRequired": "Action required: {{count}} items below threshold.",
+    "allOptimal": "All stocks are optimal.",
+    "restockNow": "Restock Now",
+    "shrinkageDetected": "Shrinkage Detected",
+    "shrinkageWarning_one": "{{count}} product showing unexplained inventory loss.",
+    "shrinkageWarning_other": "{{count}} products showing unexplained inventory loss.",
+    "investigate": "Investigate"
+  },
+  "kpi": {
+    "viewPreviousMonth": "View Previous Month",
+    "backToThisMonth": "Back to This Month",
+    "vsLastMonth": "vs last month"
+  },
+  "stats": {
+    "totalSales": "Total Sales",
+    "totalReturns": "Total Returns",
+    "totalPurchase": "Total Purchase",
+    "profit": "Profit"
+  },
+  "chart": {
+    "salesRevenueForecast": "Sales Revenue Forecast",
+    "unitsSoldForecast": "Units Sold Forecast",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "units": "Units",
+    "revenue": "Revenue",
+    "actualSales": "Actual Sales",
+    "aiForecast": "AI Forecast",
+    "unitsValue": "{{value}} units",
+    "categories": "Categories"
+  },
+  "limitSelector": {
+    "all": "All"
+  },
+  "topSelling": {
+    "title": "Top Selling",
+    "trend": "Trend"
+  },
+  "deadStock": {
+    "title": "Dead Stock",
+    "daysUnsold": "{{count}} days unsold",
+    "empty": "No dead stock detected."
+  },
+  "lowStock": {
+    "title": "Low Stock",
+    "itemsLeft": "{{count}} left",
+    "empty": "All stock levels optimal."
+  },
+  "trends": {
+    "onTheRise": "On the Rise",
+    "inDecline": "In Decline",
+    "noneRising": "No products trending up right now.",
+    "noneDeclining": "No products trending down right now."
+  },
+  "purchaseOrderModal": {
+    "title": "Generated Purchase Orders",
+    "expectedArrival": "Expected arrival in {{days}} days",
+    "totalOrderCost": "Total Order Cost",
+    "orderedItems": "Ordered Items",
+    "unitsOrdered": "{{count}} units",
+    "closeAndProceed": "Close & Proceed"
+  }
+}

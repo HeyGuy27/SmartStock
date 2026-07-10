@@ -1,0 +1,107 @@
+{
+  "addCategory": {
+    "title": "Add Category",
+    "nameLabel": "Name",
+    "namePlaceholder": "e.g. Toys",
+    "iconLabel": "Icon",
+    "colorLabel": "Color",
+    "assignProductsLabel": "Assign products now (optional)",
+    "errorNameRequired": "Category name is required.",
+    "cancel": "Cancel",
+    "create": "Create Category",
+    "creating": "Creating..."
+  },
+  "editCategory": {
+    "title": "Edit {{name}}",
+    "iconLabel": "Icon",
+    "colorLabel": "Color",
+    "productsInCategory": "Products in this category ({{count}})",
+    "noProducts": "No products in this category.",
+    "removeTooltip": "Remove from this category (moves to Uncategorized)",
+    "close": "Close",
+    "save": "Save Icon & Color",
+    "saving": "Saving..."
+  },
+  "barcodeScanner": {
+    "title": "Scan to Count",
+    "permissionDenied": "Camera permission denied. Allow camera access to scan codes.",
+    "cameraError": "Could not access camera: {{message}}",
+    "hint": "Point the camera at a product's QR code — each scan adds 1 to that product's counted quantity.",
+    "done": "Done Scanning"
+  },
+  "moveProducts": {
+    "title": "Move Products into {{category}}",
+    "errorSelectAtLeastOne": "Select at least one product to move.",
+    "cancel": "Cancel",
+    "move": "Move Products",
+    "moving": "Moving..."
+  },
+  "productInsight": {
+    "defaultTitle": "Product Insight",
+    "trendRising": "Rising demand",
+    "trendDeclining": "Declining demand",
+    "trendStable": "Stable demand",
+    "lowStockTitle": "Running low on stock",
+    "lowStockDesc": "Only {{stock}} units left — below the restock threshold of {{threshold}}.",
+    "deadStockTitle": "Not selling — dead stock risk",
+    "deadStockDesc": "No sales in {{days}} days. Consider a promotion or markdown.",
+    "shrinkageTitle": "Unaccounted inventory loss",
+    "anomalySpikeTitle": "Unusual sales spike",
+    "anomalyDropTitle": "Unusual sales drop",
+    "loadingForecast": "Loading AI forecast…",
+    "loadForecastError": "Could not load forecast: {{error}}",
+    "skuLabel": "SKU",
+    "categoryLabel": "Category",
+    "currentStockLabel": "Current Stock",
+    "priceLabel": "Price",
+    "thresholdAbbr": "/ TH {{threshold}}",
+    "daysOfStockLeft": "~{{days}} days of stock left",
+    "unitsValue": "{{value}} units",
+    "actualLabel": "Actual",
+    "aiForecastLabel": "AI Forecast",
+    "aiRecommendationLabel": "AI Restock Recommendation",
+    "recentActivityLabel": "Recent Activity",
+    "loadingActivity": "Loading recent activity…",
+    "noActivity": "No recent activity recorded for this product."
+  },
+  "productQr": {
+    "title": "Scannable Code",
+    "qrAlt": "QR code for {{id}}",
+    "generating": "Generating...",
+    "instructions": "Display this on another device's screen and use \"Scan to Count\" on the Stock Counts page to test scanning it."
+  },
+  "productSales": {
+    "defaultTitle": "Sales History",
+    "loading": "Loading sales history…",
+    "loadError": "Could not load sales history: {{error}}",
+    "skuLabel": "SKU",
+    "categoryLabel": "Category",
+    "priceLabel": "Price",
+    "marginLabel": "Margin",
+    "allTimeRevenue": "All-Time Revenue",
+    "allTimeProfit": "All-Time Profit",
+    "unitsSold": "Units Sold",
+    "categoryShareText": "Accounts for <bold>{{share}}%</bold> of all {{category}} revenue.",
+    "quarterlyRevenueProfit": "Revenue & Profit by Quarter",
+    "quarterlyTooltip": "Historical data only. Profit = revenue minus a modeled per-product cost estimate, not an AI prediction."
+  },
+  "stockDecrease": {
+    "question": "Why is stock decreasing?",
+    "summary_one": "{{item}} — {{count}} unit",
+    "summary_other": "{{item}} — {{count}} units",
+    "correctionTitle": "Correction / miscount",
+    "correctionDesc": "Routine adjustment, nothing missing.",
+    "missingTitle": "Missing / suspected theft",
+    "missingDesc": "Flags this for shrinkage tracking.",
+    "notePlaceholder": "Optional note...",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "saving": "Saving..."
+  },
+  "productMultiSelect": {
+    "searchPlaceholder": "Search products by name or SKU...",
+    "noMatches": "No matching products.",
+    "selectedCount_one": "{{count}} selected",
+    "selectedCount_other": "{{count}} selected"
+  }
+}

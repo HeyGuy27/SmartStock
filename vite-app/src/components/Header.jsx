@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronDown, Bell, AlertTriangle, Clock, Settings, LogOut, CheckCircle2, Building2, TrendingUp, TrendingDown, ShieldAlert, ArrowRight, Trash2 } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import ProductInsightModal from './ProductInsightModal';
@@ -11,6 +12,7 @@ const ALERT_ICONS = {
 };
 
 export default function Header() {
+  const { t } = useTranslation('common');
   const { currentUser, onLogout, inventoryData, setCurrentPage, deadStockDays = 90, serverAlerts = [], onMarkAlertRead, onClearAllAlerts } = useAuth();
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -56,10 +58,10 @@ export default function Header() {
       <div className="flex items-center gap-6 flex-1">
         <div
           className="flex items-center gap-2 px-2 py-1 rounded-md border border-transparent"
-          title="Multi-branch support isn't built yet — single branch for now"
+          title={t('header.branchTooltip')}
         >
           <Building2 size={16} className="text-slate-400 dark:text-slate-500" />
-          <span className="text-sm font-medium text-slate-500 dark:text-slate-400">HQ Branch</span>
+          <span className="text-sm font-medium text-slate-500 dark:text-slate-400">{t('header.hqBranch')}</span>
         </div>
       </div>
 
@@ -70,7 +72,7 @@ export default function Header() {
              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
           </div>
-          <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest leading-none mt-px whitespace-nowrap">System Status: Online <span className="text-slate-300 dark:text-slate-600 mx-1">|</span> API Latency: 24ms</span>
+          <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest leading-none mt-px whitespace-nowrap">{t('header.systemStatusOnline')} <span className="text-slate-300 dark:text-slate-600 mx-1">|</span> {t('header.apiLatency')}</span>
         </div>
 
         {/* Notifications */}
@@ -90,13 +92,13 @@ export default function Header() {
           {isNotifOpen && (
             <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-700 overflow-hidden z-50 animate-in fade-in zoom-in duration-150">
               <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
-                <h4 className="font-bold text-sm text-slate-800 dark:text-slate-200">Notifications</h4>
+                <h4 className="font-bold text-sm text-slate-800 dark:text-slate-200">{t('header.notificationsTitle')}</h4>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">{alertCount} active</span>
+                  <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">{t('header.activeCount', { count: alertCount })}</span>
                   {serverAlerts.length > 0 && (
                     <button
                       onClick={() => setIsClearConfirmOpen(true)}
-                      title="Clear all alerts"
+                      title={t('header.clearAlertsTooltip')}
                       className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors cursor-pointer"
                     >
                       <Trash2 size={13} />
@@ -108,7 +110,7 @@ export default function Header() {
                 {alertCount === 0 && (
                   <div className="p-6 flex flex-col items-center text-center gap-2">
                     <CheckCircle2 className="w-8 h-8 text-green-500" />
-                    <p className="text-sm font-medium text-slate-500 dark:text-slate-400">You're all caught up! No active alerts.</p>
+                    <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{t('header.allCaughtUp')}</p>
                   </div>
                 )}
                 {lowStockItems.map(item => (
@@ -119,8 +121,8 @@ export default function Header() {
                   >
                     <AlertTriangle className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">{item.name} is low on stock</p>
-                      <p className="text-xs text-slate-400 dark:text-slate-500">{item.stock} left (threshold {item.threshold}) &middot; {item.id}</p>
+                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">{t('header.lowStockAlert', { name: item.name })}</p>
+                      <p className="text-xs text-slate-400 dark:text-slate-500">{t('header.lowStockDetail', { stock: item.stock, threshold: item.threshold, id: item.id })}</p>
                     </div>
                   </button>
                 ))}
@@ -132,8 +134,8 @@ export default function Header() {
                   >
                     <Clock className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">{item.name} is at dead-stock risk</p>
-                      <p className="text-xs text-slate-400 dark:text-slate-500">{item.daysUnsold} days unsold &middot; {item.id}</p>
+                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">{t('header.deadStockAlert', { name: item.name })}</p>
+                      <p className="text-xs text-slate-400 dark:text-slate-500">{t('header.deadStockDetail', { days: item.daysUnsold, id: item.id })}</p>
                     </div>
                   </button>
                 ))}
@@ -159,7 +161,7 @@ export default function Header() {
                   onClick={() => goTo('alerts')}
                   className="w-full text-center px-4 py-2.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors cursor-pointer border-t border-slate-100 dark:border-slate-700 flex items-center justify-center gap-1.5"
                 >
-                  View all alerts <ArrowRight size={12} />
+                  {t('header.viewAllAlerts')} <ArrowRight size={12} />
                 </button>
               )}
             </div>
@@ -174,9 +176,9 @@ export default function Header() {
 
         <ConfirmModal
           open={isClearConfirmOpen}
-          title="Clear all alerts?"
-          message="This permanently deletes every sales-anomaly and shrinkage alert. Low-stock and dead-stock warnings are based on live inventory and are not affected."
-          confirmLabel="Clear All"
+          title={t('header.clearAlertsTitle')}
+          message={t('header.clearAlertsMessage')}
+          confirmLabel={t('header.clearAllLabel')}
           onCancel={() => setIsClearConfirmOpen(false)}
           onConfirm={() => { onClearAllAlerts?.(); setIsClearConfirmOpen(false); }}
         />
@@ -190,11 +192,11 @@ export default function Header() {
             className="flex items-center gap-3 cursor-pointer pl-2"
           >
             <div className="hidden sm:flex flex-col items-end right-align mr-1">
-              <span className="text-sm font-bold text-slate-800 dark:text-slate-200 leading-none">{currentUser?.name || 'Guest'}</span>
+              <span className="text-sm font-bold text-slate-800 dark:text-slate-200 leading-none">{currentUser?.name || t('header.guest')}</span>
               <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase mt-1">{currentUser?.role || ''}</span>
             </div>
             <div className="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 font-bold overflow-hidden shrink-0">
-              <img src={currentUser?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?.name || 'Guest'}`} alt="Profile" />
+              <img src={currentUser?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?.name || 'Guest'}`} alt={t('header.profileAlt')} />
             </div>
             <ChevronDown size={14} className="text-slate-500 dark:text-slate-400" />
           </button>
@@ -202,20 +204,20 @@ export default function Header() {
           {isProfileOpen && (
             <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-700 overflow-hidden z-50 animate-in fade-in zoom-in duration-150">
               <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700">
-                <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{currentUser?.name || 'Guest'}</p>
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{currentUser?.name || t('header.guest')}</p>
                 <p className="text-xs text-slate-400 dark:text-slate-500 truncate">{currentUser?.email || ''}</p>
               </div>
               <button
                 onClick={() => goTo('settings')}
                 className="w-full text-left px-4 py-3 flex items-center gap-3 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors cursor-pointer"
               >
-                <Settings className="w-4 h-4" /> Account Settings
+                <Settings className="w-4 h-4" /> {t('header.accountSettings')}
               </button>
               <button
                 onClick={() => { setIsProfileOpen(false); onLogout(); }}
                 className="w-full text-left px-4 py-3 flex items-center gap-3 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors cursor-pointer"
               >
-                <LogOut className="w-4 h-4" /> Log out
+                <LogOut className="w-4 h-4" /> {t('header.logout')}
               </button>
             </div>
           )}

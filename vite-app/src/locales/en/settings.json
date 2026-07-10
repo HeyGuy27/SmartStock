@@ -1,0 +1,84 @@
+{
+  "tabs": {
+    "profile": "Profile Settings",
+    "notifications": "Notifications",
+    "display": "Display & Appearance",
+    "security": "Security & Access"
+  },
+  "header": {
+    "title": "Account Settings",
+    "subtitle": "Manage your personal preferences, notifications, and security."
+  },
+  "profile": {
+    "heading": "Personal Information",
+    "editPhoto": "Edit Photo",
+    "changeAvatar": "Change Avatar",
+    "avatarHint": "JPG, GIF or PNG. 1MB max.",
+    "fullName": "Full Name",
+    "systemRole": "System Role",
+    "emailAddress": "Email Address",
+    "avatarTooLarge": "Image must be 1MB or smaller."
+  },
+  "notifications": {
+    "heading": "Notification Preferences",
+    "items": {
+      "lowStock": { "title": "Low Stock Alerts", "desc": "Get notified when items drop below safety thresholds." },
+      "dailySales": { "title": "Daily Sales Summary", "desc": "Receive an end-of-day digest of crucial sales metrics." },
+      "deadStock": { "title": "Dead Stock Updates", "desc": "Weekly reporting on stagnant inventory risks." }
+    }
+  },
+  "display": {
+    "heading": "Interface Preferences",
+    "colorTheme": "Color Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "regionalFinancial": "Regional & Financial",
+    "simulation": {
+      "title": "Store Simulation",
+      "desc": "Runs a live, accelerated store: real simulated sales, restocks, and seasonal demand — feeding straight back into the same data the AI model trains on.",
+      "inStoreDate": "In-store date:",
+      "speed": "Speed"
+    }
+  },
+  "speed": {
+    "slow": { "label": "Slow", "hint": "1 day / 10s — ~1 year in 12.5 min" },
+    "normal": { "label": "Normal", "hint": "1 day / 3s — ~1 year in 18 min" },
+    "fast": { "label": "Fast", "hint": "1 day / 1s — ~1 year in 6 min" }
+  },
+  "security": {
+    "heading": "Security & Access",
+    "password": {
+      "title": "Account Password",
+      "lastChanged": "Last changed 3 months ago.",
+      "changeButton": "Change Password"
+    },
+    "sessions": {
+      "heading": "Active Sessions",
+      "currentBadge": "Current",
+      "currentSubtitle": "HQ Branch • IP: 192.168.1.105",
+      "currentTooltip": "This is your current session — can't revoke it from here",
+      "exampleSubtitle": "Example session — device/session tracking isn't built yet",
+      "exampleTooltip": "Session tracking isn't built yet"
+    }
+  },
+  "save": {
+    "saving": "Saving...",
+    "saveChanges": "Save Changes"
+  },
+  "toast": {
+    "savedTitle": "Settings Saved",
+    "savedSubtitle": "Your preferences have been successfully updated.",
+    "errorTitle": "Could not save"
+  },
+  "changePassword": {
+    "title": "Change Password",
+    "current": "Current Password",
+    "new": "New Password",
+    "confirm": "Confirm New Password",
+    "mismatch": "New password and confirmation do not match.",
+    "updating": "Updating...",
+    "update": "Update Password",
+    "success": "Password updated"
+  }
+}
