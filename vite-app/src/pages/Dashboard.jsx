@@ -220,14 +220,14 @@ const Dashboard = ({
 
         {/* Charts Section */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
-          <div className="lg:col-span-2 bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100 dark:border-slate-700">
-            <div className="flex justify-between items-center mb-8">
-              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                {chartMode === 'revenue' ? <DollarSign className="w-5 h-5 text-blue-500" /> : <Box className="w-5 h-5 text-blue-500" />}
+          <div className="lg:col-span-2 bg-white dark:bg-slate-800 rounded-[32px] p-5 sm:p-8 shadow-sm border border-slate-100 dark:border-slate-700">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-8">
+              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 whitespace-nowrap">
+                {chartMode === 'revenue' ? <DollarSign className="w-5 h-5 text-blue-500 shrink-0" /> : <Box className="w-5 h-5 text-blue-500 shrink-0" />}
                 {chartMode === 'revenue' ? t('chart.salesRevenueForecast') : t('chart.unitsSoldForecast')}
                 {isForecastLoading && <Loader2 className="w-4 h-4 text-slate-300 dark:text-slate-500 animate-spin" />}
               </h3>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <div className="flex bg-slate-100 dark:bg-slate-700 p-1 rounded-xl">
                   <button onClick={() => setChartPeriod?.('weekly')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${chartPeriod === 'weekly' ? 'bg-white shadow-sm text-slate-800' : 'text-slate-400'}`}>{t('chart.weekly')}</button>
                   <button onClick={() => setChartPeriod?.('monthly')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${chartPeriod === 'monthly' ? 'bg-white shadow-sm text-slate-800' : 'text-slate-400'}`}>{t('chart.monthly')}</button>

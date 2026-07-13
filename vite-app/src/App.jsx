@@ -54,6 +54,7 @@ function App() {
   const [forecastError, setForecastError] = useState('');
   const [isForecastLoading, setIsForecastLoading] = useState(false);
   const [serverAlerts, setServerAlerts] = useState([]);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Blocks Atlas's own NAVIGATE action (and anything else calling setCurrentPage) from sending a
   // worker to a page their role can't see — Sidebar already hides the links, but this closes the
@@ -253,9 +254,9 @@ function App() {
   if (!authToken) return <Login onLogin={handleLogin} />;
 
   return (
-    <AuthContext.Provider value={{ currentUser, setCurrentUser, onLogout: handleLogout, inventoryData, setCurrentPage, deadStockDays: appSettings.deadStockDays, serverAlerts, onMarkAlertRead: handleMarkAlertRead, onClearAllAlerts: handleClearAllAlerts, onMarkAllAlertsRead: handleMarkAllAlertsRead }}>
+    <AuthContext.Provider value={{ currentUser, setCurrentUser, onLogout: handleLogout, inventoryData, setCurrentPage, deadStockDays: appSettings.deadStockDays, serverAlerts, onMarkAlertRead: handleMarkAlertRead, onClearAllAlerts: handleClearAllAlerts, onMarkAllAlertsRead: handleMarkAllAlertsRead, isSidebarOpen, onToggleSidebar: () => setIsSidebarOpen(v => !v), onCloseSidebar: () => setIsSidebarOpen(false) }}>
     <div className={`${theme === 'dark' ? 'dark' : ''} flex h-dvh bg-[#F3F4F6] dark:bg-slate-900 overflow-hidden font-sans transition-colors relative`}>
-      <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} currentUser={currentUser} onLogout={handleLogout} />
+      <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} currentUser={currentUser} onLogout={handleLogout} isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
       <div className="flex-1 h-full overflow-y-auto">
         {isLoadingData && (
           <div className="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-200 text-sm font-semibold px-6 py-2 text-center">
@@ -284,7 +285,7 @@ function App() {
         )}
         <ErrorBoundary>
           {currentPage === 'dashboard' && <Dashboard inventoryData={inventoryData} salesDemandData={dynamicSalesData} setCurrentPage={setCurrentPage} handleGlobalRestock={handleGlobalRestock} isDemoMode={isDemoMode} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} chartMode={chartMode} setChartMode={setChartMode} chartPeriod={chartPeriod} setChartPeriod={setChartPeriod} isForecastLoading={isForecastLoading} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} serverAlerts={serverAlerts} />}
-          {currentPage === 'atlas' && <AtlasPage inventoryData={inventoryData} activityLogs={activityLogs} appState={{ theme, currency, exchangeRateUsdToIls: appSettings.exchangeRateUsdToIls, isDemoMode, activePage: currentPage, chartMode }} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} />}
+          {currentPage === 'atlas' && <AtlasPage inventoryData={inventoryData} activityLogs={activityLogs} appState={{ theme, currency, exchangeRateUsdToIls: appSettings.exchangeRateUsdToIls, isDemoMode, activePage: currentPage, chartMode, role: currentUser?.role }} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} />}
           {currentPage === 'products' && <Inventory inventoryData={inventoryData} setInventoryData={setInventoryData} activeCategoryFilter={activeCategoryFilter} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} onMutated={refreshActivityLogs} recentSales={recentSales} activityLogs={activityLogs} defaultThreshold={appSettings.defaultThreshold} />}
           {currentPage === 'salesDesk' && <SalesDesk inventoryData={inventoryData} activityLogs={activityLogs} onMutated={refreshInventoryAndLogs} />}
           {currentPage === 'promotions' && <Promotions inventoryData={inventoryData} setCurrentPage={setCurrentPage} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} onMutated={refreshInventoryAndLogs} />}
@@ -306,7 +307,7 @@ function App() {
           )}
         </ErrorBoundary>
       </div>
-      <AtlasChat inventoryData={inventoryData} activityLogs={activityLogs} appState={{ theme, currency, exchangeRateUsdToIls: appSettings.exchangeRateUsdToIls, isDemoMode, activePage: currentPage, chartMode }} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} />
+      <AtlasChat inventoryData={inventoryData} activityLogs={activityLogs} appState={{ theme, currency, exchangeRateUsdToIls: appSettings.exchangeRateUsdToIls, isDemoMode, activePage: currentPage, chartMode, role: currentUser?.role }} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} />
     </div>
     </AuthContext.Provider>
   );

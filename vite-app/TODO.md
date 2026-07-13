@@ -352,6 +352,112 @@ base per explicit request.
   fallback (visual panel hides below `lg`, form goes full-width) renders cleanly, `npm run build`
   clean.
 
+## Mobile responsiveness (complete)
+
+The app previously only really worked on desktop — the sidebar had a hard-coded `w-64` with no
+mobile mechanism at all, and the floating Atlas chat widget was hard-coded to 630-780px wide,
+guaranteed to overflow any phone viewport. Made the whole app (all 13 pages + Login) usable on
+phone/tablet, using Tailwind's standard mobile-first breakpoints (`sm`/`md`/`lg`) rather than any
+JS/UA device-sniffing — the idiomatic approach, and consistent with the one responsive pattern
+already in the codebase (Login.jsx's `lg:` split).
+
+- [x] **Sidebar** (`Sidebar.jsx`) — converted to a hamburger/off-canvas drawer below the `lg`
+  (1024px) breakpoint, one consistent pattern for both phone and tablet (no separate tablet-only
+  layout). Off-canvas via `-translate-x-full`/`translate-x-0` + `lg:static` at `lg+`, a `lg:hidden`
+  backdrop that closes it on tap, a close (X) button, and each nav item now closes the drawer after
+  navigating. Drawer open/close state lives in `App.jsx` and is threaded through `AuthContext` so
+  `Header.jsx` (rendered separately inside all 12 page components, not once globally) can toggle it
+  via a new hamburger button.
+- [x] **Atlas floating widget** (`AtlasChat.jsx`) — hidden entirely below `lg` (`hidden lg:block`/
+  `hidden lg:flex` on the FAB and open-panel wrappers). Accepted tradeoff, confirmed with the user:
+  the full-page Atlas tab is `roles: ['admin']`-gated in the sidebar, so worker-role users have no
+  mobile Atlas access — chosen over the alternative (a full-screen takeover on mobile) to keep
+  scope tight. `react-draggable` behavior at `lg+` is unaffected since the CSS toggle never touches
+  `display` in a way Draggable cares about — re-verified live (drag still works, panel still opens
+  correctly) after the change.
+- [x] **Table overflow fixes** — replicated the existing working `overflow-x-auto` + `min-w-[...]`
+  pattern (already used correctly in `Inventory.jsx`, `InventoryCounting.jsx`, `ActivityLogs.jsx`,
+  `Alerts.jsx`) into the places that were missing it: `Reports.jsx`'s 3 tables, `Promotions.jsx`'s
+  campaign table, and `Admin.jsx`'s Team table — the last of which had no scroll wrapper *at all*
+  (`overflow-hidden` was silently clipping columns instead of scrolling).
+- [x] **Admin.jsx tabs row** — the 4-tab row (Team/System/Integrations/Branches) didn't wrap and
+  overflowed well before phone width; now scrolls horizontally instead of clipping.
+- [x] **Filter/title row wrapping** — `InventoryCounting.jsx`'s filter bar and `Promotions.jsx`'s
+  page-title row now wrap/stack on narrow viewports instead of forcing horizontal overflow.
+- [x] **Header** notification dropdown got a `max-w-[90vw]` clamp (its fixed `w-80` was tight
+  against 320-375px phones).
+- [x] Verified live via chrome-devtools at 375px (phone), 768px (tablet), and 1024px+ (desktop):
+  Login, Dashboard, Reports, Admin (Team table + tabs), Promotions, Categories, SalesDesk, and
+  InventoryCounting all render correctly at each width; hamburger drawer opens/closes/auto-closes
+  on nav; Atlas FAB is absent below `lg` and reappears (still draggable, panel still opens
+  correctly) at `lg+`.
+
+## Atlas worker access scoping + user deletion (complete)
+
+Reported: "the worker user has the chat bot on desktop, what can he do with it — can he do the same
+things as the admin?" Investigated live with a real test worker account, using both free-text and
+raw API calls against the worker's real JWT (not just code review):
+
+- [x] **Write actions were already safe, verified live** — `apply_promotion`, `trigger_restock`
+  (restock-all), etc. all 403 for a worker, because `executeWriteTool` (`backend/routes/
+  assistant.js`) forwards the *caller's own* auth header to this server's real routes, which already
+  `requireRole('admin')` (promotions.js, inventory.js's restock-all). No change needed there.
+- [x] **Found and fixed a real gap on the read side**: `audit_activity_logs`, `get_last_activity`
+  (who-did-what data, belongs to the fully worker-hidden Activity Logs page) and
+  `get_marketing_suggestions` (belongs to the fully worker-hidden Promotions page) had **no role
+  check at all** — a worker could get the same data through Atlas that the sidebar already hides
+  them from on the real pages. Fixed with a new `ADMIN_ONLY_READ_TOOLS` set in `assistant.js`'s
+  `/query` handler, checked against `req.user.role` before executing.
+- [x] **Found a second copy of the same gap in the legacy fallback path**: `useAtlasChat.jsx`'s
+  `processQuery` (used when the LLM is unreachable, *and* directly by every quick-option chip click,
+  bypassing the backend entirely either way) computes the same audit-log/marketing analysis
+  client-side with zero role check. Threaded `role: currentUser?.role` into the `appState` prop
+  (`App.jsx`, both `AtlasChat.jsx` and `AtlasPage.jsx` call sites) and gated the same 3 branches
+  there too, plus filtered the admin-only quick-option chips (Audit Logs, Smart Marketing, Create
+  Clearance Promo) out of the greeting/follow-up option lists for non-admins.
+- [x] Verified end-to-end with a real worker test account: quick-option chips correctly hide the
+  admin-only ones; typing "audit logs" as free text still routes through the real LLM tool-calling
+  path and gets rejected server-side with a friendly "This is only available to admin accounts."
+  message instead of the actual log data.
+
+Also reported: **Admin → Team could add users but not remove them** — `backend/routes/users.js` had
+`GET`/`POST` only, no `DELETE`.
+- [x] New `DELETE /api/users/:id` (admin-only, same router-level gate as the rest of `users.js`) —
+  blocks deleting your own account while logged in (avoids a self-lockout mid-session) and blocks
+  deleting the last remaining admin account, both with clear error messages.
+- [x] `Admin.jsx` Team table gets a 4th "Actions" column — delete icon reuses the existing
+  `ConfirmModal` pattern already used for category deletion (`Categories.jsx`), disabled with a
+  tooltip on the current user's own row.
+- [x] Verified live: created a real test user, deleted it through the UI end-to-end (confirm modal →
+  delete → list refreshes), confirmed the self-delete button is disabled for the logged-in admin.
+
+### Atlas widget on mobile — worker-only (follow-up)
+
+The mobile-responsiveness pass (above) hid the Atlas floating widget entirely below `lg`, accepting
+that workers would lose mobile Atlas access since the full-page tab is admin-only. Revisited: since
+that's genuinely their only path to Atlas (admins already reach it via the sidebar's "Atlas" tab on
+mobile through the hamburger drawer), the floating widget now stays visible and usable on mobile
+**specifically for workers** — admins still don't see it below `lg`, avoiding redundant clutter with
+their existing full-page tab.
+
+- [x] **`AtlasChat.jsx`**: `showOnMobile = appState.role !== 'admin'` (role threaded through
+  `appState` in `App.jsx`, already added for the earlier read-tool scoping work above) — the FAB and
+  panel's `hidden lg:...` classes are now conditional on this instead of unconditional.
+- [x] **Panel becomes a true full-screen takeover below `lg`** (`fixed inset-0`, no rounded corners,
+  no drag handle cursor) instead of trying to shrink the existing 780×975px floating-card layout —
+  the card size never made sense on a phone regardless of who could see it.
+- [x] **Found and fixed a real bug while building this**: the full-screen panel had a visible gap at
+  one edge instead of true edge-to-edge coverage. Root cause — `react-draggable`'s `bounds="parent"`
+  is built for absolute/relative-positioned draggables; paired with `position: fixed` + `inset-0` it
+  miscomputes the offsetParent bounds and applies a stray transform. Fixed by skipping `Draggable`
+  entirely below `lg` (a new `useIsDesktop()` hook, `matchMedia('(min-width: 1024px)')) — dragging a
+  full-screen panel around wasn't meaningful anyway, so this is the correct fix, not a workaround.
+- [x] Verified live end-to-end with a real worker test account on an emulated 375px mobile viewport:
+  FAB visible, panel opens full-screen with no gap, input bar correctly pinned to the bottom, a real
+  quick-option query round-trips through the actual backend and renders the reply correctly, close
+  button works. Re-verified admin at the same mobile width still sees no widget, and both roles are
+  unaffected at `lg+` (unchanged floating draggable card, drag still works).
+
 ## Polish pass (complete)
 
 - [x] **Manual stock-decrease reason tracking** — tag stepper-driven decreases as

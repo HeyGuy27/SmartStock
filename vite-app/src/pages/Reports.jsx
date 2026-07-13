@@ -336,7 +336,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                   <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">{t('overview.table.title')}</h3>
                 </div>
                 <div className="overflow-y-auto overflow-x-auto max-h-[420px]">
-                  <table className="w-full text-left">
+                  <table className="w-full text-left min-w-[700px]">
                     <thead className="bg-slate-50 dark:bg-slate-900 sticky top-0 z-10">
                       <tr>
                         <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('shared.product')}</th>
@@ -440,7 +440,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                 <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">{t('periods.table.title')}</h3>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-left">
+                <table className="w-full text-left min-w-[900px]">
                   <thead className="bg-slate-50/50 dark:bg-slate-900/50">
                     <tr>
                       <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('periods.table.period')}</th>
@@ -526,7 +526,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                 <p className="text-slate-400 dark:text-slate-500 text-sm mt-1">{t('rotation.table.subtitle')}</p>
               </div>
               <div className="overflow-y-auto overflow-x-auto max-h-[420px]">
-                <table className="w-full text-left">
+                <table className="w-full text-left min-w-[900px]">
                   <thead className="bg-slate-50 dark:bg-slate-900 sticky top-0 z-10">
                     <tr>
                       <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('shared.product')}</th>

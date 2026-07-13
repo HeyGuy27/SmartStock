@@ -15,10 +15,16 @@
     "heading": "משתמשי המערכת",
     "addUser": "הוספת משתמש חדש",
     "loadError": "טעינת המשתמשים נכשלה: {{error}}",
+    "deleteError": "מחיקת המשתמש נכשלה: {{error}}",
+    "deleteTooltip": "מחיקת משתמש",
+    "deleteSelfTooltip": "אי אפשר למחוק את החשבון שלך בזמן שאתה מחובר",
+    "deleteConfirmTitle": "למחוק את המשתמש הזה?",
+    "deleteConfirmMessage": "{{name}} יאבד לצמיתות את הגישה ל-SmartStock. לא ניתן לבטל פעולה זו.",
     "table": {
       "user": "משתמש",
       "role": "תפקיד",
-      "email": "כתובת אימייל"
+      "email": "כתובת אימייל",
+      "actions": "פעולות"
     }
   },
   "system": {

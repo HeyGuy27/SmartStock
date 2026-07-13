@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Bell, AlertTriangle, Clock, Settings, LogOut, CheckCircle2, Building2, TrendingUp, TrendingDown, ShieldAlert, ArrowRight, Trash2 } from 'lucide-react';
+import { ChevronDown, Bell, AlertTriangle, Clock, Settings, LogOut, CheckCircle2, Building2, TrendingUp, TrendingDown, ShieldAlert, ArrowRight, Trash2, Menu } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import ProductInsightModal from './ProductInsightModal';
 import ConfirmModal from './ConfirmModal';
@@ -14,7 +14,7 @@ const ALERT_ICONS = {
 
 export default function Header() {
   const { t } = useTranslation('common');
-  const { currentUser, onLogout, inventoryData, setCurrentPage, deadStockDays = 90, serverAlerts = [], onMarkAlertRead, onClearAllAlerts } = useAuth();
+  const { currentUser, onLogout, inventoryData, setCurrentPage, deadStockDays = 90, serverAlerts = [], onMarkAlertRead, onClearAllAlerts, onToggleSidebar } = useAuth();
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [insightSku, setInsightSku] = useState(null);
@@ -57,6 +57,12 @@ export default function Header() {
   return (
     <div className="relative bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-6 py-4 shrink-0 shadow-sm z-20 w-full transition-colors duration-300">
       <div className="flex items-center gap-6 flex-1">
+        <button
+          onClick={onToggleSidebar}
+          className="lg:hidden p-2 -ml-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer shrink-0"
+        >
+          <Menu size={20} />
+        </button>
         <div
           className="flex items-center gap-2 px-2 py-1 rounded-md border border-transparent"
           title={t('header.branchTooltip')}
@@ -91,7 +97,7 @@ export default function Header() {
           </button>
 
           {isNotifOpen && (
-            <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-700 overflow-hidden z-50 animate-in fade-in zoom-in duration-150">
+            <div className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-700 overflow-hidden z-50 animate-in fade-in zoom-in duration-150">
               <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
                 <h4 className="font-bold text-sm text-slate-800 dark:text-slate-200">{t('header.notificationsTitle')}</h4>
                 <div className="flex items-center gap-2">

@@ -1,10 +1,26 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import Draggable from 'react-draggable';
 import { X, Bot } from 'lucide-react';
 import useAtlasChat from '../hooks/useAtlasChat';
 import AtlasMessageList from './atlas/AtlasMessageList';
 import AtlasInputBar from './atlas/AtlasInputBar';
+
+// react-draggable's `bounds="parent"` is computed for absolute/relative-positioned draggables —
+// paired with `position: fixed` + `inset-0` (the mobile full-screen panel) it miscomputes the
+// element's offsetParent bounds and introduces a stray transform, leaving a visible gap at one
+// edge instead of a true edge-to-edge panel. Dragging a full-screen panel is meaningless anyway,
+// so below `lg` the panel skips Draggable entirely rather than fighting that bug.
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
+  useEffect(() => {
+    const mql = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e) => setIsDesktop(e.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
+  return isDesktop;
+}
 
 // Floating, draggable chat widget — mounted once globally (App.jsx) so it's available on every
 // page. All conversation state/logic lives in useAtlasChat; this component is chrome only
@@ -14,6 +30,12 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadSt
   const [isOpen, setIsOpen] = useState(false);
   const draggableIconRef = useRef(null);
   const draggableChatRef = useRef(null);
+  // Admins reach Atlas on mobile via the full-page tab (Sidebar's "Atlas" nav item, admin-only) —
+  // this widget stays desktop-only for them there to avoid redundant clutter. Workers have no such
+  // page (Sidebar hides it for their role), so the floating widget is their *only* path to Atlas —
+  // it must stay visible and usable on mobile for them specifically.
+  const showOnMobile = appState?.role !== 'admin';
+  const isDesktop = useIsDesktop();
 
   const atlas = useAtlasChat({ inventoryData, activityLogs, appState, handleAction, deadStockDays });
   const {
@@ -26,7 +48,7 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadSt
     <>
       {!isOpen && (
         <Draggable nodeRef={draggableIconRef} bounds="parent" defaultPosition={{ x: -20, y: -20 }}>
-          <div ref={draggableIconRef} className="fixed bottom-0 right-0 z-50 p-4 cursor-move">
+          <div ref={draggableIconRef} className={`${showOnMobile ? '' : 'hidden lg:block'} fixed bottom-0 right-0 z-50 p-4 cursor-move`}>
             <button
               onClick={() => setIsOpen(true)}
               className="bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-full shadow-lg shadow-blue-500/30 transition-transform transform hover:scale-105 flex items-center justify-center relative group"
@@ -54,12 +76,11 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadSt
         </Draggable>
       )}
 
-      {isOpen && (
-        <Draggable nodeRef={draggableChatRef} bounds="parent" defaultPosition={{ x: 0, y: -20 }} handle=".chat-header">
-          <div ref={draggableChatRef} className="fixed bottom-4 right-4 z-50 w-[630px] sm:w-[780px] h-[975px] max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl flex flex-col border border-slate-200 dark:border-slate-700 overflow-hidden font-sans">
-
+      {isOpen && (() => {
+        const panelBody = (
+          <>
             {/* Header */}
-            <div className="chat-header cursor-move bg-gradient-to-r from-blue-600 to-indigo-700 p-4 flex items-center justify-between text-white">
+            <div className={`chat-header ${isDesktop ? 'cursor-move' : ''} bg-gradient-to-r from-blue-600 to-indigo-700 p-4 flex items-center justify-between text-white`}>
               <div className="flex items-center gap-3">
                 <div className="bg-white/20 p-2 rounded-lg backdrop-blur-sm">
                   <Bot size={20} className="text-white" />
@@ -124,10 +145,26 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadSt
                 showFooter
               />
             </div>
+          </>
+        );
 
-          </div>
-        </Draggable>
-      )}
+        if (!isDesktop) {
+          // No Draggable below `lg` — see useIsDesktop's comment above for why.
+          return (
+            <div className={`${showOnMobile ? 'flex' : 'hidden'} fixed inset-0 z-50 w-full h-full bg-white dark:bg-slate-900 rounded-none shadow-2xl flex-col border-0 overflow-hidden font-sans`}>
+              {panelBody}
+            </div>
+          );
+        }
+
+        return (
+          <Draggable nodeRef={draggableChatRef} bounds="parent" defaultPosition={{ x: 0, y: -20 }} handle=".chat-header">
+            <div ref={draggableChatRef} className="fixed bottom-4 right-4 z-50 w-[780px] h-[975px] max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl flex flex-col border border-slate-200 dark:border-slate-700 overflow-hidden font-sans">
+              {panelBody}
+            </div>
+          </Draggable>
+        );
+      })()}
     </>
   );
 };

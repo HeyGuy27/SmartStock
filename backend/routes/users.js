@@ -39,4 +39,23 @@ router.post('/', (req, res) => {
   res.status(201).json(created);
 });
 
+router.delete('/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const target = db.prepare('SELECT id, role FROM users WHERE id = ?').get(id);
+  if (!target) return res.status(404).json({ error: 'User not found' });
+
+  if (id === req.user.id) {
+    return res.status(400).json({ error: "You can't delete your own account while logged in" });
+  }
+  if (target.role === 'admin') {
+    const adminCount = db.prepare("SELECT COUNT(*) as count FROM users WHERE role = 'admin'").get().count;
+    if (adminCount <= 1) {
+      return res.status(400).json({ error: 'Cannot delete the last remaining admin account' });
+    }
+  }
+
+  db.prepare('DELETE FROM users WHERE id = ?').run(id);
+  res.json({ deleted: true });
+});
+
 export default router;

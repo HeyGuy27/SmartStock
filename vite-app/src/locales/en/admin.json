@@ -15,10 +15,16 @@
     "heading": "System Users",
     "addUser": "Add New User",
     "loadError": "Could not load users: {{error}}",
+    "deleteError": "Could not delete user: {{error}}",
+    "deleteTooltip": "Delete user",
+    "deleteSelfTooltip": "You can't delete your own account while logged in",
+    "deleteConfirmTitle": "Delete this user?",
+    "deleteConfirmMessage": "{{name}} will permanently lose access to SmartStock. This can't be undone.",
     "table": {
       "user": "User",
       "role": "Role",
-      "email": "Email Address"
+      "email": "Email Address",
+      "actions": "Actions"
     }
   },
   "system": {

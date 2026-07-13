@@ -26,6 +26,7 @@
   "fallbackReply": "I'm not sure how to help with that.",
   "noLogsAvailable": "No activity logs available.",
   "noChartData": "No inventory data available to chart.",
+  "adminOnly": "That's only available to admin accounts.",
   "analysis": {
     "health": {
       "empty": "Your inventory is currently empty. Add items to calculate a health score.",

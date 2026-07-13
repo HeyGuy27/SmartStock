@@ -78,6 +78,14 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
   const { t, i18n } = useTranslation('atlas');
   const deadStockCount = inventoryData.filter(item => item.daysUnsold > deadStockDays).length;
   const hasDeadStock = deadStockCount > 0;
+  // Activity-log audits and marketing/promo suggestions belong to pages that are fully
+  // worker-hidden in Sidebar.jsx (Activity Logs, Promotions) — gate the legacy client-side
+  // processQuery path the same way the real backend gates the LLM tool-calling path
+  // (assistant.js's ADMIN_ONLY_READ_TOOLS), since quick-option chip clicks call processQuery
+  // directly and never touch that backend check at all.
+  const isAdmin = appState?.role === 'admin';
+  const ADMIN_ONLY_QUERIES = new Set(['Audit Logs', 'Smart Marketing', 'Create Clearance Promo']);
+  const filterOptionsByRole = (options) => (isAdmin ? options : options.filter((o) => !ADMIN_ONLY_QUERIES.has(o.query)));
 
   const [messages, setMessages] = useState([]);
   const [inputValue, setInputValue] = useState('');
@@ -99,12 +107,12 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
             id: 1,
             sender: 'atlas',
             text: t('greeting.withDeadStock', { count: deadStockCount }),
-            options: [
+            options: filterOptionsByRole([
               { labelKey: 'options.createClearancePromo', query: 'Create Clearance Promo' },
               { labelKey: 'options.checkHealthScore', query: 'Check Health Score' },
               { labelKey: 'options.auditData', query: 'Audit Data' },
               { labelKey: 'options.auditLogs', query: 'Audit Logs' },
-            ]
+            ])
           }
         ]);
       } else {
@@ -113,14 +121,14 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
             id: 1,
             sender: 'atlas',
             text: t('greeting.default'),
-            options: [
+            options: filterOptionsByRole([
               { labelKey: 'options.checkHealthScore', query: 'Check Health Score' },
               { labelKey: 'options.auditData', query: 'Audit Data' },
               { labelKey: 'options.auditLogs', query: 'Audit Logs' },
               { labelKey: 'options.smartMarketing', query: 'Smart Marketing' },
               { labelKey: 'options.calculateRestock', query: 'Calculate Restock' },
               { labelKey: 'options.categoryDistribution', query: 'Category Distribution' },
-            ]
+            ])
           }
         ]);
       }
@@ -310,8 +318,11 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
     else if ((isGenericAudit && isLogQuery) || query.includes('audit log') || query.includes('anomalies') || query.includes('unusual') || (isLogQuery && query.includes('?'))) {
       analysisFired = true;
 
+      if (!isAdmin) {
+        addMessage('atlas', t('adminOnly'));
+      }
       // If user is just asking if the logs "look okay" or "status?" -> check if >3 deletions in the last hour
-      if (isGenericAudit && isLogQuery) {
+      else if (isGenericAudit && isLogQuery) {
         const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
         const recentDeletions = activityLogs.filter(log => {
           const logDate = new Date(log.timestamp.replace(' ', 'T'));
@@ -356,7 +367,9 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
     // 4. User Identification / Specific log questions (PRIORITY)
     else if (query.includes('who') || query.includes('when last')) {
       analysisFired = true;
-      if (activityLogs.length === 0) {
+      if (!isAdmin) {
+        addMessage('atlas', t('adminOnly'));
+      } else if (activityLogs.length === 0) {
         addMessage('atlas', t('noLogsAvailable'));
       } else {
         // Assumes logs are pre-sorted by newest, grab the first one
@@ -382,7 +395,9 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
       analysisFired = true;
       const deadStockItems = inventoryData.filter(item => item.daysUnsold > 20);
 
-      if (deadStockItems.length === 0) {
+      if (!isAdmin) {
+        addMessage('atlas', t('adminOnly'));
+      } else if (deadStockItems.length === 0) {
         addMessage('atlas', t('analysis.marketing.noneNeeded'));
       } else {
         const suggestions = deadStockItems.map(item => {
@@ -526,10 +541,10 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
         addMessage('atlas',
           t('analysis.deadStock.found', { count: deadStock.length, items: topThree }),
           'text',
-          [
+          filterOptionsByRole([
             { labelKey: 'options.smartMarketing', query: 'Smart Marketing' },
             { labelKey: 'options.auditData', query: 'Audit Data' },
-          ]
+          ])
         );
       }
     }

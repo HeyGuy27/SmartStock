@@ -184,6 +184,10 @@ export function createUser(payload) {
   return apiFetch('/users', { method: 'POST', body: JSON.stringify(payload) });
 }
 
+export function deleteUser(id) {
+  return apiFetch(`/users/${id}`, { method: 'DELETE' });
+}
+
 export function getCategories() {
   return apiFetch('/categories');
 }

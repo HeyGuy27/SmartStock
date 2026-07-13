@@ -4,12 +4,14 @@ import {
   Users, Settings, Link as LinkIcon, Building2,
   Search, Bell, ShieldCheck, Plus, CheckCircle2,
   AlertCircle, RefreshCw, SlidersHorizontal, UserPlus,
-  PlayCircle, Check, Brain
+  PlayCircle, Check, Brain, Trash2
 } from 'lucide-react';
 import Header from '../components/Header';
 import AddUserModal from '../components/AddUserModal';
-import { updateAppSettings, getUsers, retrainAiModel } from '../api';
+import ConfirmModal from '../components/ConfirmModal';
+import { updateAppSettings, getUsers, deleteUser, retrainAiModel } from '../api';
 import { categoryBadgeClasses } from '../utils/categoryColors';
+import { useAuth } from '../AuthContext';
 
 const mockIntegrations = [
   { id: 1, name: 'Shopify Store', type: 'E-commerce', status: 'Connected', lastSync: '5 mins ago', icon: '🛍️' },
@@ -25,6 +27,7 @@ const mockBranches = [
 
 const Admin = ({ appSettings, setAppSettings }) => {
   const { t } = useTranslation('admin');
+  const { currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState('team');
   const [deadStockDays, setDeadStockDays] = useState(appSettings?.deadStockDays ?? 90);
   const [defaultThreshold, setDefaultThreshold] = useState(appSettings?.defaultThreshold ?? 20);
@@ -34,6 +37,9 @@ const Admin = ({ appSettings, setAppSettings }) => {
   const [users, setUsers] = useState([]);
   const [usersError, setUsersError] = useState('');
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
+  const [deleteUserTarget, setDeleteUserTarget] = useState(null);
+  const [isDeletingUser, setIsDeletingUser] = useState(false);
+  const [deleteUserError, setDeleteUserError] = useState('');
   const [isRetraining, setIsRetraining] = useState(false);
   const [retrainError, setRetrainError] = useState('');
   const [retrainStats, setRetrainStats] = useState(null);
@@ -45,6 +51,21 @@ const Admin = ({ appSettings, setAppSettings }) => {
   useEffect(() => {
     loadUsers();
   }, []);
+
+  const handleConfirmDeleteUser = async () => {
+    if (!deleteUserTarget) return;
+    setIsDeletingUser(true);
+    setDeleteUserError('');
+    try {
+      await deleteUser(deleteUserTarget.id);
+      setDeleteUserTarget(null);
+      loadUsers();
+    } catch (err) {
+      setDeleteUserError(err.message);
+    } finally {
+      setIsDeletingUser(false);
+    }
+  };
 
   const handleRetrain = async () => {
     setIsRetraining(true);
@@ -101,7 +122,7 @@ const Admin = ({ appSettings, setAppSettings }) => {
       </div>
 
       {/* 3. Tabs Navigation */}
-      <div className="flex gap-4 mb-8 border-b border-slate-200 dark:border-slate-700 pb-px">
+      <div className="flex gap-4 mb-8 border-b border-slate-200 dark:border-slate-700 pb-px overflow-x-auto flex-nowrap">
         {tabs.map(tab => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -109,7 +130,7 @@ const Admin = ({ appSettings, setAppSettings }) => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-6 py-3 font-bold text-sm transition-all relative ${
+              className={`flex items-center gap-2 px-6 py-3 font-bold text-sm transition-all relative shrink-0 ${
                 isActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
               }`}
             >
@@ -143,46 +164,75 @@ const Admin = ({ appSettings, setAppSettings }) => {
             {usersError && (
               <p className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-4 py-2.5 rounded-xl -mt-2">{t('users.loadError', { error: usersError })}</p>
             )}
+            {deleteUserError && (
+              <p className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-4 py-2.5 rounded-xl -mt-2">{t('users.deleteError', { error: deleteUserError })}</p>
+            )}
 
             <div className="bg-white dark:bg-slate-800 rounded-[24px] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
-              <table className="w-full text-left">
+              <div className="overflow-x-auto w-full">
+              <table className="w-full text-left min-w-[700px]">
                 <thead className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700">
                   <tr>
                     <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('users.table.user')}</th>
                     <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('users.table.role')}</th>
                     <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('users.table.email')}</th>
+                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('users.table.actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">
-                  {users.map(user => (
-                    <tr key={user.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors group">
-                      <td className="px-8 py-5">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 border-2 border-white dark:border-slate-800 shadow-sm overflow-hidden">
-                            <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.name}`} alt={user.name} />
+                  {users.map(user => {
+                    const isSelf = user.id === currentUser?.id;
+                    return (
+                      <tr key={user.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors group">
+                        <td className="px-8 py-5">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 border-2 border-white dark:border-slate-800 shadow-sm overflow-hidden">
+                              <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.name}`} alt={user.name} />
+                            </div>
+                            <div>
+                              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{user.name}</p>
+                            </div>
                           </div>
-                          <div>
-                            <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{user.name}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-8 py-5">
-                        <span className={`text-xs font-bold uppercase tracking-wide px-2.5 py-1 rounded-full border ${categoryBadgeClasses('slate')}`}>
-                          {user.role}
-                        </span>
-                      </td>
-                      <td className="px-8 py-5">
-                        <span className="text-sm text-slate-500 dark:text-slate-400">{user.email}</span>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="px-8 py-5">
+                          <span className={`text-xs font-bold uppercase tracking-wide px-2.5 py-1 rounded-full border ${categoryBadgeClasses('slate')}`}>
+                            {user.role}
+                          </span>
+                        </td>
+                        <td className="px-8 py-5">
+                          <span className="text-sm text-slate-500 dark:text-slate-400">{user.email}</span>
+                        </td>
+                        <td className="px-8 py-5 text-right">
+                          <button
+                            onClick={() => setDeleteUserTarget(user)}
+                            disabled={isSelf}
+                            title={isSelf ? t('users.deleteSelfTooltip') : t('users.deleteTooltip')}
+                            className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-400 cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         )}
 
         <AddUserModal open={isAddUserOpen} onClose={() => setIsAddUserOpen(false)} onCreated={loadUsers} />
+
+        <ConfirmModal
+          open={!!deleteUserTarget}
+          title={t('users.deleteConfirmTitle')}
+          message={deleteUserTarget ? t('users.deleteConfirmMessage', { name: deleteUserTarget.name }) : ''}
+          confirmLabel={t('users.deleteTooltip')}
+          loading={isDeletingUser}
+          onCancel={() => setDeleteUserTarget(null)}
+          onConfirm={handleConfirmDeleteUser}
+        />
 
         {/* SYSTEM CONFIGURATION TAB */}
         {activeTab === 'system' && (

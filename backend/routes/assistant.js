@@ -15,6 +15,15 @@ const WRITE_TOOL_NAMES = new Set([
   'apply_promotion', 'end_promotion', 'reactivate_promotion', 'delete_promotion', 'trigger_restock',
 ]);
 
+// Mirrors the pages these tools' data belongs to (Activity Logs, Promotions), both fully
+// worker-hidden in Sidebar.jsx — without this, a worker could get the same audit-log/marketing
+// data through Atlas that the sidebar already hides them from on the real pages. Write tools don't
+// need an equivalent set: executeWriteTool forwards the caller's own auth header to this server's
+// real routes, which already 403 a worker via requireRole('admin') (verified live).
+const ADMIN_ONLY_READ_TOOLS = new Set([
+  'audit_activity_logs', 'get_last_activity', 'get_marketing_suggestions',
+]);
+
 function withTimeout(promise, timeoutMs) {
   return Promise.race([
     promise,
@@ -456,6 +465,10 @@ router.post('/query', async (req, res) => {
   // instead of one narrow canned line.
   const results = [];
   for (const tc of toolCalls) {
+    if (ADMIN_ONLY_READ_TOOLS.has(tc.name) && req.user.role !== 'admin') {
+      results.push({ tool: tc.name, data: { error: 'This is only available to admin accounts.' } });
+      continue;
+    }
     try {
       const data = await executeReadOnlyTool(tc.name, tc.arguments, deadStockDays);
       results.push({ tool: tc.name, data });

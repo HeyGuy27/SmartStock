@@ -151,7 +151,7 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
         <div className="flex-1 overflow-auto p-6 space-y-8">
 
           {/* Page Title */}
-          <div className="flex justify-between items-end">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4">
             <div>
               <h1 className="text-2xl font-bold text-[#1e3a8a] dark:text-white">{t('header.title')}</h1>
               <p className="text-slate-500 dark:text-slate-400 mt-1">{t('header.subtitle')}</p>
@@ -251,8 +251,8 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
               <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">{t('table.title')}</h2>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+            <div className="overflow-x-auto w-full">
+              <table className="w-full text-left border-collapse min-w-[900px]">
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold text-xs uppercase tracking-wider">
                     <th className="py-4 px-6">{t('table.campaignName')}</th>
