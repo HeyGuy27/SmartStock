@@ -8,7 +8,7 @@ const SCAN_COOLDOWN_MS = 1500;
 // Real camera-based QR scanning — no simulated hardware needed here, unlike RFID/robots. Decodes
 // frames continuously so a "scan to tally" flow (see InventoryCounting.jsx) can keep the camera
 // open across many consecutive scans, matching how a real handheld scanner is used during a count.
-export default function BarcodeScannerModal({ open, onScan, onClose, feedback, feedbackIsError }) {
+export default function BarcodeScannerModal({ open, onScan, onClose, feedback, feedbackIsError, title, hint }) {
   const { t } = useTranslation('modals');
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -81,7 +81,7 @@ export default function BarcodeScannerModal({ open, onScan, onClose, feedback, f
       <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-md shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
         <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-700">
           <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-            <ScanLine size={20} /> {t('barcodeScanner.title')}
+            <ScanLine size={20} /> {title || t('barcodeScanner.title')}
           </h3>
           <button
             onClick={onClose}
@@ -106,7 +106,7 @@ export default function BarcodeScannerModal({ open, onScan, onClose, feedback, f
             <p className={`text-sm font-semibold text-center mt-3 ${feedbackIsError ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>{feedback}</p>
           ) : (
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-3 text-center">
-              {t('barcodeScanner.hint')}
+              {hint || t('barcodeScanner.hint')}
             </p>
           )}
           <button

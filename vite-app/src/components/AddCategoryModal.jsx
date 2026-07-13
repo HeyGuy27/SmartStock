@@ -81,18 +81,23 @@ export default function AddCategoryModal({ open, products, onClose, onCreated })
             />
           </div>
 
-          <div>
-            <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 block">{t('addCategory.hebrewNameLabel')}</label>
-            <input
-              type="text"
-              dir="rtl"
-              value={hebrewName}
-              onChange={(e) => setHebrewName(e.target.value)}
-              placeholder={t('addCategory.hebrewNamePlaceholder')}
-              className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
-            />
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{t('addCategory.hebrewNameHint')}</p>
-          </div>
+          {/* Hebrew name field is hidden per instructor guidance (2026-07-13) — the app is
+              English-only for now. `hebrewName` state/submit logic is untouched, so this still
+              round-trips as an empty string; uncomment to restore the field. */}
+          {false && (
+            <div>
+              <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 block">{t('addCategory.hebrewNameLabel')}</label>
+              <input
+                type="text"
+                dir="rtl"
+                value={hebrewName}
+                onChange={(e) => setHebrewName(e.target.value)}
+                placeholder={t('addCategory.hebrewNamePlaceholder')}
+                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+              />
+              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{t('addCategory.hebrewNameHint')}</p>
+            </div>
+          )}
 
           <div>
             <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 block">{t('addCategory.iconLabel')}</label>

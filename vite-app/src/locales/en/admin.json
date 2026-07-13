@@ -42,6 +42,14 @@
       "inactivityPeriod": "Inactivity Period (Days)",
       "daysValue": "{{count}} Days",
       "hint": "Affects the Dead Stock alerts on Dashboard, Categories, and the notification bell everywhere in the app."
+    },
+    "aiModel": {
+      "title": "AI Forecast Model",
+      "description": "Retrain the demand-forecasting model on the latest sales data — no server restart needed.",
+      "retrainNow": "Retrain Now",
+      "retraining": "Retraining...",
+      "retrainSuccess": "Retrained on {{rows}} sales rows (MAE {{mae}} units). Forecasts now reflect the latest data.",
+      "retrainError": "Retrain failed: {{error}}"
     }
   },
   "integrations": {

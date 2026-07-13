@@ -4,11 +4,11 @@ import {
   Users, Settings, Link as LinkIcon, Building2,
   Search, Bell, ShieldCheck, Plus, CheckCircle2,
   AlertCircle, RefreshCw, SlidersHorizontal, UserPlus,
-  PlayCircle, Check
+  PlayCircle, Check, Brain
 } from 'lucide-react';
 import Header from '../components/Header';
 import AddUserModal from '../components/AddUserModal';
-import { updateAppSettings, getUsers } from '../api';
+import { updateAppSettings, getUsers, retrainAiModel } from '../api';
 import { categoryBadgeClasses } from '../utils/categoryColors';
 
 const mockIntegrations = [
@@ -34,6 +34,9 @@ const Admin = ({ appSettings, setAppSettings }) => {
   const [users, setUsers] = useState([]);
   const [usersError, setUsersError] = useState('');
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
+  const [isRetraining, setIsRetraining] = useState(false);
+  const [retrainError, setRetrainError] = useState('');
+  const [retrainStats, setRetrainStats] = useState(null);
 
   const loadUsers = () => {
     getUsers().then(setUsers).catch((err) => setUsersError(err.message));
@@ -42,6 +45,20 @@ const Admin = ({ appSettings, setAppSettings }) => {
   useEffect(() => {
     loadUsers();
   }, []);
+
+  const handleRetrain = async () => {
+    setIsRetraining(true);
+    setRetrainError('');
+    setRetrainStats(null);
+    try {
+      const stats = await retrainAiModel();
+      setRetrainStats(stats);
+    } catch (err) {
+      setRetrainError(err.message);
+    } finally {
+      setIsRetraining(false);
+    }
+  };
 
   const persistSettings = async (patch, fieldKey) => {
     setSettingsError('');
@@ -270,6 +287,33 @@ const Admin = ({ appSettings, setAppSettings }) => {
                   </div>
                 </div>
               </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-800 p-8 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col md:col-span-2 group hover:shadow-md transition-all">
+              <div className="w-12 h-12 bg-violet-50 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                <Brain className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-2">{t('system.aiModel.title')}</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">{t('system.aiModel.description')}</p>
+
+              {retrainError && (
+                <p className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-4 py-2.5 rounded-xl mb-4">{t('system.aiModel.retrainError', { error: retrainError })}</p>
+              )}
+              {retrainStats && (
+                <p className="text-sm text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 px-4 py-2.5 rounded-xl mb-4 flex items-center gap-2">
+                  <Check className="w-4 h-4 shrink-0" />
+                  {t('system.aiModel.retrainSuccess', { rows: retrainStats.rows_trained, mae: retrainStats.mae })}
+                </p>
+              )}
+
+              <button
+                onClick={handleRetrain}
+                disabled={isRetraining}
+                className="self-start bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white px-5 py-2.5 rounded-xl font-bold text-sm transition-colors shadow-sm inline-flex items-center gap-2 cursor-pointer"
+              >
+                <RefreshCw className={`w-4 h-4 ${isRetraining ? 'animate-spin' : ''}`} />
+                {isRetraining ? t('system.aiModel.retraining') : t('system.aiModel.retrainNow')}
+              </button>
             </div>
           </div>
           </div>

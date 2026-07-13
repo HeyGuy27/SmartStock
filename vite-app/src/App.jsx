@@ -4,6 +4,7 @@ import i18n from './i18n';
 import Sidebar from './components/Sidebar';
 import Dashboard from './pages/Dashboard';
 import Inventory from './pages/Inventory';
+import SalesDesk from './pages/SalesDesk';
 import Promotions from './pages/Promotions';
 import InventoryCounting from './pages/InventoryCounting';
 import ActivityLogs from './pages/ActivityLogs';
@@ -57,7 +58,7 @@ function App() {
   // Blocks Atlas's own NAVIGATE action (and anything else calling setCurrentPage) from sending a
   // worker to a page their role can't see — Sidebar already hides the links, but this closes the
   // one path that bypasses Sidebar clicks entirely.
-  const WORKER_ALLOWED_PAGES = ['dashboard', 'products', 'counting', 'alerts'];
+  const WORKER_ALLOWED_PAGES = ['dashboard', 'products', 'salesDesk', 'counting', 'alerts'];
   const setCurrentPage = (page) => {
     if (currentUser?.role === 'worker' && !WORKER_ALLOWED_PAGES.includes(page)) return;
     setCurrentPageRaw(page);
@@ -285,6 +286,7 @@ function App() {
           {currentPage === 'dashboard' && <Dashboard inventoryData={inventoryData} salesDemandData={dynamicSalesData} setCurrentPage={setCurrentPage} handleGlobalRestock={handleGlobalRestock} isDemoMode={isDemoMode} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} chartMode={chartMode} setChartMode={setChartMode} chartPeriod={chartPeriod} setChartPeriod={setChartPeriod} isForecastLoading={isForecastLoading} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} serverAlerts={serverAlerts} />}
           {currentPage === 'atlas' && <AtlasPage inventoryData={inventoryData} activityLogs={activityLogs} appState={{ theme, currency, exchangeRateUsdToIls: appSettings.exchangeRateUsdToIls, isDemoMode, activePage: currentPage, chartMode }} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} />}
           {currentPage === 'products' && <Inventory inventoryData={inventoryData} setInventoryData={setInventoryData} activeCategoryFilter={activeCategoryFilter} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} onMutated={refreshActivityLogs} recentSales={recentSales} activityLogs={activityLogs} defaultThreshold={appSettings.defaultThreshold} />}
+          {currentPage === 'salesDesk' && <SalesDesk inventoryData={inventoryData} activityLogs={activityLogs} onMutated={refreshInventoryAndLogs} />}
           {currentPage === 'promotions' && <Promotions inventoryData={inventoryData} setCurrentPage={setCurrentPage} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} onMutated={refreshInventoryAndLogs} />}
           {currentPage === 'counting' && <InventoryCounting inventoryData={inventoryData} onMutated={refreshInventoryAndLogs} />}
           {currentPage === 'logs' && <ActivityLogs activityLogs={activityLogs} setCurrentPage={setCurrentPage} onClearLogs={handleClearLogs} />}

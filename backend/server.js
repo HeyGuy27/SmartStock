@@ -11,6 +11,7 @@ import rotationRouter from './routes/rotation.js';
 import forecastRouter from './routes/forecast.js';
 import simulationRouter from './routes/simulation.js';
 import salesRouter from './routes/sales.js';
+import returnsRouter from './routes/returns.js';
 import settingsRouter from './routes/settings.js';
 import alertsRouter from './routes/alerts.js';
 import promotionsRouter from './routes/promotions.js';
@@ -18,6 +19,7 @@ import stockCountsRouter from './routes/stockCounts.js';
 import categoriesRouter from './routes/categories.js';
 import assistantRouter from './routes/assistant.js';
 import usersRouter from './routes/users.js';
+import aiRouter from './routes/ai.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
 import { startSimulation, getSimulationStatus } from './simulation.js';
 
@@ -39,6 +41,7 @@ app.use('/api/reports', requireAuth, rotationRouter);
 app.use('/api/forecast', requireAuth, forecastRouter);
 app.use('/api/simulation', requireAuth, simulationRouter);
 app.use('/api/sales', requireAuth, salesRouter);
+app.use('/api/returns', requireAuth, returnsRouter);
 app.use('/api/settings', requireAuth, settingsRouter);
 app.use('/api/alerts', requireAuth, alertsRouter);
 app.use('/api/promotions', requireAuth, promotionsRouter);
@@ -46,6 +49,7 @@ app.use('/api/stock-counts', requireAuth, stockCountsRouter);
 app.use('/api/categories', requireAuth, categoriesRouter);
 app.use('/api/assistant', requireAuth, assistantRouter);
 app.use('/api/users', requireAuth, requireRole('admin'), usersRouter);
+app.use('/api/ai', requireAuth, aiRouter);
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {

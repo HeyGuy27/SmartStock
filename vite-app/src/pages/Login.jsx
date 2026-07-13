@@ -1,14 +1,36 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Mail, Lock, UserCircle } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Package } from 'lucide-react';
+import warehouseIllustration from '../assets/login/warehouse-illustration.jpg';
+import warehouseScan from '../assets/login/warehouse-scan.jpg';
+import dashboardPreview from '../assets/login/dashboard-preview.png';
+
+// Order matters for the first-impression frame — our own product first, then the warehouse shots.
+// The dashboard is a UI screenshot, so it's shown fully framed (never cropped) like a product
+// mockup; the warehouse photos are real photography, so they go full-bleed instead.
+const SLIDES = [
+  { src: dashboardPreview, type: 'screenshot' },
+  { src: warehouseIllustration, type: 'photo' },
+  { src: warehouseScan, type: 'photo' },
+];
+const ROTATE_MS = 5000;
 
 const Login = ({ onLogin }) => {
   const { t } = useTranslation('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [slideIndex, setSlideIndex] = useState(0);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setSlideIndex((i) => (i + 1) % SLIDES.length);
+    }, ROTATE_MS);
+    return () => clearInterval(id);
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -24,93 +46,124 @@ const Login = ({ onLogin }) => {
   };
 
   return (
-    <div className="min-h-dvh w-full flex flex-col items-center justify-center bg-[#4684cd] relative overflow-hidden font-sans">
-
-      {/* Visual Effects: Ambient Glow Background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-white/20 via-transparent to-black/10 backdrop-blur-3xl"></div>
-      <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[70%] bg-sky-300/30 rounded-full blur-[120px]"></div>
-      <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[70%] bg-blue-900/40 rounded-full blur-[120px]"></div>
-
-      <div className="relative z-10 w-full max-w-sm px-4 flex flex-col items-center">
-
-        {/* Logo and Identity */}
-        <div className="flex flex-col items-center mb-16">
-          <div className="w-[100px] h-[100px] bg-[#0A3D73] rounded-full flex items-center justify-center mb-6 shadow-sm border border-white/10">
-            <UserCircle className="w-[70px] h-[70px] text-white opacity-95" strokeWidth={1.2} />
-          </div>
-          <h1 className="text-white text-[1.4rem] font-light tracking-[0.2em] uppercase">
-            {t('title')}
-          </h1>
-        </div>
-
-        {/* Input Form */}
-        <form onSubmit={handleSubmit} className="w-full space-y-7">
-
-          {/* Email field */}
-          <div className="relative flex items-center border-b border-white hover:border-white/80 transition-colors pb-3">
-            <Mail className="absolute left-1 text-white w-[22px] h-[22px] opacity-90" strokeWidth={1.5} />
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={t('emailPlaceholder')}
-              className="w-full bg-transparent border-none outline-none text-white placeholder-white/70 pl-[52px] pr-4 text-[17px] font-light py-1 focus:ring-0"
-            />
+    <div className="min-h-dvh w-full flex font-sans bg-white">
+      {/* Left: form */}
+      <div className="w-full lg:w-[45%] flex flex-col justify-center px-8 sm:px-16 py-12">
+        <div className="w-full max-w-sm mx-auto">
+          <div className="flex items-center gap-2 mb-12">
+            <div className="bg-orange-500 p-2 rounded-lg"><Package className="text-white w-6 h-6" /></div>
+            <span className="text-2xl font-bold text-slate-800">{t('brand')}</span>
           </div>
 
-          {/* Password field */}
-          <div className="relative flex items-center border-b border-white hover:border-white/80 transition-colors pb-3">
-            <Lock className="absolute left-1 text-white w-[22px] h-[22px] opacity-90" strokeWidth={1.5} />
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={t('passwordPlaceholder')}
-              className="w-full bg-transparent border-none outline-none text-white placeholder-white/70 pl-[52px] pr-4 text-[17px] font-light py-1 focus:ring-0"
-            />
-          </div>
+          <h1 className="text-3xl font-bold text-slate-800 mb-2">{t('title')}</h1>
+          <p className="text-slate-500 mb-8">{t('subtitle')}</p>
 
-          {/* Extra Options */}
-          <div className="flex items-center justify-between text-white my-8 pt-1">
-            <label className="flex items-center space-x-3 cursor-pointer group">
-              <div className="relative flex items-center justify-center w-[16px] h-[16px] rounded-sm bg-[#0A3D73] border border-white/20 shadow-sm">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="relative">
+              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={t('emailPlaceholder')}
+                required
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-12 pr-4 py-3.5 text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a]/40 transition-colors"
+              />
+            </div>
+
+            <div className="relative">
+              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={t('passwordPlaceholder')}
+                required
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-12 pr-12 py-3.5 text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a]/40 transition-colors"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                title={showPassword ? t('hidePassword') : t('showPassword')}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between pt-1">
+              <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="absolute opacity-0 w-full h-full cursor-pointer z-10"
+                  className="w-4 h-4 rounded border-slate-300 text-[#1e3a8a] focus:ring-[#1e3a8a]/30 cursor-pointer"
                 />
-                {rememberMe && (
-                  <svg className="w-3 h-3 text-white pointer-events-none" viewBox="0 0 16 16" fill="currentColor">
-                    <path d="M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z" />
-                  </svg>
-                )}
-              </div>
-              <span className="text-[14px] font-light tracking-wide opacity-95 ml-2">{t('rememberMe')}</span>
-            </label>
-            <a href="#" className="text-[14px] italic hover:underline font-light tracking-wide opacity-90 transition-opacity">
-              {t('forgotPassword')}
-            </a>
-          </div>
+                <span className="text-sm text-slate-600">{t('rememberMe')}</span>
+              </label>
+              <a href="#" className="text-sm font-semibold text-[#1e3a8a] hover:underline">
+                {t('forgotPassword')}
+              </a>
+            </div>
 
-          {/* Error message */}
-          {error && (
-            <p className="text-red-100 bg-red-900/30 border border-red-200/30 rounded-lg px-4 py-2 text-sm text-center -mt-2">
-              {error}
-            </p>
-          )}
+            {error && (
+              <p className="text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-2.5 text-sm text-center">
+                {error}
+              </p>
+            )}
 
-          {/* Submit Button */}
-          <div className="pt-3">
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full bg-[#0A3D73] hover:bg-[#07305c] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-[15px] py-[16px] tracking-[0.2em] transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0 shadow-lg"
+              className="w-full bg-[#1e3a8a] hover:bg-blue-900 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm py-3.5 rounded-xl transition-colors shadow-sm cursor-pointer"
             >
               {isSubmitting ? t('signingIn') : t('loginButton')}
             </button>
+          </form>
+        </div>
+      </div>
+
+      {/* Right: rotating visual panel */}
+      <div className="hidden lg:block lg:w-[55%] relative overflow-hidden bg-[#1e3a8a]">
+        {/* Ambient decoration so the panel doesn't look bare behind the framed screenshot slide */}
+        <div className="absolute top-[-15%] right-[-10%] w-[55%] h-[55%] bg-white/5 rounded-full blur-[100px]" />
+        <div className="absolute bottom-[10%] left-[-15%] w-[50%] h-[50%] bg-white/5 rounded-full blur-[100px]" />
+
+        {SLIDES.map((slide, i) => (
+          <div
+            key={slide.src}
+            className={`absolute inset-0 transition-opacity duration-1000 ${i === slideIndex ? 'opacity-100' : 'opacity-0'}`}
+          >
+            {slide.type === 'screenshot' ? (
+              <div className="absolute inset-0 flex items-center justify-center p-12 pb-40">
+                <img
+                  src={slide.src}
+                  alt=""
+                  className="max-w-full max-h-full object-contain rounded-2xl shadow-2xl ring-1 ring-white/10"
+                />
+              </div>
+            ) : (
+              <img src={slide.src} alt="" className="absolute inset-0 w-full h-full object-cover" />
+            )}
           </div>
-        </form>
+        ))}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0A3D73]/90 via-[#1e3a8a]/5 to-transparent pointer-events-none" />
+
+        <div className="absolute bottom-0 left-0 right-0 p-12 text-white">
+          <h2 className="text-3xl font-bold mb-2">{t('tagline')}</h2>
+          <p className="text-white/80 mb-6">{t('taglineSub')}</p>
+          <div className="flex gap-2">
+            {SLIDES.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setSlideIndex(i)}
+                aria-label={`Slide ${i + 1}`}
+                className={`h-1.5 rounded-full transition-all cursor-pointer ${i === slideIndex ? 'w-8 bg-white' : 'w-1.5 bg-white/40 hover:bg-white/60'}`}
+              />
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

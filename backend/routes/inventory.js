@@ -218,6 +218,25 @@ router.post('/restock-all', requireRole('admin'), async (req, res) => {
   res.json(results);
 });
 
+// Six tables carry a real FK to products(id): sales, returns (transitively also
+// pending_refund_decisions via returns.id), pending_returns, alerts, promotions, and
+// stock_baselines — the last of which every product has, created at product-creation time. SQLite
+// enforces these immediately (foreign_keys = ON, no ON DELETE CASCADE — adding that would need a
+// full table rebuild on a live populated DB, which this codebase's migrations deliberately avoid),
+// so a naive `DELETE FROM products` fails for essentially every product. This is a deliberate
+// hard-delete of that SKU's full transactional history — there's no equivalent of category
+// delete's "reassign to Uncategorized" for a product's own sales/returns rows.
+const deleteProductCascade = db.transaction((skuId) => {
+  db.prepare('DELETE FROM pending_refund_decisions WHERE return_id IN (SELECT id FROM returns WHERE sku_id = ?)').run(skuId);
+  db.prepare('DELETE FROM returns WHERE sku_id = ?').run(skuId);
+  db.prepare('DELETE FROM pending_returns WHERE sku_id = ?').run(skuId);
+  db.prepare('DELETE FROM sales WHERE sku_id = ?').run(skuId);
+  db.prepare('DELETE FROM alerts WHERE sku_id = ?').run(skuId);
+  db.prepare('DELETE FROM promotions WHERE sku_id = ?').run(skuId);
+  db.prepare('DELETE FROM stock_baselines WHERE sku_id = ?').run(skuId);
+  db.prepare('DELETE FROM products WHERE id = ?').run(skuId);
+});
+
 router.delete('/:id', requireRole('admin'), (req, res) => {
   const { id } = req.params;
   const existing = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
@@ -226,8 +245,7 @@ router.delete('/:id', requireRole('admin'), (req, res) => {
     return res.status(404).json({ error: `Product ${id} not found` });
   }
 
-  db.prepare('DELETE FROM products WHERE id = ?').run(id);
-  db.prepare('DELETE FROM stock_baselines WHERE sku_id = ?').run(id);
+  deleteProductCascade(id);
 
   logActivity({
     user: req.user,

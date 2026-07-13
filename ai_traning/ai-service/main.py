@@ -12,9 +12,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-# jewish_holidays.py lives one level up, in ai_traning/ (shared with train_model.py).
+# jewish_holidays.py and train_model.py both live one level up, in ai_traning/.
 sys.path.insert(0, os.path.join(BASE_DIR, ".."))
 from jewish_holidays import holiday_flags
+import train_model
 
 # Must match train_model.py's `features` list in content (order doesn't matter here since
 # we predict from a named DataFrame, which XGBoost aligns to the columns seen during fit).
@@ -28,14 +29,28 @@ FEATURE_COLUMNS = [
 MODEL_PATH = os.path.join(BASE_DIR, "..", "smartstock_xgb_model.json")
 ENCODERS_PATH = os.path.join(BASE_DIR, "..", "encoders.json")
 
-model = xgb.XGBRegressor()
-model.load_model(MODEL_PATH)
+model = None
+encoders = None
+sku_index = None
+cat_index = None
 
-with open(ENCODERS_PATH) as f:
-    encoders = json.load(f)
 
-sku_index = {sku: i for i, sku in enumerate(encoders["sku_classes"])}
-cat_index = {cat: i for i, cat in enumerate(encoders["cat_classes"])}
+def load_model_and_encoders():
+    """(Re)loads the model + label encoders from disk into the module-level globals below —
+    called once at import time, and again after a successful /retrain to hot-swap the in-memory
+    model without restarting this process."""
+    global model, encoders, sku_index, cat_index
+    fresh_model = xgb.XGBRegressor()
+    fresh_model.load_model(MODEL_PATH)
+    with open(ENCODERS_PATH) as f:
+        fresh_encoders = json.load(f)
+    model = fresh_model
+    encoders = fresh_encoders
+    sku_index = {sku: i for i, sku in enumerate(encoders["sku_classes"])}
+    cat_index = {cat: i for i, cat in enumerate(encoders["cat_classes"])}
+
+
+load_model_and_encoders()
 
 logger = logging.getLogger("smartstock.forecast")
 logging.basicConfig(level=logging.INFO)
@@ -68,6 +83,19 @@ class ForecastRequest(BaseModel):
 @app.get("/health")
 def health():
     return {"status": "ok", "skus_known": len(sku_index), "categories_known": len(cat_index)}
+
+
+# Plain `def`, not `async def` — FastAPI/Starlette runs sync endpoints in a threadpool
+# automatically, so a retrain (single-digit-to-low-tens-of-seconds on the live sales table)
+# doesn't block /predict for the duration. No request body, no auth here — this endpoint is only
+# ever reached via the Node backend's own POST /api/ai/retrain, which is the one that enforces
+# admin-only access; this service is never exposed directly, same trust boundary as /predict.
+@app.post("/retrain")
+def retrain():
+    stats = train_model.train_and_save()
+    load_model_and_encoders()
+    logger.info("Model retrained: %s", stats)
+    return {**stats, "status": "ok"}
 
 
 @app.post("/predict")

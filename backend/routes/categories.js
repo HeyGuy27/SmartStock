@@ -43,6 +43,12 @@ function getTrainedCategorySet() {
   return cachedCatClasses;
 }
 
+// Called by routes/ai.js after a successful retrain — without this, trainedForForecast badges
+// would stay stale until the whole Node backend restarts, since the cache above has no TTL.
+export function invalidateTrainedCategoryCache() {
+  cachedCatClasses = null;
+}
+
 router.get('/', (req, res) => {
   const categories = db.prepare('SELECT name, icon, color, hebrew_name as hebrewName FROM categories ORDER BY name').all();
   const trained = getTrainedCategorySet();

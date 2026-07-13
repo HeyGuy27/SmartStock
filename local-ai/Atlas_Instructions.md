@@ -579,6 +579,54 @@ Espresso Maker being clearly present in the inventory context it was given. Conf
 assistant-service query (`toolCalls: []`). Not touched this pass — flagged in `TODO.md` as a known
 gap for whenever this area gets attention again.
 
+## "Espresso Maker" apply_promotion investigation — turned out to be much broader (2026-07-14)
+
+Revisited the bug above. First step was re-confirming it was still reproducible (5/5, unchanged) —
+then isolating variables turned up something the original report didn't suspect:
+
+- **Not product-specific at all.** `get_demand_forecast` (read-only) on the exact same product
+  ("What is the demand forecast for the Espresso Maker?") returned correct, real data 5/5
+  ("~45 units next week, declining -28.6%") — the model clearly does recognize this product exists.
+  The failure is isolated to `apply_promotion` specifically.
+- **Not isolated to this one product either.** "Apply a 15% discount on the Electric Kettle" (a
+  totally unrelated product) also denied existence 5/5. So did "Apply a 15% discount on the Smart
+  Light Bulb" — the exact product used elsewhere in this file as the *reliable* exact-match
+  regression check. `apply_promotion` is unreliable broadly, not because of anything specific to
+  Espresso Maker.
+- **Rewording sometimes trades denial for something worse.** "Give the Espresso Maker a 15%
+  discount" didn't deny the product — it proposed discounting `Wireless Earbuds (SKU-E03)` instead,
+  a confident wrong-entity hallucination. Same failure family as the Hebrew/slang wrong-entity
+  hallucinations documented elsewhere in this file. The write-tool confirmation gate still prevents
+  this from ever executing without the user explicitly (and mistakenly) confirming the wrong
+  product, so it fails safe — but it's a worse failure mode than a plain denial.
+
+**A real, structural lead**: `tools.py`'s `apply_promotion` (and all 4 other `WRITE_TOOLS`) describe
+their `sku` parameter as just *"The product's SKU, matched from the inventory context"* — never
+mentioning it can be a plain product *name*. `get_demand_forecast`'s `sku` parameter, which resolves
+reliably, explicitly says *"The product's SKU or name, matched from the inventory context provided."*
+Users never type literal SKU codes in conversation, so this looked like a plausible, minimal,
+low-risk fix candidate (a tool-schema description is independent JSON, not shared instructional
+text like the system prompt — a much smaller blast radius than the slang-fix paragraph edits above).
+
+**Tested — fixed Espresso Maker cleanly, but broke something else.** Changing just
+`apply_promotion`'s `sku` description to match `get_demand_forecast`'s wording fixed Espresso Maker
+5/5 (clean confirmation card, correct SKU) and Electric Kettle. But it silently regressed "Smart
+Light Bulb" via `get_demand_forecast` — a completely different tool — from 5/5 working to 0/5
+(denies existence), confirmed by reverting the one-line change and re-testing on the unmodified
+code (5/5 working again). This is the same "this model is fragile to almost any nearby addition"
+pattern documented above for the slang investigation, except here it crossed tool boundaries: editing
+one tool's parameter description measurably changed a *different* tool's resolution behavior for an
+unrelated product. **Reverted — not shipped.** Per the standing rule from the slang investigation, a
+fix that trades one regression for another doesn't ship, however small and well-targeted it looks.
+
+**Conclusion**: `apply_promotion`'s unreliability (and by extension likely the other write tools,
+untested individually) is a genuine, broader model-reliability ceiling than the original bug report
+suggested — not a one-product bug, and not one a small, targeted fix could resolve without
+collateral damage. Documented here as a known limitation rather than chased further. Write-tool
+confirmations mean the practical impact is "the assistant sometimes refuses or asks for
+clarification on a real write action" rather than any actual wrong mutation ever executing
+unconfirmed.
+
 ## Deploying to the cloud (read this before you ship)
 
 Right now the whole app runs on one machine, so `backend` calling `localhost:8100` just works.
@@ -618,10 +666,13 @@ the model actually runs.
   sanity check** — worth remembering if this area gets revisited: the fixes so far only handle
   specific *shapes* of failure that showed up in testing (missing sku, unresolvable term), not a
   general "is this really what the user meant" verification.
-- **"Espresso Maker" (and possibly other products) reproducibly fail even with clean phrasing** — the
-  model denies the product exists without attempting a tool call, despite it being in the provided
-  inventory context (5/5 on repeated trials). Found while testing the slang fix above; unrelated to
-  slang, not yet investigated further.
+- **`apply_promotion` is unreliable across multiple, unrelated products** (Espresso Maker, Electric
+  Kettle, Smart Light Bulb all denied 5/5) — investigated in full in "'Espresso Maker'
+  apply_promotion investigation — turned out to be much broader" above. A targeted schema fix
+  cleanly resolved Espresso Maker but silently regressed a different product on a different tool
+  (`get_demand_forecast`), so it was reverted, not shipped. Confirmed model-reliability ceiling, not
+  a code bug — write-tool confirmations mean this fails safe (refusal/wrong clarification), never an
+  unconfirmed wrong mutation.
 - **Irregular plurals aren't caught by the category/plural matcher** — "webcams"→"webcam" or
   "laptops"→"laptop" work (naive trailing-"s" strip), but "mice" won't match "mouse". Would need a
   small synonym/lemma table or a fuzzier match to fix generally.

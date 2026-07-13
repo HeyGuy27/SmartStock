@@ -1,10 +1,16 @@
 {
-  "title": "STAFF LOGIN",
-  "emailPlaceholder": "Email ID",
+  "brand": "SmartStock",
+  "title": "Log in to your account.",
+  "subtitle": "Enter your email address and password to log in.",
+  "emailPlaceholder": "Email Address",
   "passwordPlaceholder": "Password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
   "rememberMe": "Remember me",
-  "forgotPassword": "Forgot Password?",
+  "forgotPassword": "Forgot password?",
   "loginFailed": "Login failed",
-  "signingIn": "SIGNING IN...",
-  "loginButton": "LOGIN"
+  "signingIn": "Signing in...",
+  "loginButton": "Login",
+  "tagline": "See your whole warehouse at a glance.",
+  "taglineSub": "AI-powered inventory, real-time visibility."
 }

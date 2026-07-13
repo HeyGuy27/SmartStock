@@ -1,10 +1,16 @@
 {
-  "title": "כניסת צוות",
+  "brand": "SmartStock",
+  "title": "התחברות לחשבון שלך.",
+  "subtitle": "הזן את כתובת האימייל והסיסמה שלך כדי להתחבר.",
   "emailPlaceholder": "כתובת אימייל",
   "passwordPlaceholder": "סיסמה",
+  "showPassword": "הצג סיסמה",
+  "hidePassword": "הסתר סיסמה",
   "rememberMe": "זכור אותי",
   "forgotPassword": "שכחת סיסמה?",
   "loginFailed": "ההתחברות נכשלה",
   "signingIn": "מתחבר...",
-  "loginButton": "התחברות"
+  "loginButton": "התחברות",
+  "tagline": "כל המחסן שלך במבט אחד.",
+  "taglineSub": "ניהול מלאי מבוסס בינה מלאכותית, בזמן אמת."
 }

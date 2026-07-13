@@ -61,10 +61,9 @@ plus the substantial work that happened outside that original scope.
   - Verified via direct API calls (403 on all 9 gated endpoints as a worker, 200 on all open ones,
     clean admin regression) and in the browser (worker sidebar/badge/guardrails, admin Team tab
     create+list flow, `npm run build` clean).
-  - **Found but not fixed, pre-existing and unrelated to RBAC**: `DELETE /inventory/:id` 500s with
-    a `FOREIGN KEY constraint failed` if the product has any `activity_logs` rows referencing its
-    SKU — the route deletes the product before cleaning up logs that reference it. Only surfaced
-    because deleting a just-created test product (which had a "Product Added" log entry) hit it.
+  - **Found, pre-existing and unrelated to RBAC — later fixed (2026-07-14, see below)**:
+    `DELETE /inventory/:id` 500s with a `FOREIGN KEY constraint failed`. Only surfaced because
+    deleting a just-created test product hit it.
 
 - [x] **Fixed (2026-07-13): Dashboard page couldn't be scrolled to the bottom** — reported via
   screenshot showing the "Low Stock"/"Dead Stock" row cut off with no way to reach "On the Rise"/
@@ -97,6 +96,14 @@ plus the substantial work that happened outside that original scope.
   the real visible area instead of the nominal layout viewport. No visible behavior change in a
   normal full-window desktop browser (verified via `npm run build` + browser reload); only changes
   behavior when browser/OS chrome eats into the nominal viewport height.
+
+- [x] **Hid remaining Hebrew UI (2026-07-13)**: the "Hebrew name (optional)" field in Add/Edit
+  Category (`AddCategoryModal.jsx`, `EditCategoryModal.jsx`) and Add/Edit Product
+  (`Inventory.jsx`) is now hidden, same treatment as the language toggle — the app is English-only
+  end to end now. All 4 fields wrapped in `{false && (...)}` rather than deleted, so the
+  `hebrewName` state/submit logic (and existing `hebrew_name` DB values) are untouched; restoring
+  any of them is a one-line change (drop the `false &&`). Verified in the browser: Add Product, Add
+  Category modals both render clean with no Hebrew field and no leftover layout gap.
 
 ### Phase 6: Advanced Intelligence & Alerts (Advanced)
 - [ ] Real notification service (email/SMS via Twilio, etc.) for low-stock alerts — not built.
@@ -137,7 +144,9 @@ The project grew well past this original 6-phase plan. Summary of what actually 
 ## Known gaps (honest current state, vs. the original spec doc)
 
 - **No email/SMS alert delivery** — see Phase 6 above.
-- **No external system integration** — no POS/ERP/e-commerce API/webhooks anywhere.
+- **No external system integration** — no POS/ERP/e-commerce API/webhooks anywhere. Deliberately
+  scoped out (2026-07-14): the original spec doc (מסמך ייזום) frames this as a future-plan item
+  beyond this deliverable, not a gap to close now.
 - **No cloud deployment** — local-only, no Docker/Vercel/AWS config. **⚠ Before deploying: read
   the "Atlas AI" section below** — the assistant now depends on Ollama running locally, which
   needs a deliberate decision once the site itself isn't on this PC anymore.
@@ -179,9 +188,19 @@ The project grew well past this original 6-phase plan. Summary of what actually 
   different failure mode (casual phrasing resolving to a real-but-wrong entity, e.g. matching the
   wrong category) survives untouched, same underlying reliability ceiling documented for Hebrew.
   Also surfaced a separate, unrelated bug while testing: "Espresso Maker" fails 100% of the time
-  even with clean phrasing (model denies it exists) — not yet investigated.
+  even with clean phrasing (model denies it exists). **Investigated 2026-07-14**: turned out to be
+  much broader than one product — `apply_promotion` denies existence for multiple unrelated
+  products (Espresso Maker, Electric Kettle, even "Smart Light Bulb," the established reliable
+  regression check). A targeted tool-schema fix (matching `get_demand_forecast`'s more permissive
+  "SKU or name" wording) cleanly fixed Espresso Maker 5/5, but silently regressed Smart Light Bulb
+  on a completely different tool (`get_demand_forecast`, confirmed by reverting and re-testing) —
+  reverted, not shipped, per the same "don't trade one regression for another" rule established
+  above. Documented as a confirmed model-reliability ceiling in `local-ai/Atlas_Instructions.md`,
+  not a code bug. Write-tool confirmations mean this fails safe (refusal or a wrong-product
+  confirmation card the user must approve) — never an unconfirmed wrong mutation.
 - **No multi-branch support** — the "HQ Branch" shown in the UI is a single hardcoded record,
-  not a real concept in the database.
+  not a real concept in the database. Deferred (2026-07-14) per mentor guidance: the project
+  already has enough features and one more branch-management layer wouldn't move the grade.
 - ~~No barcode scanning~~ — **built.** Real camera-based QR scanning (SKU encoded as the scannable
   payload) on the Stock Counts page, plus a "View Scannable Code" button on both the Products and
   Stock Counts pages to generate one.
@@ -190,23 +209,148 @@ The project grew well past this original 6-phase plan. Summary of what actually 
 - ~~No theft/shrinkage detection~~ — **built.** Real anomaly (sales spike/drop) + shrinkage
   detection, dedicated Alerts page, bulk actions, sortable tables. See the Reality Manifest
   artifact for exactly what's real vs. still limited within this feature.
-- **No real sales/returns entry point** — newly surfaced gap: there's no `POST /sales` or
-  `POST /returns` anywhere; only the simulator (or the historical seed) ever writes those tables.
-  This is why anomaly/shrinkage detection currently only runs off the simulator's tick.
-- **No automatic AI model retraining** — `ai_traning/train_model.py` genuinely trains from the
-  live database (not a static CSV), but nothing ever calls it automatically. Diagnosed on
-  2026-07-08: the model had been trained exactly once, at initial DB seed time, on ~54,825 rows —
-  never retrained despite the simulator advancing years of in-game time and generating 145,950+
-  rows since (including realistic patterns, like the promotions demand-boost, that didn't exist
-  when it was last trained). Manually retrained it once (MAE dropped to 2.33 units on the current
-  data) and restarted the AI service to pick up the new model file, but there's still no
-  scheduled/triggered retraining — it remains a fully manual step (`python train_model.py` from
-  `ai_traning/`, then restart the AI service, since the model is loaded once at process startup,
-  not hot-reloaded). Adding/removing categories (see below) is now a concrete, user-facing trigger
-  for this same staleness — a brand-new category's products get silently mis-encoded until a
-  retrain happens, which the Categories page now at least surfaces honestly instead of hiding.
+- ~~No real sales/returns entry point~~ — **built (2026-07-14).** See "Real sales/returns entry
+  point (Sales Desk)" below.
+- ~~No automatic AI model retraining~~ — **built (2026-07-14), on-demand not scheduled.** See "AI
+  model retraining — one-click from Admin" below.
 
 ---
+
+## Real sales/returns entry point — "Sales Desk" (complete)
+
+Previously the *only* things that ever wrote to the `sales`/`returns` tables were the historical
+seed and the live store simulator — there was no way for a real user to record an actual
+transaction. New dedicated page, not a modal, per explicit product decision.
+
+- [x] **`POST /api/sales`** (`backend/routes/sales.js`) — validates the product exists and the
+  quantity doesn't exceed current stock (a real sale can't oversell, unlike the simulator which
+  caps `unitsSold` at `startStock`), checks for an active promotion on that SKU/date and applies
+  its discount unless the caller supplies its own `unitPrice` override, then in one transaction
+  inserts the `sales` row and decrements `products.stock`/updates `last_sold_date`/`days_unsold` —
+  kept consistent with exactly how the simulator writes a sale so reconciliation/reporting can't
+  tell a manual sale from a simulated one. Logs a `'New Sale'` activity entry (a color mapping for
+  this exact action name already existed in `api.js`, unused until now) for audit-trail visibility
+  only — deliberately **not** added to `stockReconstruction.js`'s `MANUAL_DELTA_ACTIONS`, since the
+  `sales` table itself is already summed directly by that reconciliation math.
+- [x] **New `POST /api/returns`** (`backend/routes/returns.js`) — resellable returns increment
+  stock and log `'Return'` (already excluded from `MANUAL_DELTA_ACTIONS` for the same
+  double-counting reason); broken returns don't touch stock and instead insert a
+  `pending_refund_decisions` row 2–7 days out, reusing the simulator's *existing*
+  `advanceOneDay()` maturity pipeline completely unchanged — a manually-created pending refund
+  decision matures exactly like a simulator-created one the next time a tick runs, so no new
+  resolution logic was needed anywhere.
+- [x] Both routes are worker-accessible (`requireAuth` only, no `requireRole('admin')`) — routine
+  day-to-day actions, same bucket as per-item restock/stock edits under the RBAC model above.
+- [x] **New `vite-app/src/pages/SalesDesk.jsx`** — Sell/Return mode toggle, product search+select
+  (typeahead over live inventory), mode-specific fields (Sell: quantity + optional price override;
+  Return: quantity + Resellable/Broken condition toggle), and a "Recent Transactions" panel
+  mirroring `Inventory.jsx`'s existing "Recent Restocks" panel, unifying manually-recorded and
+  simulator-generated Sale/Return/Refund entries into one live-updating list. New Sidebar item
+  under INVENTORY (worker-visible, no role restriction), wired into `App.jsx`'s
+  `WORKER_ALLOWED_PAGES`.
+- [x] Verified end-to-end via direct API calls (stock decrement/increment, oversell rejection,
+  `pending_refund_decisions` scheduling, 200 for a worker token) and live in the browser (recorded
+  a real sale and a real broken return through the actual UI; Dashboard's Total Sales KPI and the
+  Recent Transactions panel both reflected it immediately, correctly attributed to the real logged
+  in user rather than "Store Simulator").
+- [x] **QR scan support** — reused the existing `BarcodeScannerModal.jsx` (already powering Stock
+  Counts' "Scan to Count") rather than building a second scanner. Gave it optional `title`/`hint`
+  overrides (defaulting to its original Stock-Counts copy when omitted, so that page's usage needed
+  zero changes) since the modal's hardcoded "Scan to Count" copy didn't fit a sales context. A
+  scan resolves the decoded SKU against live inventory and selects the product directly, closing
+  the scanner immediately — unlike Stock Counts' repeated-scan tally flow, since Sales Desk only
+  ever needs one product per transaction. Verified: Stock Counts' own scanner still shows its
+  original title/hint unchanged (no regression), Sales Desk's shows the new context-appropriate
+  copy.
+
+## AI model retraining — one-click from Admin (complete)
+
+The forecasting model had been trained exactly once, at initial DB seed time, and never
+retrained despite the simulator generating 150,000+ new sales rows since — previously a fully
+manual, multi-step terminal process (`python train_model.py`, then manually restart the AI
+service, since the model loads once at process startup with no hot-reload). Built as an
+**on-demand admin-triggered button**, not a background scheduler, per explicit product decision —
+research found the simulator can generate a month of data in under 2 minutes at default speed, so
+a fixed "every N simulated days" trigger risked near-constant retraining without careful tuning.
+
+- [x] **`ai_traning/train_model.py` refactored** into an importable `train_and_save()` function
+  (DB read → feature engineering → `XGBRegressor` fit → save model + encoders, all paths anchored
+  to the script's own directory rather than the caller's cwd) — the `if __name__ == '__main__':`
+  block still works unchanged as a standalone CLI script.
+- [x] **`ai_traning/ai-service/main.py` gained `POST /retrain`** — a plain `def`, not `async def`,
+  so FastAPI/Starlette runs it in a threadpool automatically and it doesn't block `/predict` for
+  the ~20 seconds a retrain takes. Calls `train_and_save()` then hot-swaps the module-level
+  `model`/`encoders`/`sku_index`/`cat_index` globals in place via a new
+  `load_model_and_encoders()` helper (also used at startup) — solves the "no hot-reload" problem
+  directly instead of requiring a process restart.
+- [x] **New `backend/routes/ai.js`** — `POST /api/ai/retrain`, admin-gated, proxies to the AI
+  service using the exact same `fetch`/`AI_SERVICE_URL` pattern already in
+  `backend/lib/demandForecast.js`. On success, also calls a new exported
+  `invalidateTrainedCategoryCache()` from `categories.js` — without this, the `trainedForForecast`
+  badges would stay stale until the whole Node backend restarted, since that cache is a
+  module-level variable with no TTL (a second, independent staleness bug found during this work,
+  fixed alongside the main one).
+- [x] **New "AI Forecast Model" card in Admin → System Configuration** — matches the existing
+  card chrome, a "Retrain Now" button with loading/success/error state showing the returned stats
+  (rows trained, new MAE).
+- [x] Verified end-to-end: direct `train_and_save()` call (150,450 rows, MAE 2.39, ~19s), full
+  Node→ai-service HTTP chain, `/predict` still serving correct forecasts immediately after the
+  hot-swap, `GET /api/categories`'s `trainedForForecast` flipping without a backend restart, worker
+  gets 403, and the full flow live in the browser (button → loading state → real success message
+  with real stats).
+
+## Bug fix: `DELETE /api/inventory/:id` FOREIGN KEY constraint failure (complete)
+
+TODO.md's original diagnosis was wrong: `activity_logs.sku` has no FK constraint at all (plain
+`TEXT`), so it couldn't have been the blocker. The real, verified blockers were six tables with
+real FKs to `products(id)` — `sales`, `returns` (transitively also `pending_refund_decisions` via
+`returns.id`), `pending_returns`, `alerts`, `promotions`, and `stock_baselines` (the last of which
+every product has, created at product-creation time) — meaning this almost certainly failed for
+essentially every product with any real history, not just ones with activity-log entries as
+previously assumed.
+
+- [x] **Fixed (2026-07-14)**: the route now deletes referencing rows in FK-safe order inside a
+  single `db.transaction()` before deleting the product itself — a deliberate hard-delete of that
+  SKU's full transactional history, the only sane option given SQLite can't add
+  `ON DELETE CASCADE` to a live populated table without a full rebuild (this codebase's migrations
+  have always been additive-only, never rebuild-based).
+- [x] Verified end-to-end: created a real test product, recorded a real sale and a real broken
+  return against it (exercising `sales`, `returns`, and `pending_refund_decisions`), deleted it —
+  204, not 500 — then confirmed zero orphaned rows across all 8 involved tables.
+
+---
+
+## Login page redesign (complete)
+
+Rebuilt `Login.jsx` from a single-column dark form (generic `UserCircle` avatar icon, no real
+branding) into a two-column split-screen, using a reference design ("Coinito") as the structural
+base per explicit request.
+
+- [x] **Left panel**: real SmartStock brand mark (same orange-square `Package` icon + wordmark
+  already used in `Sidebar.jsx`, not a generic avatar), light-theme filled inputs, a password
+  show/hide toggle (new — the reference design had one, the app didn't), "Remember me" +
+  "Forgot password?" kept. Google/Facebook sign-in buttons and the "Sign Up" prompt removed
+  entirely (no self-serve signup in this app — accounts are admin-created via the Team tab).
+- [x] **Right panel**: a rotating (5s crossfade) image carousel — replacing the reference's static
+  crypto-dashboard mockup with 3 real images: a live screenshot of *our own* Dashboard (captured in
+  light mode specifically for this), plus 2 warehouse photos supplied by the user. New
+  `vite-app/src/assets/login/` — first image-asset folder in this codebase (everything else uses
+  lucide-react icons/emoji/external avatar URLs). Dot indicators, bottom gradient overlay,
+  SmartStock-specific tagline text.
+- [x] **Fixed**: the dashboard screenshot was initially full-bleed `object-cover` like the photos,
+  which cropped it (cut off the Categories panel, made KPI cards partially unreadable) — looked
+  broken rather than intentional. Since it's a UI screenshot, not photography, cropping it loses
+  actual information the way cropping a photo doesn't. Split the slide rendering by type: warehouse
+  photos stay full-bleed (real photography reads fine cropped/immersive), the dashboard screenshot
+  is now shown fully framed and uncropped — a rounded, shadowed card centered on the blue panel via
+  `object-contain`, matching how the Coinito reference actually presents its own dashboard mockup
+  (a contained card, not a cropped background).
+- [x] Standardized the login page's brand blue on `#1e3a8a` (already used for primary buttons/
+  active nav state elsewhere), replacing the page's previous one-off `#4684cd`/`#0A3D73`.
+- [x] Verified: full login flow still works end-to-end (existing admin creds), password toggle
+  works, carousel auto-rotates and its dot indicators reflect the active slide, narrow-viewport
+  fallback (visual panel hides below `lg`, form goes full-width) renders cleanly, `npm run build`
+  clean.
 
 ## Polish pass (complete)
 

@@ -602,18 +602,23 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                   />
                 </div>
 
-                <div className="sm:col-span-2">
-                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{t('addProduct.fields.hebrewName')}</label>
-                  <input
-                    type="text"
-                    dir="rtl"
-                    value={newProduct.hebrewName}
-                    onChange={(e) => setNewProduct(p => ({ ...p, hebrewName: e.target.value }))}
-                    placeholder={t('addProduct.fields.hebrewNamePlaceholder')}
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
-                  />
-                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{t('addProduct.fields.hebrewNameHint')}</p>
-                </div>
+                {/* Hebrew name field is hidden per instructor guidance (2026-07-13) — the app is
+                    English-only for now. `newProduct.hebrewName` state/submit logic is untouched;
+                    uncomment to restore the field. */}
+                {false && (
+                  <div className="sm:col-span-2">
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{t('addProduct.fields.hebrewName')}</label>
+                    <input
+                      type="text"
+                      dir="rtl"
+                      value={newProduct.hebrewName}
+                      onChange={(e) => setNewProduct(p => ({ ...p, hebrewName: e.target.value }))}
+                      placeholder={t('addProduct.fields.hebrewNamePlaceholder')}
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                    />
+                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{t('addProduct.fields.hebrewNameHint')}</p>
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{t('addProduct.fields.sku')}</label>
@@ -794,6 +799,10 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                     className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
                   />
                 </div>
+                {/* Hebrew name field is hidden per instructor guidance (2026-07-13) — the app is
+                    English-only for now. `editForm.hebrewName` state/submit logic is untouched;
+                    uncomment to restore the field. */}
+                {false && (
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{t('editModal.fields.hebrewName')}</label>
                   <input
@@ -806,6 +815,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                   />
                   <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{t('editModal.fields.hebrewNameHint')}</p>
                 </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{t('editModal.fields.category')}</label>

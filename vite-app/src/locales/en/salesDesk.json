@@ -1,0 +1,46 @@
+{
+  "header": {
+    "title": "Sales Desk",
+    "subtitle": "Record a real sale or return against live inventory.",
+    "searchPlaceholder": "Search products..."
+  },
+  "mode": {
+    "sell": "Record Sale",
+    "return": "Record Return"
+  },
+  "form": {
+    "productLabel": "Product",
+    "productPlaceholder": "Search by name or SKU...",
+    "scanQr": "Scan QR",
+    "stockLabel": "{{count}} in stock",
+    "currentStock": "In Stock",
+    "quantityLabel": "Quantity",
+    "priceOverrideLabel": "Unit Price (optional override)",
+    "priceOverrideHint": "Leave blank to use the current price (or active promotion price if one applies).",
+    "conditionLabel": "Condition",
+    "resellable": "Resellable",
+    "broken": "Broken",
+    "brokenHint": "Broken returns aren't restocked — a supplier refund will be requested instead.",
+    "recordSale": "Record Sale",
+    "recordReturn": "Record Return",
+    "submitting": "Recording..."
+  },
+  "errors": {
+    "quantityRequired": "Enter a valid quantity.",
+    "insufficientStock": "Only {{stock}} unit(s) in stock."
+  },
+  "success": {
+    "sale": "Recorded a sale of {{count}} unit(s) of {{name}}.",
+    "return": "Recorded a return of {{count}} unit(s) of {{name}}."
+  },
+  "recent": {
+    "title": "Recent Transactions",
+    "description": "Sales and returns recorded here and by the store simulator.",
+    "empty": "No sales or returns recorded yet."
+  },
+  "scan": {
+    "modalTitle": "Scan Product",
+    "modalHint": "Point the camera at a product's QR code to select it.",
+    "unrecognized": "Unrecognized code: {{code}}"
+  }
+}

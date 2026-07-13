@@ -16,6 +16,7 @@ import enPromotions from './locales/en/promotions.json';
 import enLogin from './locales/en/login.json';
 import enSettings from './locales/en/settings.json';
 import enAtlas from './locales/en/atlas.json';
+import enSalesDesk from './locales/en/salesDesk.json';
 
 import heCommon from './locales/he/common.json';
 import heCharts from './locales/he/charts.json';
@@ -43,6 +44,7 @@ const resources = {
     inventory: enInventory, reports: enReports, categories: enCategories, admin: enAdmin,
     alerts: enAlerts, activityLogs: enActivityLogs, inventoryCounting: enInventoryCounting,
     promotions: enPromotions, login: enLogin, settings: enSettings, atlas: enAtlas,
+    salesDesk: enSalesDesk,
   },
   he: {
     common: heCommon, charts: heCharts, modals: heModals, dashboard: heDashboard,

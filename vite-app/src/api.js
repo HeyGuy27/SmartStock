@@ -73,6 +73,18 @@ export function getRecentSales(limit = 20) {
   return apiFetch(`/sales/recent?limit=${limit}`);
 }
 
+export function recordSale(payload) {
+  return apiFetch('/sales', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function recordReturn(payload) {
+  return apiFetch('/returns', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function retrainAiModel() {
+  return apiFetch('/ai/retrain', { method: 'POST' });
+}
+
 export function getProductForecast(sku) {
   return apiFetch(`/forecast/product/${encodeURIComponent(sku)}`);
 }
