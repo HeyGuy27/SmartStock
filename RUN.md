@@ -43,6 +43,38 @@ npm run dev
 
 Open **http://localhost:5173**.
 
+## Optional: Atlas AI assistant (2 more things — Ollama + a 4th terminal)
+
+The app runs fully without this (Atlas falls back to the old keyword matcher), but for the real
+LLM-powered assistant you need Ollama running with two models pulled — one for English
+(`qwen2.5:14b-instruct`), one for Hebrew (`hf.co/dicta-il/DictaLM-3.0-Nemotron-12B-Instruct-GGUF:Q4_K_M`,
+picked automatically when the site's language is set to Hebrew). Full detail, including why two
+models and the reliability findings behind them, is in `local-ai/Atlas_Instructions.md`.
+
+```bash
+# One-time
+# 1. Install Ollama: https://ollama.com/download (Windows installer)
+ollama pull qwen2.5:14b-instruct                                              # ~9GB
+ollama pull hf.co/dicta-il/DictaLM-3.0-Nemotron-12B-Instruct-GGUF:Q4_K_M       # ~7.5GB
+
+cd local-ai/assistant-service
+pip install -r requirements.txt
+```
+
+```bash
+# Terminal 4 — Atlas's assistant-service (port 8100), every time
+cd local-ai/assistant-service
+python -m uvicorn main:app --port 8100
+```
+
+Ollama itself needs to be running too (it installs as a background service/tray app on Windows —
+no separate terminal needed once it's installed, just confirm it's running before starting Terminal 4).
+
+**GPU note**: both models together don't fit comfortably in 16GB of VRAM — only one is ever loaded
+at a time, and Ollama swaps between them automatically (~20s) when the site's language toggle
+switches. Not running the assistant and want to save power/GPU? Stop assistant-service (Ctrl+C) and
+quit Ollama from the tray icon — nothing else breaks, Atlas just falls back to the keyword matcher.
+
 ## Login
 
 ```

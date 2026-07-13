@@ -71,7 +71,7 @@ export default function Settings({ currency, setCurrency, theme, setTheme, langu
   ];
 
   return (
-    <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[#F3F4F6] dark:bg-slate-900 relative transition-colors duration-300">
+    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#F3F4F6] dark:bg-slate-900 relative transition-colors duration-300">
       <Header />
 
       {/* Main Content Area */}
@@ -242,15 +242,20 @@ export default function Settings({ currency, setCurrency, theme, setTheme, langu
                   <div className="md:col-span-2">
                     <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-4">{t('display.regionalFinancial')}</label>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Hebrew mode hidden per instructor guidance (2026-07-11) — locked to English,
+                          dropdown disabled rather than removed so re-enabling later is a 2-line
+                          revert: restore the עברית <option> and drop `disabled`. See App.jsx's
+                          `language` state comment for the full picture (i18n/Atlas dual-model
+                          implementation is untouched, just unreachable from here). */}
                       <div className="relative">
                         <Globe className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-5 h-5" />
                         <select
                           value={language}
                           onChange={(e) => setLanguage(e.target.value)}
-                          className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl py-3 pl-12 pr-4 text-slate-800 dark:text-slate-200 font-bold outline-none focus:ring-2 focus:ring-blue-500/20 appearance-none"
+                          disabled
+                          className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl py-3 pl-12 pr-4 text-slate-800 dark:text-slate-200 font-bold outline-none focus:ring-2 focus:ring-blue-500/20 appearance-none disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                           <option value="en">English</option>
-                          <option value="he">עברית</option>
                         </select>
                         <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-5 h-5" pointerEvents="none" />
                       </div>

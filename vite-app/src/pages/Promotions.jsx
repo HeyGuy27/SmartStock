@@ -144,7 +144,7 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
   return (
     <>
       {/* Main Content */}
-      <main className="flex-1 flex flex-col h-screen overflow-hidden bg-white dark:bg-slate-900 transition-colors duration-300">
+      <main className="flex-1 flex flex-col h-dvh overflow-hidden bg-white dark:bg-slate-900 transition-colors duration-300">
         <Header pageTitleSearchPlaceholder={t('header.searchPlaceholder')} />
 
         {/* Scrollable Content Area */}

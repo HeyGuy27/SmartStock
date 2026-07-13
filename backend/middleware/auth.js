@@ -15,3 +15,13 @@ export function requireAuth(req, res, next) {
     return res.status(401).json({ error: 'Invalid or expired token' });
   }
 }
+
+// Must run after requireAuth — reads req.user.role, which requireAuth is what populates.
+export function requireRole(...allowedRoles) {
+  return (req, res, next) => {
+    if (!req.user || !allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({ error: 'Forbidden — insufficient permissions' });
+    }
+    next();
+  };
+}

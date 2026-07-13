@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import db from '../db/connection.js';
+import { requireRole } from '../middleware/auth.js';
 
 const router = Router();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -43,7 +44,7 @@ function getTrainedCategorySet() {
 }
 
 router.get('/', (req, res) => {
-  const categories = db.prepare('SELECT name, icon, color FROM categories ORDER BY name').all();
+  const categories = db.prepare('SELECT name, icon, color, hebrew_name as hebrewName FROM categories ORDER BY name').all();
   const trained = getTrainedCategorySet();
   res.json(categories.map((c) => ({
     ...c,
@@ -51,8 +52,8 @@ router.get('/', (req, res) => {
   })));
 });
 
-router.post('/', (req, res) => {
-  const { name, icon, color, productIds } = req.body;
+router.post('/', requireRole('admin'), (req, res) => {
+  const { name, icon, color, productIds, hebrewName } = req.body;
   const trimmedName = typeof name === 'string' ? name.trim() : '';
   if (!trimmedName) {
     return res.status(400).json({ error: 'name is required' });
@@ -64,12 +65,14 @@ router.post('/', (req, res) => {
   }
 
   const ids = Array.isArray(productIds) ? productIds : [];
+  const trimmedHebrewName = typeof hebrewName === 'string' ? hebrewName.trim() : '';
 
   const create = db.transaction(() => {
-    db.prepare('INSERT INTO categories (name, icon, color) VALUES (?, ?, ?)').run(
+    db.prepare('INSERT INTO categories (name, icon, color, hebrew_name) VALUES (?, ?, ?, ?)').run(
       trimmedName,
       icon || 'tag',
-      color || 'slate'
+      color || 'slate',
+      trimmedHebrewName || null
     );
     if (ids.length > 0) {
       const reassign = db.prepare('UPDATE products SET category = ? WHERE id = ?');
@@ -87,32 +90,37 @@ router.post('/', (req, res) => {
     reason: ids.length > 0 ? `${ids.length} product(s) assigned on creation` : null,
   });
 
-  res.status(201).json({ name: trimmedName, icon: icon || 'tag', color: color || 'slate' });
+  res.status(201).json({ name: trimmedName, icon: icon || 'tag', color: color || 'slate', hebrewName: trimmedHebrewName || null });
 });
 
 // Distinct from PATCH /:name/products below — this updates the category's own icon/color, not
 // its product membership. Name is intentionally not editable here: renaming would mean cascading
 // every product row plus the AI encoder's frozen class list, which is a bigger, riskier operation
 // than this feature currently needs (add/remove covers the requested scope).
-router.patch('/:name', (req, res) => {
+router.patch('/:name', requireRole('admin'), (req, res) => {
   const { name } = req.params;
-  const { icon, color } = req.body;
+  const { icon, color, hebrewName } = req.body;
 
   const category = db.prepare('SELECT * FROM categories WHERE name = ?').get(name);
   if (!category) {
     return res.status(404).json({ error: `Category "${name}" not found` });
   }
 
-  db.prepare('UPDATE categories SET icon = ?, color = ? WHERE name = ?').run(
+  const nextHebrewName = hebrewName !== undefined
+    ? (typeof hebrewName === 'string' ? hebrewName.trim() : '') || null
+    : category.hebrew_name;
+
+  db.prepare('UPDATE categories SET icon = ?, color = ?, hebrew_name = ? WHERE name = ?').run(
     icon || category.icon,
     color || category.color,
+    nextHebrewName,
     name
   );
 
-  res.json({ name, icon: icon || category.icon, color: color || category.color });
+  res.json({ name, icon: icon || category.icon, color: color || category.color, hebrewName: nextHebrewName });
 });
 
-router.patch('/:name/products', (req, res) => {
+router.patch('/:name/products', requireRole('admin'), (req, res) => {
   const { name } = req.params;
   const { productIds } = req.body;
 
@@ -142,7 +150,7 @@ router.patch('/:name/products', (req, res) => {
   res.json({ moved: productIds.length });
 });
 
-router.delete('/:name', (req, res) => {
+router.delete('/:name', requireRole('admin'), (req, res) => {
   const { name } = req.params;
 
   if (name === 'Uncategorized') {

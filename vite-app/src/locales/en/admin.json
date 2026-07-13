@@ -14,17 +14,12 @@
   "users": {
     "heading": "System Users",
     "addUser": "Add New User",
-    "addUserDisabledTitle": "Multi-user management isn't built yet — the app currently supports a single admin account",
-    "mockNotice": "Example roster shown for illustration — user management isn't wired to the backend yet.",
+    "loadError": "Could not load users: {{error}}",
     "table": {
       "user": "User",
       "role": "Role",
-      "email": "Email Address",
-      "status": "Status",
-      "actions": "Actions"
-    },
-    "edit": "Edit",
-    "editDisabledTitle": "User management isn't built yet"
+      "email": "Email Address"
+    }
   },
   "system": {
     "saveError": "Could not save: {{error}}",

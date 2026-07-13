@@ -7,14 +7,14 @@ export const COLORS = {
 
 export const initialInventory = [
   // Electronics (25 items) 
-  { id: 'SKU-E01', name: 'Bluetooth Speaker Z', category: 'Electronics', stock: 3, threshold: 10, price: '$150.00', img: '🔊', lastSoldDate: '2023-10-21', daysUnsold: 5, revenuePotential: 450 },
+  { id: 'SKU-E01', name: 'Bluetooth Speaker Z', category: 'Electronics', stock: 3, threshold: 10, price: '$150.00', img: '🔊', lastSoldDate: '2023-10-21', daysUnsold: 5, revenuePotential: 450, hebrewName: "רמקול בלוטות'" },
   { id: 'SKU-E02', name: 'Fitness Band Pro', category: 'Electronics', stock: 8, threshold: 15, price: '$299.00', img: '⌚', lastSoldDate: '2023-10-22', daysUnsold: 2, revenuePotential: 2392 },
-  { id: 'SKU-E03', name: 'Wireless Earbuds', category: 'Electronics', stock: 25, threshold: 10, price: '$199.00', img: '🎧', lastSoldDate: '2023-09-30', daysUnsold: 22, revenuePotential: 4975 },
+  { id: 'SKU-E03', name: 'Wireless Earbuds', category: 'Electronics', stock: 25, threshold: 10, price: '$199.00', img: '🎧', lastSoldDate: '2023-09-30', daysUnsold: 22, revenuePotential: 4975, hebrewName: 'אוזניות אלחוטיות' },
   { id: 'SKU-E04', name: 'Smart Watch S4', category: 'Electronics', stock: 12, threshold: 20, price: '$899.00', img: '⌚', lastSoldDate: '2023-10-23', daysUnsold: 1, revenuePotential: 10788 },
   { id: 'SKU-E05', name: 'Portable Power Bank', category: 'Electronics', stock: 50, threshold: 15, price: '$120.00', img: '🔋', lastSoldDate: '2023-09-15', daysUnsold: 35, revenuePotential: 6000 },
   { id: 'SKU-E06', name: 'Noise Cancelling Headphones', category: 'Electronics', stock: 4, threshold: 8, price: '$1200.00', img: '🎧', lastSoldDate: '2023-10-20', daysUnsold: 4, revenuePotential: 4800 },
   { id: 'SKU-E07', name: 'USB-C Hub Multiport', category: 'Electronics', stock: 30, threshold: 10, price: '$250.00', img: '🔌', lastSoldDate: '2023-10-14', daysUnsold: 10, revenuePotential: 7500 },
-  { id: 'SKU-E08', name: 'Mechanical Keyboard RGB', category: 'Electronics', stock: 7, threshold: 12, price: '$450.00', img: '⌨️', lastSoldDate: '2023-10-21', daysUnsold: 3, revenuePotential: 3150 },
+  { id: 'SKU-E08', name: 'Mechanical Keyboard RGB', category: 'Electronics', stock: 7, threshold: 12, price: '$450.00', img: '⌨️', lastSoldDate: '2023-10-21', daysUnsold: 3, revenuePotential: 3150, hebrewName: 'מקלדת מכנית' },
   { id: 'SKU-E09', name: 'Gaming Mouse 16K', category: 'Electronics', stock: 15, threshold: 15, price: '$320.00', img: '🖱️', lastSoldDate: '2023-10-16', daysUnsold: 8, revenuePotential: 4800 },
   { id: 'SKU-E10', name: 'Tablet Pro 11', category: 'Electronics', stock: 2, threshold: 5, price: '$3200.00', img: '📱', lastSoldDate: '2023-10-12', daysUnsold: 12, revenuePotential: 6400 },
   { id: 'SKU-E11', name: 'Webcam 4K Ultra', category: 'Electronics', stock: 18, threshold: 10, price: '$550.00', img: '📷', lastSoldDate: '2023-10-09', daysUnsold: 15, revenuePotential: 9900 },
@@ -30,7 +30,7 @@ export const initialInventory = [
   { id: 'SKU-E21', name: 'Drawing Tablet', category: 'Electronics', stock: 3, threshold: 8, price: '$1450.00', img: '🖋️', lastSoldDate: '2023-10-10', daysUnsold: 14, revenuePotential: 4350 },
   { id: 'SKU-E22', name: 'Ring Light', category: 'Electronics', stock: 14, threshold: 10, price: '$280.00', img: '⭕', lastSoldDate: '2023-09-28', daysUnsold: 26, revenuePotential: 3920 },
   { id: 'SKU-E23', name: 'USB Condenser Mic', category: 'Electronics', stock: 6, threshold: 10, price: '$680.00', img: '🎙️', lastSoldDate: '2023-10-13', daysUnsold: 11, revenuePotential: 4080 },
-  { id: 'SKU-E24', name: 'Mini Projector', category: 'Electronics', stock: 1, threshold: 5, price: '$1100.00', img: '📽️', lastSoldDate: '2023-09-24', daysUnsold: 30, revenuePotential: 1100 },
+  { id: 'SKU-E24', name: 'Mini Projector', category: 'Electronics', stock: 1, threshold: 5, price: '$1100.00', img: '📽️', lastSoldDate: '2023-09-24', daysUnsold: 30, revenuePotential: 1100, hebrewName: 'מקרן קטן' },
   { id: 'SKU-E25', name: 'E-Reader Paper', category: 'Electronics', stock: 8, threshold: 10, price: '$750.00', img: '📖', lastSoldDate: '2023-10-20', daysUnsold: 4, revenuePotential: 6000 },
 
   // Lifestyles (25 items) 
@@ -61,16 +61,16 @@ export const initialInventory = [
   { id: 'SKU-L25', name: 'Desktop Zen Garden', category: 'Lifestyles', stock: 16, threshold: 8, price: '$145.00', img: '⛩️', lastSoldDate: '2023-10-04', daysUnsold: 20, revenuePotential: 2320 },
 
   // Accessories (25 items)
-  { id: 'SKU-A01', name: 'Classic Sunglasses', category: 'Accessories', stock: 10, threshold: 20, price: '$450.00', img: '🕶️', lastSoldDate: '2023-10-20', daysUnsold: 4, revenuePotential: 4500 },
+  { id: 'SKU-A01', name: 'Classic Sunglasses', category: 'Accessories', stock: 10, threshold: 20, price: '$450.00', img: '🕶️', lastSoldDate: '2023-10-20', daysUnsold: 4, revenuePotential: 4500, hebrewName: 'משקפי שמש קלאסיים' },
   { id: 'SKU-A02', name: 'Leather Wallet Black', category: 'Accessories', stock: 22, threshold: 10, price: '$220.00', img: '👛', lastSoldDate: '2023-09-29', daysUnsold: 25, revenuePotential: 4840 },
-  { id: 'SKU-A03', name: 'Canvas Backpack', category: 'Accessories', stock: 14, threshold: 15, price: '$350.00', img: '🎒', lastSoldDate: '2023-10-16', daysUnsold: 8, revenuePotential: 4900 },
+  { id: 'SKU-A03', name: 'Canvas Backpack', category: 'Accessories', stock: 14, threshold: 15, price: '$350.00', img: '🎒', lastSoldDate: '2023-10-16', daysUnsold: 8, revenuePotential: 4900, hebrewName: 'תיק קנבס' },
   { id: 'SKU-A04', name: 'Blue Light Glasses', category: 'Accessories', stock: 40, threshold: 15, price: '$120.00', img: '🤓', lastSoldDate: '2023-10-22', daysUnsold: 2, revenuePotential: 4800 },
   { id: 'SKU-A05', name: 'Minimalist Watch', category: 'Accessories', stock: 5, threshold: 10, price: '$650.00', img: '⌚', lastSoldDate: '2023-10-12', daysUnsold: 12, revenuePotential: 3250 },
   { id: 'SKU-A06', name: 'Silk Tie Navy', category: 'Accessories', stock: 35, threshold: 10, price: '$180.00', img: '👔', lastSoldDate: '2023-09-09', daysUnsold: 45, revenuePotential: 6300 },
   { id: 'SKU-A07', name: 'Leather Belt Brown', category: 'Accessories', stock: 28, threshold: 12, price: '$200.00', img: '🎗️', lastSoldDate: '2023-10-09', daysUnsold: 15, revenuePotential: 5600 },
   { id: 'SKU-A08', name: 'Smartphone Case', category: 'Accessories', stock: 150, threshold: 50, price: '$99.00', img: '📱', lastSoldDate: '2023-10-23', daysUnsold: 1, revenuePotential: 14850 },
   { id: 'SKU-A09', name: 'Gym Bag Waterproof', category: 'Accessories', stock: 7, threshold: 10, price: '$280.00', img: '👜', lastSoldDate: '2023-10-19', daysUnsold: 5, revenuePotential: 1960 },
-  { id: 'SKU-A10', name: 'Aviator Sunglasses', category: 'Accessories', stock: 4, threshold: 12, price: '$550.00', img: '🕶️', lastSoldDate: '2023-10-06', daysUnsold: 18, revenuePotential: 2200 },
+  { id: 'SKU-A10', name: 'Aviator Sunglasses', category: 'Accessories', stock: 4, threshold: 12, price: '$550.00', img: '🕶️', lastSoldDate: '2023-10-06', daysUnsold: 18, revenuePotential: 2200, hebrewName: 'משקפי שמש אביאטור' },
   { id: 'SKU-A11', name: 'Wool Knit Beanie', category: 'Accessories', stock: 60, threshold: 20, price: '$75.00', img: '🧶', lastSoldDate: '2023-08-20', daysUnsold: 55, revenuePotential: 4500 },
   { id: 'SKU-A12', name: 'Steel Card Holder', category: 'Accessories', stock: 32, threshold: 15, price: '$90.00', img: '💳', lastSoldDate: '2023-10-14', daysUnsold: 10, revenuePotential: 2880 },
   { id: 'SKU-A13', name: 'Crossbody Bag', category: 'Accessories', stock: 9, threshold: 12, price: '$420.00', img: '👜', lastSoldDate: '2023-10-21', daysUnsold: 3, revenuePotential: 3780 },

@@ -13,6 +13,7 @@ import { apiFetch, getProductsTrend, getCategories } from '../api';
 import { formatMoney as sharedFormatMoney, convertToDisplayCurrency } from '../utils/formatMoney';
 import { hexFor } from '../utils/categoryColors';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../AuthContext';
 
 const Dashboard = ({
   inventoryData,
@@ -32,6 +33,7 @@ const Dashboard = ({
   serverAlerts = []
 }) => {
   const { t } = useTranslation('dashboard');
+  const { currentUser } = useAuth();
   const [purchaseOrders, setPurchaseOrders] = React.useState(null);
 
   // State
@@ -146,14 +148,14 @@ const Dashboard = ({
   );
 
   return (
-    <div className="w-full font-sans pb-20 bg-[#F3F4F6] dark:bg-slate-900 transition-colors">
+    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#F3F4F6] dark:bg-slate-900 transition-colors">
       <Header />
       {summaryError && (
         <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-200 text-sm font-semibold px-6 py-2 text-center">
           {t('errors.summaryLoad', { error: summaryError })}
         </div>
       )}
-      <div className="p-8">
+      <div className="flex-1 overflow-auto p-8 pb-20">
 
         {/* Inventory Warning Banner */}
         <div className={`${lowStockItems.length > 0 ? 'bg-orange-50 border-orange-200 dark:bg-orange-900/20 dark:border-orange-800/40' : 'bg-green-50 border-green-200 dark:bg-green-900/20 dark:border-green-800/40'} border rounded-[28px] p-6 mb-8 flex items-center justify-between shadow-sm transition-colors`}>
@@ -166,7 +168,7 @@ const Dashboard = ({
               <p className="text-slate-500 dark:text-slate-400">{lowStockItems.length > 0 ? t('banner.actionRequired', { count: lowStockItems.length }) : t('banner.allOptimal')}</p>
             </div>
           </div>
-          {lowStockItems.length > 0 && (
+          {lowStockItems.length > 0 && currentUser?.role === 'admin' && (
             <button onClick={handleRestockClick} className="bg-white dark:bg-slate-800 text-orange-600 px-6 py-2.5 rounded-xl font-bold border border-orange-200 shadow-sm hover:bg-orange-50 transition-colors">
               {t('banner.restockNow')}
             </button>

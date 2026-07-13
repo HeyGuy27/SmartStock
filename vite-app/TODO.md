@@ -32,20 +32,71 @@ plus the substantial work that happened outside that original scope.
 ### Phase 5: Authentication Security (Hard/Advanced)
 - [x] Real login flow — JWT + bcrypt, not a third-party identity provider (Firebase Auth/Clerk/
   Auth0 were considered but a custom auth layer was built instead).
-- [ ] Role-Based Access Control (RBAC) — **not done, deferred until the admin site is finished**.
-  `users.role` exists as a DB column and rides along in the JWT, but no backend route or frontend
-  view actually checks it. Every logged-in user currently has identical (admin-level) access
-  regardless of role.
-  - **Decision (discussed, not yet built)**: when a worker-facing view is needed, extend this
-    same app with real RBAC rather than building a second platform. A worker needs to see/act on
-    the same live inventory data as the admin, so a separate app would mean duplicating the API
-    client, auth, and data-fetching logic, with a real risk of the two apps drifting out of sync —
-    and it goes against the spec doc's own multi-user-type design (warehouse managers, sales
-    staff, etc. as roles within one system, not separate builds). The existing `role` column is
-    the natural hook: gate backend routes by role, and have `Sidebar.jsx`/page components
-    conditionally restrict what a worker sees (e.g. Products yes, Settings/Admin/bulk alert
-    actions no). Needs a page-by-page pass to decide exactly what a worker role can see/do before
-    implementing.
+- [x] Role-Based Access Control (RBAC) — **built** (2026-07-13). A real `worker` role now exists
+  alongside `admin`, enforced on both layers, not just hidden UI:
+  - **Backend**: new `requireRole(...roles)` middleware (`backend/middleware/auth.js`), applied
+    after `requireAuth`. Admin-only: `DELETE /inventory/:id`, `POST /inventory/restock-all`,
+    `PATCH /settings`, `POST /simulation/start|stop|speed`, `DELETE /activity-logs`, all
+    `categories.js` write routes, every `promotions.js` route (blanket `router.use()`, since
+    Promotions is fully worker-hidden), and the new `users.js` router. Everything else (product
+    reads/writes, per-item restock, alerts, stock-counts, categories read) stays open to workers.
+  - **New `backend/routes/users.js`** — real admin-only `GET /` (list) and `POST /` (create, with
+    bcrypt hashing matching the existing seed convention) — replaces the fake single-admin-account
+    assumption.
+  - **Frontend**: `Sidebar.jsx` filters its menu by an optional `roles: ['admin']` allowlist per
+    item — a worker sees exactly Dashboard/Products/Stock Counts/Alerts, and the whole MARKETING
+    group disappears when empty. Role badge (Sidebar footer + `Header.jsx`) restyled as a slate
+    pill via the existing `categoryBadgeClasses()` helper, matching the app's category-tag visual
+    language rather than looking bolted on. `App.jsx`'s `setCurrentPage` is now a guarded wrapper
+    (blocks a worker landing on a restricted page even via Atlas's own `NAVIGATE` tool action, not
+    just Sidebar clicks). Two targeted action-level guardrails: delete-product
+    (`Inventory.jsx`) and the global "Restock Now" button (`Dashboard.jsx`) are admin-only even
+    though their pages are worker-visible.
+  - **Admin.jsx's Team tab rebuilt for real** — the old mock roster (hardcoded users, every button
+    `disabled`, a string admitting "not yet built") is gone. Real fetch-backed list + a working
+    "Add User" flow (`AddUserModal.jsx`, mirrors `AddCategoryModal.jsx`'s structure, role chosen
+    via a 2-button toggle) wired to the new `users.js` endpoints. Table simplified to 3 real
+    columns (User/Role/Email) — dropped the fake "Active" status and dead Edit button rather than
+    keep them as decoration.
+  - Verified via direct API calls (403 on all 9 gated endpoints as a worker, 200 on all open ones,
+    clean admin regression) and in the browser (worker sidebar/badge/guardrails, admin Team tab
+    create+list flow, `npm run build` clean).
+  - **Found but not fixed, pre-existing and unrelated to RBAC**: `DELETE /inventory/:id` 500s with
+    a `FOREIGN KEY constraint failed` if the product has any `activity_logs` rows referencing its
+    SKU — the route deletes the product before cleaning up logs that reference it. Only surfaced
+    because deleting a just-created test product (which had a "Product Added" log entry) hit it.
+
+- [x] **Fixed (2026-07-13): Dashboard page couldn't be scrolled to the bottom** — reported via
+  screenshot showing the "Low Stock"/"Dead Stock" row cut off with no way to reach "On the Rise"/
+  "In Decline" below it. Root cause: `Dashboard.jsx` was the only page in the app that didn't
+  follow the layout pattern every other page (`Admin.jsx`, `Inventory.jsx`, `Categories.jsx`,
+  etc.) already uses — those all wrap themselves in their own `h-screen overflow-hidden` root with
+  an internal `flex-1 overflow-auto` body, so `Header` stays pinned and only the body scrolls.
+  Dashboard instead had a plain, unconstrained root div and depended on `App.jsx`'s shared outer
+  scroll container. That outer scroll technically still worked (verified via keyboard/programmatic
+  scroll), but it meant Dashboard's `Header` scrolled away with the content — the one page in the
+  app where the header wasn't pinned — which is the likely source of the "stuck" feeling. Fixed by
+  restructuring `Dashboard.jsx`'s root to match the same `h-screen overflow-hidden` +
+  `flex-1 overflow-auto` pattern as every other page. Verified: Header now stays pinned while
+  scrolling, and the full page (including "On the Rise"/"In Decline") is reachable.
+
+- [x] **Fixed (2026-07-13): Sidebar footer (profile/logout) spilling under the Windows taskbar**
+  — reported via screenshot showing the whole nav list plus a large empty gap, then the "Admin"
+  profile footer partially hidden below the visible screen. Root cause: the app used `h-screen`
+  (CSS `100vh`) everywhere as its full-height unit — `App.jsx`'s root, `Sidebar.jsx`'s `h-full`
+  (inherited from it), and independently on all 11 page roots. `100vh` reports the browser's
+  *layout* viewport height, which is not guaranteed to equal what's actually visible on screen —
+  in the reported environment it was taller than the real visible area, so content sized to fill
+  it (like the sidebar's footer, pinned via `mt-auto`) ended up rendered below the fold, behind the
+  taskbar. Reproduced the general height-mismatch class of bug locally by shrinking the viewport
+  (confirmed the sidebar nav list is internally scrollable — `overflow-y-auto` on the menu region —
+  so no items are ever truly unreachable, but the footer being pushed off-screen entirely is the
+  distinct bug here). Fixed by switching every `h-screen`/`min-h-screen` in the codebase (`App.jsx`,
+  `Login.jsx`, and all 11 page roots) to Tailwind's `h-dvh`/`min-h-dvh` (dynamic viewport height) —
+  the standard fix for "100vh taller than the actually-visible viewport," which explicitly measures
+  the real visible area instead of the nominal layout viewport. No visible behavior change in a
+  normal full-window desktop browser (verified via `npm run build` + browser reload); only changes
+  behavior when browser/OS chrome eats into the nominal viewport height.
 
 ### Phase 6: Advanced Intelligence & Alerts (Advanced)
 - [ ] Real notification service (email/SMS via Twilio, etc.) for low-stock alerts — not built.
@@ -85,7 +136,6 @@ The project grew well past this original 6-phase plan. Summary of what actually 
 
 ## Known gaps (honest current state, vs. the original spec doc)
 
-- **RBAC** — see Phase 5 above; role exists but isn't enforced anywhere.
 - **No email/SMS alert delivery** — see Phase 6 above.
 - **No external system integration** — no POS/ERP/e-commerce API/webhooks anywhere.
 - **No cloud deployment** — local-only, no Docker/Vercel/AWS config. **⚠ Before deploying: read
@@ -94,6 +144,42 @@ The project grew well past this original 6-phase plan. Summary of what actually 
 - **Atlas's local LLM has known matching/tool-selection edge cases** — see "Known limitations" in
   `local-ai/Atlas_Instructions.md`. Not launch-blocking (it fails safe — worst case it asks for
   clarification instead of acting), but worth knowing about before a live demo.
+- **Atlas now runs a second, Hebrew-focused local model (DictaLM-3.0) when the site is in Hebrew
+  mode, auto-switching via the language toggle, plus a real Hebrew↔English product/category alias
+  system** (DictaLM alone: ~79% pass/partial, up from ~30-55% on Qwen alone; with the alias table:
+  3 of the remaining 4 gaps closed, tested 2026-07-10/11) — see `local-ai/Atlas_Instructions.md`'s
+  "Two models: Qwen for English, DictaLM for Hebrew" and "Hebrew↔English product/category alias
+  table" sections for the full breakdown. `products`/`categories` gained an optional `hebrew_name`
+  column, editable via a new field in the Add/Edit Category and Add/Edit Product modals — not a
+  hardcoded lookup table, it grows with the catalog as users fill it in. The GPU can't hold both
+  models loaded at once, so switching language triggers a real ~20s model swap in the background
+  (proactively started the moment the toggle flips, not on the first message) — a message sent
+  right after switching can still eat that delay. Residual gap: one specific failure mode remains —
+  the model occasionally hallucinates a real-but-unrelated SKU outright (confirmed not an alias/
+  translation issue) — a genuine model-reliability limit, not something more aliases or prompt
+  tuning would fix. Write-tool confirmation
+  gate still prevents any wrong mutation regardless.
+- **Hebrew mode hidden from the UI (2026-07-11), per instructor guidance that it's unnecessary for
+  this deliverable** — deliberately a hide, not a delete: `App.jsx`'s `language` state is now
+  hardcoded to `'en'` (ignores `localStorage`, so no stale Hebrew setting can resurface) and Atlas's
+  own `LANGUAGE` chat action is a no-op; `Settings.jsx`'s language dropdown has the Hebrew option
+  removed and is disabled (English-only). Everything above this bullet — the full site translation,
+  DictaLM routing, the Hebrew↔English alias table — is untouched and still real, just unreachable
+  from the UI. Each change is commented with the exact revert steps if this needs to come back.
+- **Fixed: casual/slang phrasing ("cool, anything trending down rn") breaking Atlas's English LLM**
+  (2026-07-11) — went from 0/5 to 4/5 on repeated trials of the exact reported phrasing, zero
+  regressions. See `local-ai/Atlas_Instructions.md`'s "Casual/slang phrasing breaking
+  get_demand_forecast" for the full case study — genuinely interesting/reusable lesson: 3 different
+  system-prompt wording attempts each fixed the reported bug but broke a different, previously-100%
+  -reliable query elsewhere in the same prompt (this model turned out to be fragile to *any* addition
+  near that specific instruction, not just certain wording) — fixed at the code layer instead
+  (`getDemandForecast` in `assistant.js` now falls back to a general trend overview instead of
+  throwing when a term doesn't resolve), which carries no such risk since it doesn't touch the
+  prompt at all. Known residual gap: this only catches "invented a made-up term" failures — a
+  different failure mode (casual phrasing resolving to a real-but-wrong entity, e.g. matching the
+  wrong category) survives untouched, same underlying reliability ceiling documented for Hebrew.
+  Also surfaced a separate, unrelated bug while testing: "Espresso Maker" fails 100% of the time
+  even with clean phrasing (model denies it exists) — not yet investigated.
 - **No multi-branch support** — the "HQ Branch" shown in the UI is a single hardcoded record,
   not a real concept in the database.
 - ~~No barcode scanning~~ — **built.** Real camera-based QR scanning (SKU encoded as the scannable
@@ -394,10 +480,20 @@ for anyone needing to explain or extend this later.
   hero screen mid-conversation without losing it, distinct from "New chat" (which actually resets).
   Sending a message from the hero while "Back" is active flips back to the transcript automatically
   and the prior exchange is still there.
-- [ ] **Not yet done: test Atlas's own Hebrew query/tool-calling understanding** — separate from the
-  Hebrew *site* localization below (that's static UI text only). This is about whether the local LLM
-  itself can understand a Hebrew question and still match/call the right tool — untested, no
-  estimate of accuracy yet.
+- [x] **Tested: Atlas's own Hebrew query/tool-calling understanding** — separate from the Hebrew
+  *site* localization below (that's static UI text only). Built a 19-query test harness (see
+  `local-ai/Atlas_Instructions.md`'s "Hebrew query understanding — tested findings" section for full
+  detail). Initial result on Qwen alone: unreliable (~30%, then ~45-55% after a prompt fix), mostly
+  the model abandoning Ollama's native tool-calling under Hebrew input. Investigated further —
+  ruled out a translate-to-English pipeline (Qwen/Mistral both hallucinate unrelated content when
+  asked to translate Hebrew, not just mistranslate) and Mistral as a direct replacement (never
+  engages native tool-calling at all, any language) — then found and integrated
+  **DictaLM-3.0-Nemotron-12B**, a Hebrew-focused model, auto-selected when the site is in Hebrew
+  mode: **~79% pass/partial (11/19 fully clean)**, with every remaining miss sharing one specific,
+  scoped root cause (Hebrew product terms not translated to the English SKU) rather than Qwen's
+  scattered failure modes. See "Two models: Qwen for English, DictaLM for Hebrew" in
+  `Atlas_Instructions.md` for the full writeup, including the proactive model warm-up on language
+  switch and the verified-unaffected English path.
 
 **⚠ Cloudflare Tunnel reminder — read this before deploying to AWS/cloud:** this assistant depends
 on Ollama running on this development PC. Once the site itself is hosted elsewhere, that's no

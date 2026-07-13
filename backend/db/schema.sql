@@ -13,9 +13,10 @@ DROP TABLE IF EXISTS simulation_state;
 DROP TABLE IF EXISTS app_settings;
 
 CREATE TABLE categories (
-  name  TEXT PRIMARY KEY,
-  icon  TEXT NOT NULL DEFAULT 'tag',
-  color TEXT NOT NULL DEFAULT 'slate'
+  name         TEXT PRIMARY KEY,
+  icon         TEXT NOT NULL DEFAULT 'tag',
+  color        TEXT NOT NULL DEFAULT 'slate',
+  hebrew_name  TEXT
 );
 
 CREATE TABLE products (
@@ -29,7 +30,8 @@ CREATE TABLE products (
   img               TEXT,
   last_sold_date    TEXT,
   days_unsold       INTEGER NOT NULL DEFAULT 0,
-  revenue_potential REAL NOT NULL DEFAULT 0
+  revenue_potential REAL NOT NULL DEFAULT 0,
+  hebrew_name       TEXT
 );
 
 CREATE TABLE sales (

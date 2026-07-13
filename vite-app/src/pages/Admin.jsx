@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Users, Settings, Link as LinkIcon, Building2,
@@ -7,14 +7,9 @@ import {
   PlayCircle, Check
 } from 'lucide-react';
 import Header from '../components/Header';
-import { updateAppSettings } from '../api';
-
-const mockUsers = [
-  { id: 1, name: 'Jessica Pearson', role: 'System Admin', email: 'jessica.pearson@smartstock.com', status: 'Active', avatar: 'Jessica' },
-  { id: 2, name: 'Guy Grinberg', role: 'Lead Inventory Manager', email: 'guy.grinberg@smartstock.com', status: 'Active', avatar: 'Guy' },
-  { id: 3, name: 'Sarah Chen', role: 'Inventory Staff', email: 'sarah.chen@smartstock.com', status: 'Active', avatar: 'Sarah' },
-  { id: 4, name: 'Mike Ross', role: 'Sales Associate', email: 'mike.ross@smartstock.com', status: 'Active', avatar: 'Mike' }
-];
+import AddUserModal from '../components/AddUserModal';
+import { updateAppSettings, getUsers } from '../api';
+import { categoryBadgeClasses } from '../utils/categoryColors';
 
 const mockIntegrations = [
   { id: 1, name: 'Shopify Store', type: 'E-commerce', status: 'Connected', lastSync: '5 mins ago', icon: '🛍️' },
@@ -36,6 +31,17 @@ const Admin = ({ appSettings, setAppSettings }) => {
   const [restockBufferPct, setRestockBufferPct] = useState(appSettings?.restockBufferPct ?? 10);
   const [savedField, setSavedField] = useState('');
   const [settingsError, setSettingsError] = useState('');
+  const [users, setUsers] = useState([]);
+  const [usersError, setUsersError] = useState('');
+  const [isAddUserOpen, setIsAddUserOpen] = useState(false);
+
+  const loadUsers = () => {
+    getUsers().then(setUsers).catch((err) => setUsersError(err.message));
+  };
+
+  useEffect(() => {
+    loadUsers();
+  }, []);
 
   const persistSettings = async (patch, fieldKey) => {
     setSettingsError('');
@@ -57,7 +63,7 @@ const Admin = ({ appSettings, setAppSettings }) => {
   ];
 
   return (
-    <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[#F3F4F6] dark:bg-slate-900">
+    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#F3F4F6] dark:bg-slate-900">
       <Header pageTitleSearchPlaceholder={t('header.searchPlaceholder')} />
       <div className="flex-1 overflow-auto p-8 font-sans pb-20 animate-in fade-in slide-in-from-bottom-2 duration-300">
         {/* 2. Header Section */}
@@ -109,16 +115,17 @@ const Admin = ({ appSettings, setAppSettings }) => {
             <div className="flex justify-between items-center">
               <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">{t('users.heading')}</h2>
               <button
-                disabled
-                title={t('users.addUserDisabledTitle')}
-                className="bg-slate-200 dark:bg-slate-700 text-slate-400 dark:text-slate-500 px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 text-sm cursor-not-allowed"
+                onClick={() => setIsAddUserOpen(true)}
+                className="bg-[#1e3a8a] text-white px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 text-sm hover:bg-blue-900 transition-colors shadow-sm cursor-pointer"
               >
                 <UserPlus className="w-4 h-4" />
                 {t('users.addUser')}
               </button>
             </div>
 
-            <p className="text-xs text-slate-400 dark:text-slate-500 -mt-2">{t('users.mockNotice')}</p>
+            {usersError && (
+              <p className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-4 py-2.5 rounded-xl -mt-2">{t('users.loadError', { error: usersError })}</p>
+            )}
 
             <div className="bg-white dark:bg-slate-800 rounded-[24px] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
               <table className="w-full text-left">
@@ -127,17 +134,15 @@ const Admin = ({ appSettings, setAppSettings }) => {
                     <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('users.table.user')}</th>
                     <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('users.table.role')}</th>
                     <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('users.table.email')}</th>
-                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('users.table.status')}</th>
-                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('users.table.actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">
-                  {mockUsers.map(user => (
+                  {users.map(user => (
                     <tr key={user.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors group">
                       <td className="px-8 py-5">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 border-2 border-white dark:border-slate-800 shadow-sm overflow-hidden">
-                            <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.avatar}`} alt={user.name} />
+                            <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.name}`} alt={user.name} />
                           </div>
                           <div>
                             <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{user.name}</p>
@@ -145,23 +150,12 @@ const Admin = ({ appSettings, setAppSettings }) => {
                         </div>
                       </td>
                       <td className="px-8 py-5">
-                        <span className="text-sm font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 px-3 py-1 rounded-lg">
+                        <span className={`text-xs font-bold uppercase tracking-wide px-2.5 py-1 rounded-full border ${categoryBadgeClasses('slate')}`}>
                           {user.role}
                         </span>
                       </td>
                       <td className="px-8 py-5">
                         <span className="text-sm text-slate-500 dark:text-slate-400">{user.email}</span>
-                      </td>
-                      <td className="px-8 py-5">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300">
-                          <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
-                          {user.status}
-                        </span>
-                      </td>
-                      <td className="px-8 py-5 text-right">
-                        <button disabled title={t('users.editDisabledTitle')} className="text-slate-300 dark:text-slate-600 font-medium text-sm cursor-not-allowed">
-                          {t('users.edit')}
-                        </button>
                       </td>
                     </tr>
                   ))}
@@ -170,6 +164,8 @@ const Admin = ({ appSettings, setAppSettings }) => {
             </div>
           </div>
         )}
+
+        <AddUserModal open={isAddUserOpen} onClose={() => setIsAddUserOpen(false)} onCreated={loadUsers} />
 
         {/* SYSTEM CONFIGURATION TAB */}
         {activeTab === 'system' && (

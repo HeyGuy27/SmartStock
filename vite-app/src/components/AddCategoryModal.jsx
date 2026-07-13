@@ -8,6 +8,7 @@ import { createCategory } from '../api';
 export default function AddCategoryModal({ open, products, onClose, onCreated }) {
   const { t } = useTranslation('modals');
   const [name, setName] = useState('');
+  const [hebrewName, setHebrewName] = useState('');
   const [icon, setIcon] = useState('tag');
   const [color, setColor] = useState('blue');
   const [selectedIds, setSelectedIds] = useState([]);
@@ -18,6 +19,7 @@ export default function AddCategoryModal({ open, products, onClose, onCreated })
 
   const reset = () => {
     setName('');
+    setHebrewName('');
     setIcon('tag');
     setColor('blue');
     setSelectedIds([]);
@@ -38,7 +40,7 @@ export default function AddCategoryModal({ open, products, onClose, onCreated })
     setSubmitting(true);
     setError('');
     try {
-      await createCategory({ name: trimmed, icon, color, productIds: selectedIds });
+      await createCategory({ name: trimmed, hebrewName: hebrewName.trim(), icon, color, productIds: selectedIds });
       reset();
       onCreated();
       onClose();
@@ -77,6 +79,19 @@ export default function AddCategoryModal({ open, products, onClose, onCreated })
               placeholder={t('addCategory.namePlaceholder')}
               className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
             />
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 block">{t('addCategory.hebrewNameLabel')}</label>
+            <input
+              type="text"
+              dir="rtl"
+              value={hebrewName}
+              onChange={(e) => setHebrewName(e.target.value)}
+              placeholder={t('addCategory.hebrewNamePlaceholder')}
+              className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+            />
+            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{t('addCategory.hebrewNameHint')}</p>
           </div>
 
           <div>

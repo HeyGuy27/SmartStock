@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import db from '../db/connection.js';
+import { requireRole } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -12,7 +13,7 @@ router.get('/', (req, res) => {
   res.json(logs);
 });
 
-router.delete('/', (req, res) => {
+router.delete('/', requireRole('admin'), (req, res) => {
   db.prepare('DELETE FROM activity_logs').run();
   res.status(204).send();
 });

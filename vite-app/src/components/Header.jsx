@@ -4,6 +4,7 @@ import { ChevronDown, Bell, AlertTriangle, Clock, Settings, LogOut, CheckCircle2
 import { useAuth } from '../AuthContext';
 import ProductInsightModal from './ProductInsightModal';
 import ConfirmModal from './ConfirmModal';
+import { categoryBadgeClasses } from '../utils/categoryColors';
 
 const ALERT_ICONS = {
   anomaly_spike: { Icon: TrendingUp, color: 'text-orange-500' },
@@ -193,7 +194,9 @@ export default function Header() {
           >
             <div className="hidden sm:flex flex-col items-end right-align mr-1">
               <span className="text-sm font-bold text-slate-800 dark:text-slate-200 leading-none">{currentUser?.name || t('header.guest')}</span>
-              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase mt-1">{currentUser?.role || ''}</span>
+              <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border w-fit mt-1 ${categoryBadgeClasses('slate')}`}>
+                {currentUser?.role || ''}
+              </span>
             </div>
             <div className="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 font-bold overflow-hidden shrink-0">
               <img src={currentUser?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?.name || 'Guest'}`} alt={t('header.profileAlt')} />

@@ -1,0 +1,42 @@
+import { Router } from 'express';
+import bcrypt from 'bcryptjs';
+import db from '../db/connection.js';
+
+const router = Router();
+const ALLOWED_ROLES = ['admin', 'worker'];
+
+// Every route in this file is admin-only (mounted with requireRole('admin') in server.js) — no
+// worker-relevant reads exist here, unlike inventory.js/categories.js which mix worker-visible
+// reads with admin-only writes and need per-route gating instead.
+
+router.get('/', (req, res) => {
+  const users = db.prepare('SELECT id, email, name, role, avatar FROM users ORDER BY name').all();
+  res.json(users);
+});
+
+router.post('/', (req, res) => {
+  const { name, email, password, role } = req.body;
+
+  if (!name || !email || !password) {
+    return res.status(400).json({ error: 'name, email, and password are required' });
+  }
+  if (!ALLOWED_ROLES.includes(role)) {
+    return res.status(400).json({ error: `role must be one of: ${ALLOWED_ROLES.join(', ')}` });
+  }
+  if (password.length < 8) {
+    return res.status(400).json({ error: 'Password must be at least 8 characters' });
+  }
+
+  const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+  if (existing) return res.status(409).json({ error: 'Email already in use' });
+
+  const passwordHash = bcrypt.hashSync(password, 10);
+  const info = db.prepare(
+    'INSERT INTO users (email, password_hash, name, role) VALUES (?, ?, ?, ?)'
+  ).run(email, passwordHash, name, role);
+
+  const created = db.prepare('SELECT id, email, name, role, avatar FROM users WHERE id = ?').get(info.lastInsertRowid);
+  res.status(201).json(created);
+});
+
+export default router;

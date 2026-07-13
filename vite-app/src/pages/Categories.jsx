@@ -108,7 +108,7 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
   const deleteTargetCount = deleteTarget ? (categoryStats[deleteTarget]?.skus ?? 0) : 0;
 
   return (
-    <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[#F3F4F6] dark:bg-slate-900">
+    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#F3F4F6] dark:bg-slate-900">
       <Header pageTitleSearchPlaceholder={t('page.searchPlaceholder')} />
 
       {/* Main Content */}

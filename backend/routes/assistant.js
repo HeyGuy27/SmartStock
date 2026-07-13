@@ -40,8 +40,17 @@ function resolveSku(input) {
   if (byId) return byId.id;
   const byName = db.prepare('SELECT id FROM products WHERE LOWER(name) = LOWER(?)').get(input);
   if (byName) return byName.id;
+  // hebrew_name is user-supplied at product-creation time (see Inventory.jsx's Add/Edit Product
+  // modals) — lets a Hebrew product reference resolve directly instead of depending on the model
+  // to translate it to English first (see Atlas_Instructions.md's "Hebrew query understanding").
+  // No LOWER() needed: Hebrew has no case, so it'd be a no-op — kept off for clarity, not omitted
+  // by oversight.
+  const byHebrewName = db.prepare('SELECT id FROM products WHERE hebrew_name = ?').get(input);
+  if (byHebrewName) return byHebrewName.id;
   const byPartialName = db.prepare('SELECT id FROM products WHERE LOWER(name) LIKE LOWER(?)').get(`%${input}%`);
   if (byPartialName) return byPartialName.id;
+  const byPartialHebrewName = db.prepare('SELECT id FROM products WHERE hebrew_name LIKE ?').get(`%${input}%`);
+  if (byPartialHebrewName) return byPartialHebrewName.id;
   throw new Error(`Unknown product "${input}"`);
 }
 
@@ -57,21 +66,31 @@ function resolveSkuMatches(input, limit = 5) {
   if (byId) return [byId.id];
   const byName = db.prepare('SELECT id FROM products WHERE LOWER(name) = LOWER(?)').get(input);
   if (byName) return [byName.id];
+  // hebrew_name, same rationale as resolveSku above — user-supplied at creation time, checked
+  // against both the product's own name and (via the categories table) its category's name, so a
+  // Hebrew category term like "אלקטרוניקה" multi-matches every Electronics product the same way
+  // "electronics" already does.
+  const byHebrewName = db.prepare('SELECT id FROM products WHERE hebrew_name = ?').get(input);
+  if (byHebrewName) return [byHebrewName.id];
   // Naive singularization (strip trailing "s") so regular plurals like "webcams"/"laptops" still
   // substring-match "webcam"/"laptop" — irregular plurals ("mice") aren't caught by this heuristic.
   const term = input.replace(/s$/i, '');
   let matches = db.prepare(`
-    SELECT id FROM products WHERE LOWER(name) LIKE LOWER(?) OR LOWER(category) LIKE LOWER(?)
-    ORDER BY name LIMIT ?
-  `).all(`%${term}%`, `%${term}%`, limit);
+    SELECT p.id FROM products p WHERE LOWER(p.name) LIKE LOWER(?) OR LOWER(p.category) LIKE LOWER(?)
+      OR p.hebrew_name LIKE ?
+      OR EXISTS (SELECT 1 FROM categories c WHERE c.name = p.category AND c.hebrew_name LIKE ?)
+    ORDER BY p.name LIMIT ?
+  `).all(`%${term}%`, `%${term}%`, `%${term}%`, `%${term}%`, limit);
   if (!matches.length) {
     // Word-order-independent fallback: every word of the term appears somewhere in the name.
     // Catches the model paraphrasing a product ("wifi routers" for "Router WiFi 6") rather than
     // quoting it verbatim — a plain substring match misses these since the word order differs.
     const words = term.toLowerCase().split(/\s+/).filter(Boolean);
     if (words.length > 1) {
-      const all = db.prepare('SELECT id, name FROM products').all();
-      matches = all.filter((p) => words.every((w) => p.name.toLowerCase().includes(w))).slice(0, limit);
+      const all = db.prepare('SELECT id, name, hebrew_name FROM products').all();
+      matches = all.filter((p) => words.every((w) =>
+        p.name.toLowerCase().includes(w) || (p.hebrew_name && p.hebrew_name.includes(w))
+      )).slice(0, limit);
     }
   }
   if (matches.length) return matches.map((m) => m.id);
@@ -187,19 +206,48 @@ async function computeForecastsForProducts(products, referenceDate) {
   });
 }
 
+async function generalTrendForecast(referenceDate) {
+  const allProducts = db.prepare('SELECT id, name, category, price, stock, threshold FROM products').all();
+  const forecasts = await computeForecastsForProducts(allProducts, referenceDate);
+  const rising = forecasts.filter((f) => f.trend === 'rising').sort((a, b) => b.pctChange - a.pctChange).slice(0, 5);
+  const declining = forecasts.filter((f) => f.trend === 'declining').sort((a, b) => a.pctChange - b.pctChange).slice(0, 5);
+  return { generalTrend: true, rising, declining };
+}
+
 // rawSku may be an exact SKU, an exact/partial product name, or a category/plural/general term
 // ("the laptops", "webcams") — resolveSkuMatches decides how many real products that maps to.
 // A single match returns the same flat shape as before (so the existing single-result summary/
 // confirmation-card code is untouched); 2+ matches return a `{ multiple, products }` shape that
 // summarizeReadOnlyResult formats into one combined answer.
 async function getDemandForecast(rawSku) {
-  const skus = resolveSkuMatches(rawSku);
   const referenceDate = getReferenceDate();
   if (!referenceDate) throw new Error('No sales data yet');
 
-  const products = skus.map((sku) => db.prepare('SELECT id, name, category, price, stock, threshold FROM products WHERE id = ?').get(sku));
-  const forecasts = await computeForecastsForProducts(products, referenceDate);
-  return forecasts.length === 1 ? forecasts[0] : { multiple: true, term: rawSku, products: forecasts };
+  // No product/category named at all (e.g. "what's the sales trend?") — pre-existing gap found
+  // testing Atlas's Hebrew preset prompts, but reproduced identically in English too, so it's a
+  // real tool-catalog gap, not a language issue. Mirrors calculate_restock's existing pattern of
+  // falling back to a general list instead of throwing "no product specified".
+  if (!rawSku) return generalTrendForecast(referenceDate);
+
+  // Casual phrasing ("cool, anything trending down rn") reliably makes the model pass a
+  // descriptive phrase ("trending down") as the sku instead of omitting it — confirmed via
+  // repeated testing that this is a genuine, consistent model behavior, not a one-off. Every
+  // prompt-level fix tried (three variants) traded this bug for a *different* regression on
+  // otherwise-working exact-name lookups elsewhere in the same prompt — this model is fragile to
+  // any addition near this instruction. Fixed at the code layer instead, which can't regress
+  // anything else: if the term genuinely doesn't resolve to any real product/category, fall back
+  // to the same general trend overview rather than a bare "Unknown product" error — a strictly
+  // more useful answer for a demand-forecast question either way, and resolveSkuMatches's own
+  // fuzzy/word-overlap matching already means a real near-miss (typo, paraphrase) still resolves
+  // correctly before ever reaching this fallback.
+  try {
+    const skus = resolveSkuMatches(rawSku);
+    const products = skus.map((sku) => db.prepare('SELECT id, name, category, price, stock, threshold FROM products WHERE id = ?').get(sku));
+    const forecasts = await computeForecastsForProducts(products, referenceDate);
+    return forecasts.length === 1 ? forecasts[0] : { multiple: true, term: rawSku, products: forecasts };
+  } catch {
+    return generalTrendForecast(referenceDate);
+  }
 }
 
 function getCategoryDistribution() {
@@ -238,6 +286,12 @@ function summarizeReadOnlyResult(name, data) {
         ? `${data.atRisk.length} product(s) at or below threshold: ${data.atRisk.slice(0, 5).map((p) => p.name).join(', ')}.`
         : `${data.name}: recommend ordering ${data.recommendedQty} units (currently ${data.stock}, threshold ${data.threshold}).`;
     case 'get_demand_forecast':
+      if (data.generalTrend) {
+        const fmt = (p) => `${p.name} (${p.pctChange > 0 ? '+' : ''}${p.pctChange}%)`;
+        const risingText = data.rising.length ? data.rising.map(fmt).join(', ') : 'none';
+        const decliningText = data.declining.length ? data.declining.map(fmt).join(', ') : 'none';
+        return `Rising: ${risingText}. Declining: ${decliningText}.`;
+      }
       if (data.multiple) {
         return `${data.products.length} product(s) matching "${data.term}": ` + data.products.map((p) =>
           `${p.name} — ~${p.predictedNext7} units next week (${p.trend}, ${p.pctChange > 0 ? '+' : ''}${p.pctChange}%)`
@@ -352,7 +406,7 @@ async function executeWriteTool({ name, arguments: args }, authHeader) {
 }
 
 router.post('/query', async (req, res) => {
-  const { message, history } = req.body;
+  const { message, history, lang } = req.body;
   if (!message || typeof message !== 'string') return res.status(400).json({ error: 'message is required' });
 
   const inventory = db.prepare('SELECT id, name, category, stock, threshold, days_unsold as daysUnsold FROM products').all();
@@ -364,7 +418,7 @@ router.post('/query', async (req, res) => {
       fetch(`${ASSISTANT_SERVICE_URL}/query`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message, context: { inventory, deadStockDays }, history: Array.isArray(history) ? history : [] }),
+        body: JSON.stringify({ message, context: { inventory, deadStockDays }, history: Array.isArray(history) ? history : [], lang }),
       }),
       30000, // generous enough to cover a cold Ollama model load (~20s); warm calls return in <1s
     );
@@ -419,7 +473,7 @@ router.post('/query', async (req, res) => {
       fetch(`${ASSISTANT_SERVICE_URL}/synthesize`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message, results }),
+        body: JSON.stringify({ message, results, lang }),
       }),
       30000,
     );
@@ -430,6 +484,27 @@ router.post('/query', async (req, res) => {
   }
 
   return res.json({ reply: results.map((r) => summarizeReadOnlyResult(r.tool, r.data)).join(' '), data: results });
+});
+
+// Thin proxy to assistant-service's /warm-up — keeps the existing "frontend never talks to
+// assistant-service directly" convention, same as /query and /confirm. Fire-and-forget: any
+// failure here (assistant-service down, timeout) must never surface as an error to the caller —
+// this is a pure best-effort optimization, not a real feature the language switch depends on.
+router.post('/warm-up', async (req, res) => {
+  const { lang } = req.body;
+  try {
+    await withTimeout(
+      fetch(`${ASSISTANT_SERVICE_URL}/warm-up`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lang }),
+      }),
+      5000, // assistant-service's own handler returns immediately (real load runs in its background task)
+    );
+  } catch {
+    // best-effort only
+  }
+  res.json({ status: 'ok' });
 });
 
 router.post('/confirm', async (req, res) => {

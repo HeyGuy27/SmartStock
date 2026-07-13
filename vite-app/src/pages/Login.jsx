@@ -24,7 +24,7 @@ const Login = ({ onLogin }) => {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#4684cd] relative overflow-hidden font-sans">
+    <div className="min-h-dvh w-full flex flex-col items-center justify-center bg-[#4684cd] relative overflow-hidden font-sans">
 
       {/* Visual Effects: Ambient Glow Background */}
       <div className="absolute inset-0 bg-gradient-to-br from-white/20 via-transparent to-black/10 backdrop-blur-3xl"></div>

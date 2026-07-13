@@ -11,6 +11,7 @@ export default function EditCategoryModal({ open, category, products, onClose, o
   const { t } = useTranslation('modals');
   const [icon, setIcon] = useState('tag');
   const [color, setColor] = useState('blue');
+  const [hebrewName, setHebrewName] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [removingId, setRemovingId] = useState(null);
@@ -19,6 +20,7 @@ export default function EditCategoryModal({ open, category, products, onClose, o
     if (category) {
       setIcon(category.icon || 'tag');
       setColor(category.color || 'blue');
+      setHebrewName(category.hebrewName || '');
       setError('');
     }
   }, [category]);
@@ -31,7 +33,7 @@ export default function EditCategoryModal({ open, category, products, onClose, o
     setSaving(true);
     setError('');
     try {
-      await updateCategory(category.name, { icon, color });
+      await updateCategory(category.name, { icon, color, hebrewName: hebrewName.trim() });
       onSaved();
     } catch (err) {
       setError(err.message);
@@ -71,6 +73,19 @@ export default function EditCategoryModal({ open, category, products, onClose, o
               {error}
             </div>
           )}
+
+          <div>
+            <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 block">{t('editCategory.hebrewNameLabel')}</label>
+            <input
+              type="text"
+              dir="rtl"
+              value={hebrewName}
+              onChange={(e) => setHebrewName(e.target.value)}
+              placeholder={t('editCategory.hebrewNamePlaceholder')}
+              className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+            />
+            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{t('editCategory.hebrewNameHint')}</p>
+          </div>
 
           <div>
             <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 block">{t('editCategory.iconLabel')}</label>

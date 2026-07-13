@@ -69,6 +69,9 @@
     "fields": {
       "productName": "שם המוצר",
       "productNamePlaceholder": "לדוגמה: אוזניות אלחוטיות עם ביטול רעשים",
+      "hebrewName": "שם בעברית (אופציונלי)",
+      "hebrewNamePlaceholder": "לדוגמה: אוזניות אלחוטיות מבטלות רעשים",
+      "hebrewNameHint": "מאפשר לאטלס לזהות מוצר זה כששואלים עליו בעברית.",
       "sku": "מק״ט",
       "skuPlaceholder": "לדוגמה: SKU-1029",
       "category": "קטגוריה",
@@ -96,6 +99,9 @@
     "title": "עריכת {{name}}",
     "fields": {
       "productName": "שם המוצר",
+      "hebrewName": "שם בעברית (אופציונלי)",
+      "hebrewNamePlaceholder": "לדוגמה: אוזניות אלחוטיות מבטלות רעשים",
+      "hebrewNameHint": "מאפשר לאטלס לזהות מוצר זה כששואלים עליו בעברית.",
       "category": "קטגוריה",
       "threshold": "סף",
       "price": "מחיר ($)"

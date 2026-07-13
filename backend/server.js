@@ -17,7 +17,8 @@ import promotionsRouter from './routes/promotions.js';
 import stockCountsRouter from './routes/stockCounts.js';
 import categoriesRouter from './routes/categories.js';
 import assistantRouter from './routes/assistant.js';
-import { requireAuth } from './middleware/auth.js';
+import usersRouter from './routes/users.js';
+import { requireAuth, requireRole } from './middleware/auth.js';
 import { startSimulation, getSimulationStatus } from './simulation.js';
 
 const app = express();
@@ -44,6 +45,7 @@ app.use('/api/promotions', requireAuth, promotionsRouter);
 app.use('/api/stock-counts', requireAuth, stockCountsRouter);
 app.use('/api/categories', requireAuth, categoriesRouter);
 app.use('/api/assistant', requireAuth, assistantRouter);
+app.use('/api/users', requireAuth, requireRole('admin'), usersRouter);
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {

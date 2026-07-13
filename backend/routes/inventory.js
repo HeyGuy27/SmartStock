@@ -7,6 +7,7 @@ import {
   getRecommendedRestockQtyBatch,
   staticFallbackTarget,
 } from '../lib/restockRecommendation.js';
+import { requireRole } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -43,7 +44,7 @@ router.get('/', (req, res) => {
 });
 
 router.post('/', (req, res) => {
-  const { id, name, category, price, stock, threshold, img } = req.body;
+  const { id, name, category, price, stock, threshold, img, hebrewName } = req.body;
 
   if (!id || !name || !category) {
     return res.status(400).json({ error: 'id, name, and category are required' });
@@ -59,8 +60,8 @@ router.post('/', (req, res) => {
   }
 
   db.prepare(`
-    INSERT INTO products (id, name, category, price, stock, threshold, img, last_sold_date, days_unsold, revenue_potential)
-    VALUES (@id, @name, @category, @price, @stock, @threshold, @img, NULL, 0, 0)
+    INSERT INTO products (id, name, category, price, stock, threshold, img, last_sold_date, days_unsold, revenue_potential, hebrew_name)
+    VALUES (@id, @name, @category, @price, @stock, @threshold, @img, NULL, 0, 0, @hebrewName)
   `).run({
     id,
     name,
@@ -69,6 +70,7 @@ router.post('/', (req, res) => {
     stock: Number(stock) || 0,
     threshold: Number(threshold) || 0,
     img: img || '📦',
+    hebrewName: (typeof hebrewName === 'string' ? hebrewName.trim() : '') || null,
   });
 
   logActivity({
@@ -99,9 +101,13 @@ router.patch('/:id', (req, res) => {
     return res.status(404).json({ error: `Product ${id} not found` });
   }
 
+  const { hebrewName, ...rest } = req.body;
   const updated = {
     ...existing,
-    ...req.body,
+    ...rest,
+    hebrew_name: hebrewName !== undefined
+      ? (typeof hebrewName === 'string' ? hebrewName.trim() : '') || null
+      : existing.hebrew_name,
   };
 
   if (!db.prepare('SELECT 1 FROM categories WHERE name = ?').get(updated.category)) {
@@ -112,7 +118,7 @@ router.patch('/:id', (req, res) => {
     UPDATE products
     SET name = @name, category = @category, price = @price, stock = @stock,
         threshold = @threshold, img = @img, last_sold_date = @last_sold_date,
-        days_unsold = @days_unsold, revenue_potential = @revenue_potential
+        days_unsold = @days_unsold, revenue_potential = @revenue_potential, hebrew_name = @hebrew_name
     WHERE id = @id
   `).run(updated);
 
@@ -174,7 +180,7 @@ router.post('/:id/restock', async (req, res) => {
 // AI-driven bulk restock: one batched AI call across every below-threshold product (not one
 // call per product), then a single fast synchronous transaction applies all the results —
 // replaces the old per-item flat formula that used to live client-side in App.jsx.
-router.post('/restock-all', async (req, res) => {
+router.post('/restock-all', requireRole('admin'), async (req, res) => {
   const products = db.prepare('SELECT * FROM products WHERE stock < threshold').all();
   if (products.length === 0) return res.json([]);
 
@@ -212,7 +218,7 @@ router.post('/restock-all', async (req, res) => {
   res.json(results);
 });
 
-router.delete('/:id', (req, res) => {
+router.delete('/:id', requireRole('admin'), (req, res) => {
   const { id } = req.params;
   const existing = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
 

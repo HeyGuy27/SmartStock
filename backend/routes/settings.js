@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import db from '../db/connection.js';
 import { getUsdToIlsRate } from '../lib/exchangeRate.js';
+import { requireRole } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -15,7 +16,7 @@ router.get('/', async (req, res) => {
   });
 });
 
-router.patch('/', (req, res) => {
+router.patch('/', requireRole('admin'), (req, res) => {
   const current = db.prepare('SELECT dead_stock_days, default_threshold, restock_buffer_pct FROM app_settings WHERE id = 1').get();
 
   let deadStockDays = current?.dead_stock_days ?? 90;

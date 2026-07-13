@@ -63,7 +63,7 @@ const ShortcutCard = ({ card, highlighted, onPick }) => {
       }`}
     >
       <button
-        onClick={() => onPick(card.examples[0].query)}
+        onClick={() => onPick(t(card.examples[0].labelKey))}
         className="w-full flex items-center gap-3 mb-4 hover:opacity-80 transition-opacity cursor-pointer"
       >
         <Icon className={`w-7 h-7 ${highlighted ? 'text-orange-600 dark:text-orange-400' : 'text-blue-600 dark:text-blue-400'}`} />
@@ -73,7 +73,7 @@ const ShortcutCard = ({ card, highlighted, onPick }) => {
         {card.examples.map((example) => (
           <button
             key={example.query}
-            onClick={() => onPick(example.query)}
+            onClick={() => onPick(t(example.labelKey))}
             className="text-left text-sm text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 bg-slate-50 dark:bg-slate-900/50 hover:bg-blue-50 dark:hover:bg-blue-900/20 px-4 py-3 rounded-xl transition-colors"
           >
             {t(example.labelKey)}
@@ -109,7 +109,7 @@ const AtlasPage = ({ inventoryData, activityLogs, appState, handleAction, deadSt
   };
 
   return (
-    <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[#F3F4F6] dark:bg-slate-900 transition-colors duration-300">
+    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#F3F4F6] dark:bg-slate-900 transition-colors duration-300">
       <Header />
       <div className="border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center justify-between px-6 py-3 max-w-[1075px] mx-auto">

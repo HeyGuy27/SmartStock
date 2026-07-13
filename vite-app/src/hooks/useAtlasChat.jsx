@@ -24,6 +24,8 @@ function buildBarChart(title, chartData) {
             <YAxis tick={{ fontSize: 10 }} stroke="#8884d8" />
             <RechartsTooltip
               contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '4px', color: '#f8fafc', fontSize: '12px' }}
+              labelStyle={{ color: '#f8fafc' }}
+              itemStyle={{ color: '#f8fafc' }}
             />
             <Bar dataKey="value" radius={[4, 4, 0, 0]}>
               {chartData.map((entry, index) => (
@@ -73,7 +75,7 @@ function buildChartForToolResult(tool, data, t) {
 // independently, so they have separate conversations (not a shared live transcript) but identical
 // behavior, with zero duplicated logic.
 export default function useAtlasChat({ inventoryData, activityLogs, appState, handleAction, deadStockDays = 90 }) {
-  const { t } = useTranslation('atlas');
+  const { t, i18n } = useTranslation('atlas');
   const deadStockCount = inventoryData.filter(item => item.daysUnsold > deadStockDays).length;
   const hasDeadStock = deadStockCount > 0;
 
@@ -170,7 +172,7 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
     setInputValue('');
     setIsThinking(true);
     try {
-      const res = await queryAssistant(text, history);
+      const res = await queryAssistant(text, history, i18n.language);
       if (res.fallback) {
         processQuery(text.toLowerCase());
       } else if (res.pendingConfirmation) {
@@ -209,8 +211,8 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
     }
   };
 
-  const handleOptionClick = (option) => {
-    addMessage('user', option);
+  const handleOptionClick = (option, displayText) => {
+    addMessage('user', displayText || option);
     processQuery(option.toLowerCase());
   };
 

@@ -1,7 +1,13 @@
 import { Router } from 'express';
 import db from '../db/connection.js';
+import { requireRole } from '../middleware/auth.js';
 
 const router = Router();
+
+// Every route here is admin-only — the Promotions page itself is hidden from the worker sidebar,
+// and Atlas (which could otherwise reach these via its own apply_promotion/end_promotion tools) is
+// admin-only too, so there's no legitimate worker path to any of this, including the read.
+router.use(requireRole('admin'));
 
 function todayFromSimState() {
   // Must use SELECT *, not "SELECT current_date FROM ..." — SQLite treats a bare, unquoted

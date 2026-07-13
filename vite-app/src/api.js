@@ -143,16 +143,33 @@ export function deletePromotion(id) {
 
 // Atlas's local LLM assistant (local-ai/assistant-service) — see local-ai/Atlas_Instructions.md.
 // history is a short list of { role: 'user'|'assistant', content } turns for conversation memory.
-export function queryAssistant(message, history = []) {
-  return apiFetch('/assistant/query', { method: 'POST', body: JSON.stringify({ message, history }) });
+// lang picks which Ollama model handles this request (see Atlas_Instructions.md's "Hebrew query
+// understanding" section) — omit/leave as 'en' for the default model, unchanged behavior.
+export function queryAssistant(message, history = [], lang = 'en') {
+  return apiFetch('/assistant/query', { method: 'POST', body: JSON.stringify({ message, history, lang }) });
 }
 
 export function confirmAssistantAction(toolCall) {
   return apiFetch('/assistant/confirm', { method: 'POST', body: JSON.stringify({ toolCall }) });
 }
 
+// Best-effort: asks assistant-service to start loading the language-appropriate Ollama model in
+// the background, fired when the site's language toggle changes so a later Atlas message doesn't
+// eat the ~20s cold-load. Never throws — a failure here must never break the language switch itself.
+export function warmUpAssistant(lang) {
+  return apiFetch('/assistant/warm-up', { method: 'POST', body: JSON.stringify({ lang }) }).catch(() => {});
+}
+
 export function submitStockCount(payload) {
   return apiFetch('/stock-counts', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function getUsers() {
+  return apiFetch('/users');
+}
+
+export function createUser(payload) {
+  return apiFetch('/users', { method: 'POST', body: JSON.stringify(payload) });
 }
 
 export function getCategories() {
@@ -195,6 +212,7 @@ export function mapProductFromApi(p) {
   return {
     id: p.id,
     name: p.name,
+    hebrewName: p.hebrew_name,
     category: p.category,
     price: p.price,
     stock: p.stock,

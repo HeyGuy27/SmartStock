@@ -1,15 +1,22 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { LayoutDashboard, User, Package, Tag, Percent, History, FileText, Settings, LogOut, Bell, ClipboardList, Bot } from 'lucide-react';
+import { categoryBadgeClasses } from '../utils/categoryColors';
 
 const Sidebar = ({ currentPage, setCurrentPage, currentUser, onLogout }) => {
   const { t } = useTranslation('common');
+  // Items with no `roles` are visible to everyone; a `roles` allowlist restricts to those roles
+  // only (default-deny — an unrecognized/missing role never sees a roles-restricted item).
   const menu = [
-    { group: 'MAIN', items: [{ id: 'dashboard', labelKey: 'sidebar.nav.dashboard', icon: LayoutDashboard }, { id: 'atlas', labelKey: 'sidebar.nav.atlas', icon: Bot }, { id: 'admin', labelKey: 'sidebar.nav.admin', icon: User }] },
-    { group: 'INVENTORY', items: [{ id: 'products', labelKey: 'sidebar.nav.products', icon: Package }, { id: 'categories', labelKey: 'sidebar.nav.categories', icon: Tag }, { id: 'counting', labelKey: 'sidebar.nav.stockCounts', icon: ClipboardList }] },
-    { group: 'MARKETING', items: [{ id: 'promotions', labelKey: 'sidebar.nav.promotions', icon: Percent }] },
-    { group: 'REPORTS', items: [{ id: 'alerts', labelKey: 'sidebar.nav.alerts', icon: Bell }, { id: 'logs', labelKey: 'sidebar.nav.activityLogs', icon: History }, { id: 'reports', labelKey: 'sidebar.nav.salesReport', icon: FileText }, { id: 'settings', labelKey: 'sidebar.nav.settings', icon: Settings }] },
+    { group: 'MAIN', items: [{ id: 'dashboard', labelKey: 'sidebar.nav.dashboard', icon: LayoutDashboard }, { id: 'atlas', labelKey: 'sidebar.nav.atlas', icon: Bot, roles: ['admin'] }, { id: 'admin', labelKey: 'sidebar.nav.admin', icon: User, roles: ['admin'] }] },
+    { group: 'INVENTORY', items: [{ id: 'products', labelKey: 'sidebar.nav.products', icon: Package }, { id: 'categories', labelKey: 'sidebar.nav.categories', icon: Tag, roles: ['admin'] }, { id: 'counting', labelKey: 'sidebar.nav.stockCounts', icon: ClipboardList }] },
+    { group: 'MARKETING', items: [{ id: 'promotions', labelKey: 'sidebar.nav.promotions', icon: Percent, roles: ['admin'] }] },
+    { group: 'REPORTS', items: [{ id: 'alerts', labelKey: 'sidebar.nav.alerts', icon: Bell }, { id: 'logs', labelKey: 'sidebar.nav.activityLogs', icon: History, roles: ['admin'] }, { id: 'reports', labelKey: 'sidebar.nav.salesReport', icon: FileText, roles: ['admin'] }, { id: 'settings', labelKey: 'sidebar.nav.settings', icon: Settings, roles: ['admin'] }] },
   ];
+
+  const visibleMenu = menu
+    .map(g => ({ ...g, items: g.items.filter(item => !item.roles || item.roles.includes(currentUser?.role)) }))
+    .filter(g => g.items.length > 0);
 
   return (
     <div className="w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 h-full flex flex-col p-6 transition-colors duration-300">
@@ -21,7 +28,7 @@ const Sidebar = ({ currentPage, setCurrentPage, currentUser, onLogout }) => {
         <span className="text-xl font-bold text-slate-800 dark:text-white">SmartStock</span>
       </button>
       <div className="flex-1 space-y-8 overflow-y-auto">
-        {menu.map(g => (
+        {visibleMenu.map(g => (
           <div key={g.group}>
             <p className="text-[10px] font-bold text-slate-400 tracking-widest mb-4 uppercase">{t(`sidebar.group.${g.group}`)}</p>
             <div className="space-y-2">
@@ -46,7 +53,9 @@ const Sidebar = ({ currentPage, setCurrentPage, currentUser, onLogout }) => {
         </div>
         <div className="flex flex-col overflow-hidden flex-1">
           <span className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{currentUser?.name || t('sidebar.guest')}</span>
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate capitalize">{currentUser?.role || ''}</span>
+          <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border w-fit mt-0.5 ${categoryBadgeClasses('slate')}`}>
+            {currentUser?.role || ''}
+          </span>
         </div>
         <button
           onClick={onLogout}

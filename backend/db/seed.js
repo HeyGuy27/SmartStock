@@ -14,15 +14,15 @@ console.log('--- Seeding SmartStock database ---');
 db.exec(schemaSql);
 console.log('Schema created.');
 
-const insertCategory = db.prepare(`INSERT INTO categories (name, icon, color) VALUES (?, ?, ?)`);
+const insertCategory = db.prepare(`INSERT INTO categories (name, icon, color, hebrew_name) VALUES (?, ?, ?, ?)`);
 const seedCategories = db.transaction((rows) => {
-  for (const row of rows) insertCategory.run(row.name, row.icon, row.color);
+  for (const row of rows) insertCategory.run(row.name, row.icon, row.color, row.hebrewName ?? null);
 });
 seedCategories([
-  { name: 'Electronics', icon: 'monitor', color: 'blue' },
-  { name: 'Lifestyles', icon: 'heart-pulse', color: 'teal' },
-  { name: 'Accessories', icon: 'watch', color: 'orange' },
-  { name: 'Uncategorized', icon: 'package', color: 'slate' },
+  { name: 'Electronics', icon: 'monitor', color: 'blue', hebrewName: 'אלקטרוניקה' },
+  { name: 'Lifestyles', icon: 'heart-pulse', color: 'teal', hebrewName: 'סגנון חיים' },
+  { name: 'Accessories', icon: 'watch', color: 'orange', hebrewName: 'אקססוריז' },
+  { name: 'Uncategorized', icon: 'package', color: 'slate', hebrewName: 'ללא קטגוריה' },
 ]);
 console.log('Seeded categories: Electronics, Lifestyles, Accessories, Uncategorized.');
 
@@ -43,8 +43,8 @@ function costFor(price, category) {
 }
 
 const insertProduct = db.prepare(`
-  INSERT INTO products (id, name, category, price, cost, stock, threshold, img, last_sold_date, days_unsold, revenue_potential)
-  VALUES (@id, @name, @category, @price, @cost, @stock, @threshold, @img, @lastSoldDate, @daysUnsold, @revenuePotential)
+  INSERT INTO products (id, name, category, price, cost, stock, threshold, img, last_sold_date, days_unsold, revenue_potential, hebrew_name)
+  VALUES (@id, @name, @category, @price, @cost, @stock, @threshold, @img, @lastSoldDate, @daysUnsold, @revenuePotential, @hebrewName)
 `);
 
 const seedProducts = db.transaction((items) => {
@@ -54,6 +54,7 @@ const seedProducts = db.transaction((items) => {
       ...item,
       price,
       cost: costFor(price, item.category),
+      hebrewName: item.hebrewName ?? null,
     });
   }
 });

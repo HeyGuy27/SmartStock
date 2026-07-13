@@ -69,6 +69,9 @@
     "fields": {
       "productName": "Product Name",
       "productNamePlaceholder": "e.g. Wireless Noise-cancelling Headphones",
+      "hebrewName": "Hebrew Name (optional)",
+      "hebrewNamePlaceholder": "e.g. אוזניות אלחוטיות מבטלות רעשים",
+      "hebrewNameHint": "Lets Atlas match this product when a user asks about it in Hebrew.",
       "sku": "SKU",
       "skuPlaceholder": "e.g. SKU-1029",
       "category": "Category",
@@ -96,6 +99,9 @@
     "title": "Edit {{name}}",
     "fields": {
       "productName": "Product Name",
+      "hebrewName": "Hebrew Name (optional)",
+      "hebrewNamePlaceholder": "e.g. אוזניות אלחוטיות מבטלות רעשים",
+      "hebrewNameHint": "Lets Atlas match this product when a user asks about it in Hebrew.",
       "category": "Category",
       "threshold": "Threshold",
       "price": "Price ($)"

@@ -35,7 +35,7 @@ const AtlasMessageList = ({ messages, isThinking, textSizeClass, renderText, mes
                 {msg.options.map((opt, i) => (
                   <button
                     key={i}
-                    onClick={() => onOptionClick(opt.query)}
+                    onClick={() => onOptionClick(opt.query, t(opt.labelKey))}
                     className="text-xs bg-slate-100 hover:bg-blue-50 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 px-2.5 py-1.5 rounded-full transition-colors border border-slate-200 dark:border-slate-600"
                   >
                     {t(opt.labelKey)}

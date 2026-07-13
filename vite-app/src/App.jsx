@@ -20,12 +20,12 @@ import {
   getToken, login as apiLogin, logout as apiLogout, apiFetch, mapProductFromApi, mapLogFromApi,
   getSimulationStatus, startSimulation, stopSimulation, setSimulationSpeed,
   getRecentSales, mapSaleFromApi, clearActivityLogs, getAlerts, markAlertRead,
-  clearAllAlerts, markAllAlertsRead,
+  clearAllAlerts, markAllAlertsRead, warmUpAssistant,
 } from './api';
 import { AuthContext } from './AuthContext';
 
 function App() {
-  const [currentPage, setCurrentPage] = useState('dashboard');
+  const [currentPage, setCurrentPageRaw] = useState('dashboard');
   const [authToken, setAuthToken] = useState(() => getToken());
   const [currentUser, setCurrentUser] = useState(null);
   const [inventoryData, setInventoryData] = useState([]);
@@ -40,7 +40,13 @@ function App() {
   const [chartMode, setChartMode] = useState('units');
   const [chartPeriod, setChartPeriod] = useState('weekly');
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'system');
-  const [language, setLanguage] = useState(() => localStorage.getItem('language') || 'en');
+  // Hebrew mode is hidden per instructor guidance (2026-07-11) — the full i18n/Atlas dual-model
+  // implementation is untouched, just not reachable from the UI. Hardcoded to 'en' (ignoring any
+  // stale 'he' left in localStorage from earlier testing) rather than reading localStorage, so
+  // there's no way to end up back in Hebrew mode without deliberately re-enabling this. To restore:
+  // revert this line to `useState(() => localStorage.getItem('language') || 'en')`, restore the
+  // 'LANGUAGE' case below, and restore the Hebrew <option> in Settings.jsx.
+  const [language, setLanguage] = useState('en');
   const { t } = useTranslation('common');
   const [appSettings, setAppSettings] = useState({ deadStockDays: 90, defaultThreshold: 20, restockBufferPct: 10, exchangeRateUsdToIls: null });
   const [dynamicSalesData, setDynamicSalesData] = useState([]);
@@ -48,11 +54,20 @@ function App() {
   const [isForecastLoading, setIsForecastLoading] = useState(false);
   const [serverAlerts, setServerAlerts] = useState([]);
 
+  // Blocks Atlas's own NAVIGATE action (and anything else calling setCurrentPage) from sending a
+  // worker to a page their role can't see — Sidebar already hides the links, but this closes the
+  // one path that bypasses Sidebar clicks entirely.
+  const WORKER_ALLOWED_PAGES = ['dashboard', 'products', 'counting', 'alerts'];
+  const setCurrentPage = (page) => {
+    if (currentUser?.role === 'worker' && !WORKER_ALLOWED_PAGES.includes(page)) return;
+    setCurrentPageRaw(page);
+  };
+
   const handleLogin = async (email, password) => {
     const user = await apiLogin(email, password);
     setCurrentUser(user);
     setAuthToken(getToken());
-    setCurrentPage('dashboard');
+    setCurrentPageRaw('dashboard');
   };
 
   const handleLogout = () => {
@@ -181,7 +196,12 @@ function App() {
     i18n.changeLanguage(language);
     document.documentElement.lang = language; // no `dir` change — LTR layout stays fixed
     localStorage.setItem('language', language);
-  }, [language]);
+    // Best-effort: start loading the language-appropriate Atlas model in the background so it's
+    // warm by the time the user actually asks it something (see local-ai/Atlas_Instructions.md's
+    // "Hebrew query understanding" section). Gated on being logged in (the route requires auth) —
+    // never awaited, never allowed to affect the language switch itself either way.
+    if (authToken) warmUpAssistant(language);
+  }, [language, authToken]);
 
   // AI-driven global restock: the server sizes every below-threshold product's reorder from
   // the forecasting model in one batched call (see backend/lib/restockRecommendation.js), so
@@ -223,7 +243,7 @@ function App() {
       case 'NAVIGATE': if (currentPage !== action.payload) setCurrentPage(action.payload); break;
       case 'THEME': setTheme(action.payload); break;
       case 'CURRENCY': setCurrency(action.payload); break;
-      case 'LANGUAGE': setLanguage(action.payload); break;
+      case 'LANGUAGE': break; // Hebrew mode hidden — see the `language` state comment above
       case 'EXPORT': window.print(); break;
       default: console.warn('Unknown action', action.type);
     }
@@ -233,7 +253,7 @@ function App() {
 
   return (
     <AuthContext.Provider value={{ currentUser, setCurrentUser, onLogout: handleLogout, inventoryData, setCurrentPage, deadStockDays: appSettings.deadStockDays, serverAlerts, onMarkAlertRead: handleMarkAlertRead, onClearAllAlerts: handleClearAllAlerts, onMarkAllAlertsRead: handleMarkAllAlertsRead }}>
-    <div className={`${theme === 'dark' ? 'dark' : ''} flex h-screen bg-[#F3F4F6] dark:bg-slate-900 overflow-hidden font-sans transition-colors relative`}>
+    <div className={`${theme === 'dark' ? 'dark' : ''} flex h-dvh bg-[#F3F4F6] dark:bg-slate-900 overflow-hidden font-sans transition-colors relative`}>
       <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} currentUser={currentUser} onLogout={handleLogout} />
       <div className="flex-1 h-full overflow-y-auto">
         {isLoadingData && (
