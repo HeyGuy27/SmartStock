@@ -843,3 +843,30 @@ claimed load tests, E2E tests, unit tests, and integration tests validating Reor
   re-checked against the real demo DB afterward to confirm the refactor didn't change production
   behavior.
   visible UI text.
+
+## Performance: caching for `/forecast/product/:sku` and `/forecast/products-trend` (complete)
+
+Reported as real lag ("the site and the prediction was laggy") on a weaker laptop, worse than on
+the dev machine. Traced to `backend/routes/forecast.js`: `/forecast/weekly` already had a
+reference-date-keyed cache (predictions only change once the simulation advances to a new day), but
+`/forecast/product/:sku` (product detail pages, Atlas's demand-forecast tool) and
+`/forecast/products-trend` (Dashboard's Top Selling/On the Rise/In Decline widgets) did not — every
+call recomputed a fresh forecast from scratch, which means 7 sequential AI-service round-trips
+(1 per future day) across every product. `Dashboard.jsx` polls `products-trend` every 4s while a
+demo simulation is running, so an open Dashboard tab meant the backend was re-running that full
+7-round-trip computation from zero, every 4 seconds, indefinitely — the likely dominant cause of the
+reported lag, and one that gets worse (not just proportionally, but compounding as polls outrun
+their own resolution time) on slower hardware.
+
+- [x] Added the same self-pruning, referenceDate-keyed cache pattern `/weekly` already used to both
+  routes (`productDetailCache` keyed by `referenceDate|sku`, `productsTrendCache` keyed by
+  `referenceDate` alone since it covers every product at once).
+- [x] `/product/:sku` deliberately skips caching when the restock recommendation used its
+  AI-timeout fallback (`rec.usedFallback`) — that's a transient failure, not a stable prediction, so
+  it shouldn't get stuck in the cache for the rest of the simulated day.
+- [x] Verified live: first call to `/forecast/products-trend` ~440ms, second (cached) call ~62ms,
+  byte-identical response; `/forecast/product/:sku` ~113ms cold → ~59ms cached, byte-identical.
+  Real-world effect is much larger than these numbers on this fast dev machine suggest — the cold
+  path's cost is 7 sequential Python-service round-trips, which scale with the weaker machine's CPU,
+  not just network latency. `npm test` still 35/35 after the change; Dashboard re-verified live in
+  the browser to confirm identical rendered data post-fix.

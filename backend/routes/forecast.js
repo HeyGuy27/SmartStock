@@ -85,6 +85,11 @@ router.get('/weekly', async (req, res) => {
 });
 
 // Per-product detail: 5-week actual-vs-predicted chart, plus an AI-adjusted restock recommendation.
+// Same caching rationale as weeklyResponseCache above — this result only changes once the
+// simulation advances to a new referenceDate, so an uncached route was recomputing a 7-AI-round-trip
+// forecast from scratch on every single view of a product's detail page.
+const productDetailCache = new Map();
+
 router.get('/product/:sku', async (req, res) => {
   const sku = req.params.sku;
   const product = db.prepare('SELECT id, name, img, category, price, stock, threshold FROM products WHERE id = ?').get(sku);
@@ -92,6 +97,10 @@ router.get('/product/:sku', async (req, res) => {
 
   const referenceDate = getReferenceDate();
   if (!referenceDate) return res.status(404).json({ error: 'No sales data yet' });
+
+  const cacheKey = `${referenceDate}|${sku}`;
+  const cachedDetail = productDetailCache.get(cacheKey);
+  if (cachedDetail) return res.json(cachedDetail);
 
   let periods, predictedByPeriodSku;
   try {
@@ -137,7 +146,7 @@ router.get('/product/:sku', async (req, res) => {
   const dailyPredicted = predictedNext7 / 7;
   const daysOfStockLeft = dailyPredicted > 0 ? Math.round((product.stock / dailyPredicted) * 10) / 10 : null;
 
-  res.json({
+  const detail = {
     sku: product.id,
     name: product.name,
     img: product.img,
@@ -157,13 +166,32 @@ router.get('/product/:sku', async (req, res) => {
       usedFallback: rec.usedFallback,
       message,
     },
-  });
+  };
+
+  // Don't cache a fallback restock recommendation — that's a transient AI-timeout result, not a
+  // stable prediction, and shouldn't stick around for the rest of the simulated day.
+  if (!rec.usedFallback) {
+    for (const key of productDetailCache.keys()) {
+      if (!key.startsWith(`${referenceDate}|`)) productDetailCache.delete(key);
+    }
+    productDetailCache.set(cacheKey, detail);
+  }
+
+  res.json(detail);
 });
 
 // All products classified as rising/declining demand, for the Dashboard's trend-signal segments.
+// Same caching rationale as weeklyResponseCache above — Dashboard.jsx polls this every 4s while a
+// demo simulation is running, and an uncached route meant every single poll re-ran a 7-AI-round-trip
+// forecast across all products from scratch, piling up especially badly on slower hardware.
+const productsTrendCache = new Map();
+
 router.get('/products-trend', async (req, res) => {
   const referenceDate = getReferenceDate();
   if (!referenceDate) return res.json({ rising: [], declining: [], referenceDate: null });
+
+  const cachedTrend = productsTrendCache.get(referenceDate);
+  if (cachedTrend) return res.json(cachedTrend);
 
   const products = db.prepare('SELECT id, name, img, category, price, stock, threshold FROM products').all();
 
@@ -202,7 +230,11 @@ router.get('/products-trend', async (req, res) => {
   const rising = results.filter((r) => r.trend === 'rising').sort((a, b) => b.pctChange - a.pctChange);
   const declining = results.filter((r) => r.trend === 'declining').sort((a, b) => a.pctChange - b.pctChange);
 
-  res.json({ rising, declining, referenceDate });
+  const trendResult = { rising, declining, referenceDate };
+  productsTrendCache.clear(); // single-key-per-referenceDate cache — old day's entry is always stale
+  productsTrendCache.set(referenceDate, trendResult);
+
+  res.json(trendResult);
 });
 
 export default router;
