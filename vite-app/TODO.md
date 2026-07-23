@@ -802,3 +802,44 @@ scope (separate effort, tracked above) — this covers static UI text only, incl
   never translated; no RTL layout mirroring; a handful of color-swatch accessibility labels (e.g.
   "blue", "teal" in the category color picker) remain English — cosmetic, screen-reader-only, not
   visible UI text.
+
+## Real backend test suite (complete)
+
+Prompted by a presentation-accuracy review: the final-project slide deck (`SmartStock.pdf`)
+claimed load tests, E2E tests, unit tests, and integration tests validating Reorder Point/BI math
+"with mathematical precision" — but the repo had zero test files, zero test framework, and no
+`test` script anywhere. Rather than soften the slide's claim, built a real suite so it's true.
+
+- [x] **Split `server.js` into `app.js` (exports the Express app, no `.listen()`) + a thin
+  `server.js`** (imports `app`, calls `.listen()` + resumes the simulation) — the standard
+  refactor needed so tests can drive the real app via `supertest` without binding a real port or
+  starting the store simulation. Verified the live dev server behaves identically after the split
+  (real login against the real demo DB still works).
+- [x] **`backend/db/connection.js`** gets a `DB_PATH` env override (falls back to the existing
+  hardcoded path when unset, so normal dev/prod is untouched) — lets the test suite point at a
+  fresh throwaway SQLite file per run instead of ever touching the real demo `smartstock.db`.
+- [x] **Exported `classify()` from `routes/rotation.js`** (was module-private) so the
+  turnover-tier bucketing (fast/normal/slow/stagnant) is directly unit-testable.
+- [x] **Vitest + supertest**, 8 test files / 35 tests, `npm test` in `backend/`:
+  - Unit: `getLeadTimeDays` (pure), `classify()` tier boundaries (pure), `staticFallbackTarget`
+    (the real Reorder Point formula) pinned to hand-computed expected values, including proof it
+    reads the live admin-configurable `restock_buffer_pct` setting rather than a hardcoded number.
+  - Integration (real Express app + real SQLite, via `supertest`): login success/failure, RBAC
+    (worker blocked from admin-only routes, admin allowed, both verified against the same
+    `requireAuth`/`requireRole` middleware the live app uses — not a reimplementation of it), a
+    full record-a-sale journey (stock decrements, activity-log row written with the right
+    user/change, insufficient-stock and unknown-SKU rejections), the AI-unavailable restock
+    fallback path (`AI_SERVICE_URL` deliberately pointed at an unreachable port — proves the
+    "Hybrid Forecasting" fallback described on the deck's engineering-challenges slide is real,
+    not aspirational), and the Rotation/BI report's response shape and invariants end to end.
+  - Test DB is schema-fresh per file (`schema.sql` re-applied in `beforeEach`) via a small
+    hand-written fixture (`tests/setup/fixture.js`) — not the full production seed (too heavy/slow
+    for a unit-test loop), so it's fast (~1s for the whole suite) and fully deterministic.
+- [x] **Honest scope note, not swept under the rug**: this is unit + API-level integration
+  testing. It does not include browser-driven E2E (Playwright/Cypress) or load testing — if the
+  presentation specifically wants those claims to stay, that's still open work, not something this
+  suite quietly covers.
+- [x] Verified: `npm test` passes clean (35/35), and the real dev server was restarted and
+  re-checked against the real demo DB afterward to confirm the refactor didn't change production
+  behavior.
+  visible UI text.

@@ -60,6 +60,13 @@ function resolveSku(input) {
   if (byPartialName) return byPartialName.id;
   const byPartialHebrewName = db.prepare('SELECT id FROM products WHERE hebrew_name LIKE ?').get(`%${input}%`);
   if (byPartialHebrewName) return byPartialHebrewName.id;
+  // Naive singularization (mirrors resolveSkuMatches below) so a plural phrasing like "Monitor
+  // Stands" still substring-matches the singular product name "Monitor Stand" — write tools only
+  // ever need one match, so this stays a last-resort fallback rather than the primary path.
+  if (/s$/i.test(input)) {
+    const bySingular = db.prepare('SELECT id FROM products WHERE LOWER(name) LIKE LOWER(?)').get(`%${input.replace(/s$/i, '')}%`);
+    if (bySingular) return bySingular.id;
+  }
   throw new Error(`Unknown product "${input}"`);
 }
 

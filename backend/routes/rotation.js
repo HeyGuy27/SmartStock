@@ -16,7 +16,7 @@ const TIERS = [
   { id: 'stagnant', min: -Infinity },
 ];
 
-function classify(annualizedTurnover) {
+export function classify(annualizedTurnover) {
   if (annualizedTurnover == null) return 'unknown';
   return TIERS.find((t) => annualizedTurnover >= t.min).id;
 }

@@ -131,7 +131,7 @@ WRITE_TOOLS = [
         "type": "function",
         "function": {
             "name": "apply_promotion",
-            "description": "Creates a discount campaign on a product.",
+            "description": "Creates a discount campaign on a product. Use for 'discount X', 'put X on sale', 'knock N% off X', 'mark down X', 'run a promo on X' — any request to lower a product's price, however it's phrased.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -148,11 +148,11 @@ WRITE_TOOLS = [
         "type": "function",
         "function": {
             "name": "end_promotion",
-            "description": "Ends the currently active promotion on a product early.",
+            "description": "Ends the currently active promotion on a product early. Use for 'stop the discount on X', 'end the promo on X', 'cancel the sale on X'.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "sku": {"type": "string", "description": "The product's SKU whose active promotion should be ended."},
+                    "sku": {"type": "string", "description": "The product's SKU, matched from the inventory context — whose active promotion should be ended."},
                 },
                 "required": ["sku"],
             },
@@ -162,11 +162,11 @@ WRITE_TOOLS = [
         "type": "function",
         "function": {
             "name": "reactivate_promotion",
-            "description": "Reactivates the most recently ended promotion on a product. Fails if that product already has a different active promotion.",
+            "description": "Reactivates the most recently ended promotion on a product. Fails if that product already has a different active promotion. Use for 'bring back the discount on X', 'reactivate the promo on X', 'restart the sale on X'.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "sku": {"type": "string", "description": "The product's SKU whose most recently ended promotion should be reactivated."},
+                    "sku": {"type": "string", "description": "The product's SKU, matched from the inventory context — whose most recently ended promotion should be reactivated."},
                 },
                 "required": ["sku"],
             },
@@ -176,11 +176,11 @@ WRITE_TOOLS = [
         "type": "function",
         "function": {
             "name": "delete_promotion",
-            "description": "Permanently deletes the most recently ended promotion on a product. Cannot delete an active promotion (end it first).",
+            "description": "Permanently deletes the most recently ended promotion on a product. Cannot delete an active promotion (end it first). Use for 'delete the old promo on X', 'remove that promotion on X entirely', 'get rid of the discount history on X'.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "sku": {"type": "string", "description": "The product's SKU whose most recently ended promotion should be deleted."},
+                    "sku": {"type": "string", "description": "The product's SKU, matched from the inventory context — whose most recently ended promotion should be deleted."},
                 },
                 "required": ["sku"],
             },
@@ -190,7 +190,7 @@ WRITE_TOOLS = [
         "type": "function",
         "function": {
             "name": "trigger_restock",
-            "description": "Places a restock order sized to the AI's demand forecast. If sku is given, restocks just that product; if omitted, restocks every product currently below its threshold.",
+            "description": "Places a restock order sized to the AI's demand forecast. If sku is given, restocks just that product; if omitted, restocks every product currently below its threshold. Use for 'order more X', 'restock X', 'place an order for X', 'reorder X now'.",
             "parameters": {
                 "type": "object",
                 "properties": {

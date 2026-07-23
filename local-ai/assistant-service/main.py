@@ -112,7 +112,12 @@ even if you feel like you already "know" the answer. Guessing a plausible-soundi
 acceptable; call the tool or say you're not sure.
 
 When a tool needs a "sku", match it from the product list above by name (case-insensitive, partial \
-match is fine) — never ask the user for a raw SKU code themselves.
+match is fine) — never ask the user for a raw SKU code themselves. Before ever claiming a product \
+"isn't in inventory" or "doesn't exist", re-scan the product list above line by line for that name — \
+if it's there (even as a partial/substring match, e.g. "Yoga Mat" matching "Yoga Mat Non-Slip", or \
+"Bluetooth Speaker" matching "Bluetooth Speaker Z"), you MUST call the tool with it, never deny it \
+exists. A product only counts as "not found" if you scanned the full list above and it is genuinely \
+absent — not because the exact wording didn't match character-for-character.
 
 If the user refers to a category, product type, or plural/general term instead of one exact product \
 (e.g. "the laptops", "webcams", "smart home stuff"), don't try to guess a single specific product — \
