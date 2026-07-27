@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import authRouter from './routes/auth.js';
@@ -51,5 +53,16 @@ app.use('/api/categories', requireAuth, categoriesRouter);
 app.use('/api/assistant', requireAuth, assistantRouter);
 app.use('/api/users', requireAuth, requireRole('admin'), usersRouter);
 app.use('/api/ai', requireAuth, aiRouter);
+
+// Serves the built frontend (vite-app/dist) from this same Express process/origin — the frontend's
+// api.js only ever calls relative `/api/...` paths, so production needs frontend+backend co-located
+// behind one origin rather than a separate static host. Placed after every /api/* registration above
+// so a static file (or the SPA fallback below) never shadows a real API route.
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const frontendDist = path.join(__dirname, '../vite-app/dist');
+app.use(express.static(frontendDist));
+app.get(/^\/(?!api\/).*/, (req, res) => {
+  res.sendFile(path.join(frontendDist, 'index.html'));
+});
 
 export default app;

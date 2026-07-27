@@ -6,6 +6,11 @@ import { getReferenceDate, predictPeriodsForProducts } from '../lib/demandForeca
 const router = Router();
 
 const ASSISTANT_SERVICE_URL = process.env.ASSISTANT_SERVICE_URL || 'http://localhost:8100';
+// Sent as X-Assistant-Secret on every call to assistant-service. Empty locally (matches that
+// service's own default — no header enforced), set to a real value once assistant-service is
+// reachable via a public Cloudflare Tunnel URL rather than true localhost, so a leaked tunnel URL
+// alone isn't enough to run free inference against the GPU it's proxying to.
+const ASSISTANT_SHARED_SECRET = process.env.ASSISTANT_SHARED_SECRET || '';
 // Write tools execute by calling this server's OWN existing, already-validated routes (same
 // promotion/restock logic real button-clicks use) rather than duplicating their business rules
 // here — simplest way to guarantee "Atlas can't do anything a real API caller couldn't."
@@ -433,7 +438,7 @@ router.post('/query', async (req, res) => {
     const response = await withTimeout(
       fetch(`${ASSISTANT_SERVICE_URL}/query`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Assistant-Secret': ASSISTANT_SHARED_SECRET },
         body: JSON.stringify({ message, context: { inventory, deadStockDays }, history: Array.isArray(history) ? history : [], lang }),
       }),
       30000, // generous enough to cover a cold Ollama model load (~20s); warm calls return in <1s
@@ -492,7 +497,7 @@ router.post('/query', async (req, res) => {
     const synthRes = await withTimeout(
       fetch(`${ASSISTANT_SERVICE_URL}/synthesize`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Assistant-Secret': ASSISTANT_SHARED_SECRET },
         body: JSON.stringify({ message, results, lang }),
       }),
       30000,
@@ -516,7 +521,7 @@ router.post('/warm-up', async (req, res) => {
     await withTimeout(
       fetch(`${ASSISTANT_SERVICE_URL}/warm-up`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Assistant-Secret': ASSISTANT_SHARED_SECRET },
         body: JSON.stringify({ lang }),
       }),
       5000, // assistant-service's own handler returns immediately (real load runs in its background task)

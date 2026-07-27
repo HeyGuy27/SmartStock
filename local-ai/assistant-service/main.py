@@ -1,8 +1,9 @@
 """
-Atlas's local LLM tool-selection service. Deliberately mirrors ai_traning/ai-service's shape
-(bare FastAPI, no auth/CORS restrictions — trusted-localhost-only, called exclusively by the Node
-backend, never directly by the browser) so anyone who's already set up this repo recognizes the
-pattern immediately.
+Atlas's local LLM tool-selection service. Originally trusted-localhost-only, called exclusively by
+the Node backend, never directly by the browser — that's still true, but as of the AWS deployment
+the Node backend now reaches this service over the public internet via a Cloudflare Tunnel (this
+runs on the user's own PC/GPU, not on AWS), not over a real localhost connection. See
+`ASSISTANT_SHARED_SECRET` below for how that boundary is still enforced.
 
 This service NEVER touches the database and NEVER calls a write endpoint itself — it only decides
 *which* tool(s) (if any) best match the user's message, and with what arguments. The Node backend
@@ -11,9 +12,10 @@ validated code paths the rest of the app already uses. See local-ai/Atlas_Instru
 request/response flow and the read-only-vs-confirmation safety split.
 """
 import logging
+import os
 import re
 
-from fastapi import BackgroundTasks, FastAPI
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -30,6 +32,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Unset locally (the tunnel URL is only reachable from wherever cloudflared is actually running, so
+# there's nothing to gate for plain local dev) — once this service is exposed via a public Cloudflare
+# Tunnel URL, set this to a real random value and configure the Node backend's matching
+# ASSISTANT_SHARED_SECRET so it sends the same value back. Without this, anyone who discovers the
+# tunnel URL could run free inference against the GPU it's proxying to.
+ASSISTANT_SHARED_SECRET = os.environ.get('ASSISTANT_SHARED_SECRET', '')
+
+
+def verify_secret(x_assistant_secret: str = Header(default=None)):
+    if ASSISTANT_SHARED_SECRET and x_assistant_secret != ASSISTANT_SHARED_SECRET:
+        raise HTTPException(status_code=401, detail="Missing or invalid X-Assistant-Secret header")
 
 
 class InventoryItem(BaseModel):
@@ -171,7 +185,7 @@ def health():
     return {"status": "ok", "model": OLLAMA_MODEL, "tools_available": len(ALL_TOOLS)}
 
 
-@app.post("/query")
+@app.post("/query", dependencies=[Depends(verify_secret)])
 def query(req: QueryRequest):
     system_prompt = build_system_prompt(req.context)
     history = [{"role": h.role, "content": h.content} for h in req.history]
@@ -188,7 +202,7 @@ def query(req: QueryRequest):
     return {"content": content, "toolCalls": result["tool_calls"], "error": None}
 
 
-@app.post("/synthesize")
+@app.post("/synthesize", dependencies=[Depends(verify_secret)])
 def synthesize(req: SynthesizeRequest):
     results_lines = "\n".join(f"- {r.tool}: {r.data}" for r in req.results) or "(nothing found)"
     prompt = SYNTHESIZE_PROMPT_TEMPLATE.format(message=req.message, results_lines=results_lines)
@@ -206,7 +220,7 @@ def synthesize(req: SynthesizeRequest):
 # happens in a BackgroundTask after the response is sent, since this GPU can't hold both models
 # loaded at once (see Atlas_Instructions.md), so every switch is a real load that must never block
 # the caller.
-@app.post("/warm-up")
+@app.post("/warm-up", dependencies=[Depends(verify_secret)])
 def warm_up_route(req: WarmUpRequest, background_tasks: BackgroundTasks):
     background_tasks.add_task(warm_up, resolve_model(req.lang))
     return {"status": "warming"}
