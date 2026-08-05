@@ -113,6 +113,14 @@ READ_ONLY_TOOLS = [
     {
         "type": "function",
         "function": {
+            "name": "get_top_selling_products",
+            "description": "Ranks products by real all-time units sold and revenue, showing both the best and worst performers, plus which products have the highest and lowest profit margin. This is the only tool with real sales-volume/profitability rankings — get_demand_forecast's 'rising'/'declining' is a different thing (% change in predicted demand, not total sales), don't use it for these questions. Use for 'best seller', 'most selling product', 'top performer', 'least selling product', 'worst seller', 'most profitable item', 'least profitable item', 'highest margin', 'lowest margin'.",
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "navigate",
             "description": "Navigates the user to a different page in the app.",
             "parameters": {

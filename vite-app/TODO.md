@@ -870,3 +870,35 @@ their own resolution time) on slower hardware.
   path's cost is 7 sequential Python-service round-trips, which scale with the weaker machine's CPU,
   not just network latency. `npm test` still 35/35 after the change; Dashboard re-verified live in
   the browser to confirm identical rendered data post-fix.
+
+## What's real vs. what's still a placeholder (moved from RUN.md, re-verified against current code)
+
+RUN.md carried a "What's real vs. what's still a placeholder" snapshot that had gone stale — most of
+its "not yet wired" list had actually shipped since it was written. Re-verified every claim against
+the current code (not just memory) before moving this here.
+
+- **Real** (everything RUN.md already said, plus what's shipped since): auth (JWT + bcrypt),
+  SQLite-backed inventory CRUD, activity log (server-generated), Dashboard/Reports numbers
+  (aggregated from ~54k rows of historical sales), AI demand forecast (trained XGBoost model, served
+  live by the FastAPI microservice, with response caching — see the section above), AI-driven
+  restock sizing (graceful fallback if the AI service is down), Jewish-calendar-aware demand
+  modeling (`@hebcal/core`/`pyluach`), a live accelerated store simulator, live USD↔ILS exchange
+  rate (cached, with fallback), an Inventory Rotation/Turnover report, a Smart Alerts system
+  (sales-anomaly + shrinkage detection), **real admin/worker RBAC** (`requireRole` enforced across
+  10 route files, not a single admin role anymore), **real `POST /api/sales` and `POST /api/returns`
+  endpoints** (`backend/routes/sales.js:46`, `returns.js:32` — the Sales Desk page is a real manual
+  entry point, not just the simulator/historical seed), **a real reason captured on manual stock
+  decreases** (`StockDecreaseReasonModal.jsx` + `decreaseNote` on the inventory `PATCH` handler,
+  distinguishing "legitimate correction" from "noticed missing stock"), **Atlas is a real local LLM
+  assistant** (Qwen2.5, 15 tool-calling capabilities — not a keyword matcher; the keyword matcher is
+  now only the fallback when the LLM service is unreachable), and **a real AWS deployment**
+  (EC2 + Cloudflare Tunnel, a genuine public HTTPS URL — see `AWS_DEPLOYMENT.md`/`AWS_NAVIGATION.md`
+  at the repo root). Also since shipped: real category management, promotions engine, barcode/QR
+  scanning + inventory counting, broken-returns/supplier-refund handling, one-click AI retraining,
+  Hebrew localization (currently hidden from the UI per instructor guidance, not deleted), and mobile
+  responsiveness.
+- **Still not wired** (re-verified, still genuinely true): no ERP/POS/e-commerce integration
+  (deliberately scoped out). Anomaly/shrinkage detection still only ever runs from the simulator's
+  daily tick or the manual `POST /api/alerts/run-detection` debug endpoint — confirmed no
+  independent scheduler exists anywhere in the codebase outside `simulation.js`'s own tick loop, so
+  detection still goes stale if the simulator is off.

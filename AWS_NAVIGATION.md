@@ -117,6 +117,21 @@ time. The Cloudflare Tunnel systemd service starts automatically on boot and wil
 random public URL too — check it with the `journalctl` command above after the instance is back up,
 since the old URL from before the stop no longer works.
 
+**If SSH times out after starting the instance**, it's very likely your home IP has changed since
+the security group rule was last set — this happened in practice, not just in theory. Fix:
+
+```bash
+MY_IP=$(curl -s https://checkip.amazonaws.com)
+SG_ID=sg-0b788f6c565dab234
+# Find and revoke whatever the current rule's CIDR is, then authorize the new one
+aws ec2 describe-security-group-rules --filters Name=group-id,Values=$SG_ID \
+  --profile smartstock --region eu-north-1 --query "SecurityGroupRules[?IsEgress==\`false\`].SecurityGroupRuleId" --output text
+aws ec2 authorize-security-group-ingress --group-id $SG_ID --protocol tcp --port 22 \
+  --cidr "$MY_IP/32" --profile smartstock --region eu-north-1
+# (then revoke the stale rule using the ID from the describe command above, or just leave both —
+# a second SSH-only rule for an old IP isn't a real security risk, just clutter)
+```
+
 ## Resizing (if `t3.small` ever feels tight)
 
 ```bash

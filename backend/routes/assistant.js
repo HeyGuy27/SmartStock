@@ -282,6 +282,42 @@ function getDeadStock(deadStockDays) {
   };
 }
 
+// Real all-time units/revenue/margin per product — the same aggregate query routes/reports.js's
+// /category-stats already uses for the Sales Report page's "Product Performance" table, reused
+// here so Atlas's answer matches what the Sales Report actually shows instead of being computed a
+// second, possibly-inconsistent way. Added after live testing showed Atlas had no tool for
+// "most/least selling" or "most/least profitable" questions at all — it was answering them by
+// grabbing the closest-sounding tools it did have (get_last_activity, get_demand_forecast's %
+// -change trend), producing confident-sounding but wrong answers. get_demand_forecast measures %
+// change in predicted demand, not real total sales, so it's a fundamentally different ranking.
+function getTopSellingProducts() {
+  const rows = db.prepare(`
+    SELECT p.id as sku, p.name as name,
+           COALESCE(SUM(s.units_sold), 0) as sold,
+           COALESCE(SUM(s.units_sold * COALESCE(s.unit_price, p.price)), 0) as revenue,
+           COALESCE(SUM(s.units_sold * p.cost), 0) as cost
+    FROM sales s
+    JOIN products p ON p.id = s.sku_id
+    GROUP BY p.id
+  `).all();
+
+  const withMargin = rows.map((r) => {
+    const profit = r.revenue - r.cost;
+    const margin = r.revenue > 0 ? Math.round((profit / r.revenue) * 1000) / 10 : 0;
+    return { sku: r.sku, name: r.name, sold: r.sold, revenue: Math.round(r.revenue), margin };
+  });
+
+  const bySold = [...withMargin].sort((a, b) => b.sold - a.sold);
+  const byMargin = withMargin.filter((p) => p.revenue > 0).sort((a, b) => b.margin - a.margin);
+
+  return {
+    topSelling: bySold.slice(0, 5),
+    leastSelling: bySold.slice(-5).reverse(),
+    mostProfitable: byMargin.slice(0, 5),
+    leastProfitable: byMargin.slice(-5).reverse(),
+  };
+}
+
 // The model only ever decides WHICH tool to call — it never sees the query results (they don't
 // exist yet when it responds), so the reply text has to be built here from the real data, not
 // trusted from the model's own `content` field.
@@ -325,6 +361,13 @@ function summarizeReadOnlyResult(name, data) {
       return data.deadStock.length
         ? `${data.deadStock.length} dead-stock product(s): ${data.deadStock.slice(0, 5).map((d) => `${d.name} (${d.daysUnsold}d)`).join(', ')}.`
         : 'No dead stock right now.';
+    case 'get_top_selling_products': {
+      const bySold = (p) => `${p.name} (${p.sold} sold)`;
+      const byMargin = (p) => `${p.name} (${p.margin}% margin)`;
+      return `Top sellers: ${data.topSelling.map(bySold).join(', ')}. Least selling: `
+        + `${data.leastSelling.map(bySold).join(', ')}. Most profitable: ${data.mostProfitable.map(byMargin).join(', ')}. `
+        + `Least profitable: ${data.leastProfitable.map(byMargin).join(', ')}.`;
+    }
     default:
       return JSON.stringify(data);
   }
@@ -371,6 +414,7 @@ async function executeReadOnlyTool(name, args, deadStockDays) {
     case 'get_demand_forecast': return getDemandForecast(args?.sku);
     case 'get_category_distribution': return getCategoryDistribution();
     case 'get_dead_stock': return getDeadStock(deadStockDays);
+    case 'get_top_selling_products': return getTopSellingProducts();
     default: throw new Error(`Unknown read-only tool: ${name}`);
   }
 }
