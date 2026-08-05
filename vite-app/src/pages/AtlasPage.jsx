@@ -5,6 +5,7 @@ import Header from '../components/Header';
 import useAtlasChat from '../hooks/useAtlasChat';
 import AtlasMessageList from '../components/atlas/AtlasMessageList';
 import AtlasInputBar from '../components/atlas/AtlasInputBar';
+import ProductInsightModal from '../components/ProductInsightModal';
 
 // Broad shortcut categories regrouping the 6 existing preset actions (see useAtlasChat's
 // processQuery) into 4 buckets that make sense for inventory management, in place of the generic
@@ -92,6 +93,7 @@ const AtlasPage = ({ inventoryData, activityLogs, appState, handleAction, deadSt
     messages, inputValue, setInputValue, isThinking, textSizeIndex, setTextSizeIndex, textSizeClass,
     TEXT_SIZES, messagesEndRef, hasDeadStock, deadStockCount, handleSend, handleOptionClick,
     handleConfirmAction, handleCancelAction, handleKeyDown, renderText, resetConversation,
+    insightSku, closeInsight,
   } = atlas;
 
   const hasUserEngaged = messages.some((m) => m.sender === 'user');
@@ -225,6 +227,7 @@ const AtlasPage = ({ inventoryData, activityLogs, appState, handleAction, deadSt
           </div>
         )}
       </div>
+      <ProductInsightModal sku={insightSku} onClose={closeInsight} />
     </div>
   );
 };

@@ -5,6 +5,7 @@ import { X, Bot } from 'lucide-react';
 import useAtlasChat from '../hooks/useAtlasChat';
 import AtlasMessageList from './atlas/AtlasMessageList';
 import AtlasInputBar from './atlas/AtlasInputBar';
+import ProductInsightModal from './ProductInsightModal';
 
 // react-draggable's `bounds="parent"` is computed for absolute/relative-positioned draggables —
 // paired with `position: fixed` + `inset-0` (the mobile full-screen panel) it miscomputes the
@@ -41,7 +42,7 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadSt
   const {
     messages, inputValue, setInputValue, isThinking, textSizeIndex, setTextSizeIndex, textSizeClass,
     TEXT_SIZES, messagesEndRef, hasDeadStock, handleSend, handleOptionClick, handleConfirmAction,
-    handleCancelAction, handleKeyDown, renderText,
+    handleCancelAction, handleKeyDown, renderText, insightSku, closeInsight,
   } = atlas;
 
   return (
@@ -165,6 +166,7 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadSt
           </Draggable>
         );
       })()}
+      <ProductInsightModal sku={insightSku} onClose={closeInsight} />
     </>
   );
 };

@@ -70,6 +70,44 @@ function buildChartForToolResult(tool, data, t) {
   return null;
 }
 
+// get_top_selling_products has no single chart-able shape (it's 4 separate rankings), so instead
+// of a chart it renders each product name as a clickable chip that opens the same
+// ProductInsightModal every other clickable product list in the app already uses (Dashboard's Top
+// Selling/On the Rise widgets etc.) — added after live testing found users would naturally ask a
+// free-text follow-up like "show me the graph for the least selling item," which the model can't
+// reliably resolve back to the specific product it just named (a genuine multi-turn reference-
+// resolution limit, not a tool-selection bug — see Atlas_Instructions.md). Turning the follow-up
+// into a click sidesteps that limit entirely instead of trying to prompt-engineer around it.
+function buildTopSellingChips(tool, data, onProductClick) {
+  if (tool !== 'get_top_selling_products' || !data || data.error) return null;
+  const sections = [
+    ['Top Selling', data.topSelling],
+    ['Least Selling', data.leastSelling],
+    ['Most Profitable', data.mostProfitable],
+    ['Least Profitable', data.leastProfitable],
+  ];
+  return (
+    <div className="space-y-2.5">
+      {sections.map(([label, items]) => (items && items.length > 0) && (
+        <div key={label}>
+          <div className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">{label}</div>
+          <div className="flex flex-wrap gap-1.5">
+            {items.map((p) => (
+              <button
+                key={`${label}-${p.sku}`}
+                onClick={() => onProductClick(p.sku)}
+                className="text-xs bg-slate-100 hover:bg-blue-50 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 px-2.5 py-1 rounded-full transition-colors border border-slate-200 dark:border-slate-600"
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // All of Atlas's conversation state/logic, shared verbatim by the floating widget
 // (components/AtlasChat.jsx) and the full-page tab (pages/AtlasPage.jsx) — each calls this hook
 // independently, so they have separate conversations (not a shared live transcript) but identical
@@ -94,6 +132,11 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
   const [textSizeIndex, setTextSizeIndex] = useState(1); // default matches the previous fixed text-sm
   const textSizeClass = TEXT_SIZES[textSizeIndex];
   const messagesEndRef = useRef(null);
+  // Which product's ProductInsightModal is open, if any — set by clicking a chip built by
+  // buildTopSellingChips above. Owned here (not by the calling page) so both Atlas surfaces get
+  // this for free with no extra wiring beyond rendering the modal with these two values.
+  const [insightSku, setInsightSku] = useState(null);
+  const closeInsight = () => setInsightSku(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -195,10 +238,14 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
           res.data.forEach((r, i) => {
             const chart = buildChartForToolResult(r.tool, r.data, t);
             if (chart) charts.push(<div key={i}>{chart}</div>);
+            const chips = buildTopSellingChips(r.tool, r.data, setInsightSku);
+            if (chips) charts.push(<div key={`chips-${i}`}>{chips}</div>);
           });
         } else if (res.tool) {
           const chart = buildChartForToolResult(res.tool, res.data, t);
           if (chart) charts.push(<div key="0">{chart}</div>);
+          const chips = buildTopSellingChips(res.tool, res.data, setInsightSku);
+          if (chips) charts.push(<div key="chips-0">{chips}</div>);
         }
         const replyText = res.reply || t('fallbackReply');
         if (charts.length > 0) {
@@ -674,5 +721,7 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
     handleKeyDown,
     renderText,
     resetConversation,
+    insightSku,
+    closeInsight,
   };
 }
