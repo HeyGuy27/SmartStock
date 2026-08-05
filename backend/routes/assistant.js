@@ -476,6 +476,16 @@ router.post('/query', async (req, res) => {
 
   const inventory = db.prepare('SELECT id, name, category, stock, threshold, days_unsold as daysUnsold FROM products').all();
   const deadStockDays = db.prepare('SELECT dead_stock_days FROM app_settings WHERE id = 1').get()?.dead_stock_days ?? 90;
+  // Same "today" the Promotions page itself uses (routes/promotions.js's todayFromSimState) — the
+  // store simulator runs its own virtual clock, not the real wall-clock date, so a promotion's
+  // endsOn must be computed relative to THIS date, not new Date(). Without it, the model previously
+  // had no date at all in its context and hallucinated one from training data (reproduced live:
+  // "apply a 10% discount ... for a month" always came back with endsOn 2023-11-30, regardless of
+  // the real or simulated date).
+  // Must use SELECT *, not "SELECT current_date FROM ..." — SQLite treats a bare, unquoted
+  // current_date in a SELECT as the CURRENT_DATE keyword (today's real date), not this column.
+  const currentDate = db.prepare('SELECT * FROM simulation_state WHERE id = 1').get()?.current_date
+    || new Date().toISOString().slice(0, 10);
 
   let assistantRes;
   try {
@@ -483,7 +493,7 @@ router.post('/query', async (req, res) => {
       fetch(`${ASSISTANT_SERVICE_URL}/query`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Assistant-Secret': ASSISTANT_SHARED_SECRET },
-        body: JSON.stringify({ message, context: { inventory, deadStockDays }, history: Array.isArray(history) ? history : [], lang }),
+        body: JSON.stringify({ message, context: { inventory, deadStockDays, currentDate }, history: Array.isArray(history) ? history : [], lang }),
       }),
       30000, // generous enough to cover a cold Ollama model load (~20s); warm calls return in <1s
     );
@@ -509,6 +519,18 @@ router.post('/query', async (req, res) => {
 
   const writeCall = toolCalls.find((tc) => WRITE_TOOL_NAMES.has(tc.name));
   if (writeCall) {
+    // apply_promotion's discountPct is marked required in the tool schema, but smaller local
+    // models don't always honor that — found via live testing that the model sometimes omits it
+    // entirely, which used to render a broken "Apply a undefined% discount..." confirm card that
+    // only failed *after* the user clicked Confirm (a real 400 from the same validation
+    // /api/promotions already enforces). Catching it here means the user never sees a confirm card
+    // that was always going to fail — they get a clarifying question instead, before any commitment.
+    if (writeCall.name === 'apply_promotion') {
+      const pct = writeCall.arguments?.discountPct;
+      if (!Number.isFinite(pct) || pct <= 0 || pct > 99) {
+        return res.json({ reply: `What discount percentage would you like to apply to ${describeProduct(writeCall.arguments?.sku)}?` });
+      }
+    }
     return res.json({
       reply: describeWriteToolCall(writeCall.name, writeCall.arguments || {}),
       pendingConfirmation: { toolCall: writeCall },

@@ -58,6 +58,7 @@ class InventoryItem(BaseModel):
 class QueryContext(BaseModel):
     inventory: list[InventoryItem] = []
     deadStockDays: int = 90
+    currentDate: str | None = None
 
 
 class HistoryTurn(BaseModel):
@@ -144,6 +145,12 @@ The user may write to you in any language, not just English — including Hebrew
 the same language the user just wrote in. Whenever you decide to call a tool, you MUST use the \
 actual tool-calling mechanism you were given — never write a tool call out as JSON text inside your \
 reply instead of actually calling it, in any language.
+
+TODAY'S REAL DATE IS {current_date}. This is the single most important fact for computing any \
+"endsOn" argument: if the user gives a relative duration ("for a month", "for two weeks", "until \
+next Friday"), you MUST calculate it by adding that duration to {current_date} — do this arithmetic \
+yourself right now, on THIS real date. Do not use any other date you've seen anywhere else \
+(training data, an earlier turn, a guess) — {current_date} is the only correct starting point.
 """
 
 SYNTHESIZE_PROMPT_TEMPLATE = """You are Atlas, SmartStock's AI assistant. The user asked: "{message}"
@@ -177,7 +184,8 @@ def build_system_prompt(ctx: QueryContext) -> str:
         f"- {i.id} | {i.name} | {i.category} | stock={i.stock} | threshold={i.threshold} | daysUnsold={i.daysUnsold}"
         for i in ctx.inventory
     ) or "(no inventory data provided)"
-    return SYSTEM_PROMPT_TEMPLATE.format(inventory_lines=lines, dead_stock_days=ctx.deadStockDays)
+    current_date = ctx.currentDate or "unknown — do not compute relative dates"
+    return SYSTEM_PROMPT_TEMPLATE.format(inventory_lines=lines, dead_stock_days=ctx.deadStockDays, current_date=current_date)
 
 
 @app.get("/health")
