@@ -84,7 +84,7 @@ READ_ONLY_TOOLS = [
         "type": "function",
         "function": {
             "name": "get_demand_forecast",
-            "description": "Gets the AI model's real demand forecast: predicted units for next week, how that compares to the model's own forecast for last week (trending up/down/stable), and roughly how many days of stock are left at that pace. Use for 'what's the forecast for X', 'is X trending up or down', 'will X sell well next week'.",
+            "description": "Gets the AI model's real demand forecast: predicted units for next week, how that compares to the model's own forecast for last week (trending up/down/stable), and roughly how many days of stock are left at that pace. The result includes a real chart. Use for 'what's the forecast for X', 'is X trending up or down', 'will X sell well next week', 'show me a graph/chart for X', 'plot X'.",
             "parameters": {
                 "type": "object",
                 "properties": {
