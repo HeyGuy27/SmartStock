@@ -519,6 +519,8 @@ router.post('/query', async (req, res) => {
 
   const writeCall = toolCalls.find((tc) => WRITE_TOOL_NAMES.has(tc.name));
   if (writeCall) {
+    const writeArgs = writeCall.arguments || {};
+
     // apply_promotion's discountPct is marked required in the tool schema, but smaller local
     // models don't always honor that — found via live testing that the model sometimes omits it
     // entirely, which used to render a broken "Apply a undefined% discount..." confirm card that
@@ -526,13 +528,31 @@ router.post('/query', async (req, res) => {
     // /api/promotions already enforces). Catching it here means the user never sees a confirm card
     // that was always going to fail — they get a clarifying question instead, before any commitment.
     if (writeCall.name === 'apply_promotion') {
-      const pct = writeCall.arguments?.discountPct;
+      const pct = writeArgs.discountPct;
       if (!Number.isFinite(pct) || pct <= 0 || pct > 99) {
-        return res.json({ reply: `What discount percentage would you like to apply to ${describeProduct(writeCall.arguments?.sku)}?` });
+        return res.json({ reply: `What discount percentage would you like to apply to ${describeProduct(writeArgs.sku)}?` });
       }
     }
+
+    // Same class of bug: the model sometimes names a product that doesn't match anything in real
+    // inventory — invents a plausible-sounding name (e.g. "Light Bulb Pack of 6") instead of using
+    // one from the actual product list it was given. describeProduct() silently falls back to
+    // showing that raw guess for display, so the confirm card rendered fine ("Apply a 15% discount
+    // to Light Bulb Pack of 6..."), but executeWriteTool's own resolveSku() call then threw "Unknown
+    // product" only after the user clicked Confirm — reproduced live. Resolving it here first means
+    // an unresolvable product asks a clarifying question instead of showing a card that was always
+    // going to fail. trigger_restock's sku is legitimately optional (omitted = restock everything),
+    // so only check when the model actually supplied one.
+    if (writeArgs.sku) {
+      try {
+        resolveSku(writeArgs.sku);
+      } catch {
+        return res.json({ reply: `I couldn't find a product matching "${writeArgs.sku}" — could you double-check the name?` });
+      }
+    }
+
     return res.json({
-      reply: describeWriteToolCall(writeCall.name, writeCall.arguments || {}),
+      reply: describeWriteToolCall(writeCall.name, writeArgs),
       pendingConfirmation: { toolCall: writeCall },
     });
   }
