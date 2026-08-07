@@ -17,6 +17,7 @@ import Alerts from './pages/Alerts';
 import AtlasPage from './pages/AtlasPage';
 import ErrorBoundary from './components/ErrorBoundary';
 import AtlasChat from './components/AtlasChat';
+import useAtlasChat from './hooks/useAtlasChat';
 import {
   getToken, login as apiLogin, logout as apiLogout, apiFetch, mapProductFromApi, mapLogFromApi,
   getSimulationStatus, startSimulation, stopSimulation, setSimulationSpeed,
@@ -255,6 +256,16 @@ function App() {
     }
   };
 
+  // Lifted up from AtlasPage so its conversation survives navigating away and back — AtlasPage
+  // used to call this hook itself, which meant its local `messages` state was destroyed every time
+  // it unmounted (i.e. every time you left the Atlas tab), even though nothing about the
+  // conversation should have required that. The floating widget (AtlasChat below) doesn't have
+  // this problem since it's already always-mounted, so it keeps calling the hook itself — this is
+  // a separate instance on purpose, not a shared one, per useAtlasChat's own "separate
+  // conversations" design.
+  const atlasAppState = { theme, currency, exchangeRateUsdToIls: appSettings.exchangeRateUsdToIls, isDemoMode, activePage: currentPage, chartMode, role: currentUser?.role };
+  const atlasPageChat = useAtlasChat({ inventoryData, activityLogs, appState: atlasAppState, handleAction: handleAtlasAction, deadStockDays: appSettings.deadStockDays });
+
   if (!authToken) return <Login onLogin={handleLogin} />;
 
   return (
@@ -289,7 +300,7 @@ function App() {
         )}
         <ErrorBoundary>
           {currentPage === 'dashboard' && <Dashboard inventoryData={inventoryData} salesDemandData={dynamicSalesData} setCurrentPage={setCurrentPage} handleGlobalRestock={handleGlobalRestock} isDemoMode={isDemoMode} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} chartMode={chartMode} setChartMode={setChartMode} chartPeriod={chartPeriod} setChartPeriod={setChartPeriod} isForecastLoading={isForecastLoading} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} serverAlerts={serverAlerts} />}
-          {currentPage === 'atlas' && <AtlasPage inventoryData={inventoryData} activityLogs={activityLogs} appState={{ theme, currency, exchangeRateUsdToIls: appSettings.exchangeRateUsdToIls, isDemoMode, activePage: currentPage, chartMode, role: currentUser?.role }} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} />}
+          {currentPage === 'atlas' && <AtlasPage atlas={atlasPageChat} />}
           {currentPage === 'products' && <Inventory inventoryData={inventoryData} setInventoryData={setInventoryData} activeCategoryFilter={activeCategoryFilter} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} onMutated={refreshActivityLogs} recentSales={recentSales} activityLogs={activityLogs} defaultThreshold={appSettings.defaultThreshold} />}
           {currentPage === 'salesDesk' && <SalesDesk inventoryData={inventoryData} activityLogs={activityLogs} onMutated={refreshInventoryAndLogs} />}
           {currentPage === 'promotions' && <Promotions inventoryData={inventoryData} setCurrentPage={setCurrentPage} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} onMutated={refreshInventoryAndLogs} />}
@@ -311,7 +322,7 @@ function App() {
           )}
         </ErrorBoundary>
       </div>
-      <AtlasChat inventoryData={inventoryData} activityLogs={activityLogs} appState={{ theme, currency, exchangeRateUsdToIls: appSettings.exchangeRateUsdToIls, isDemoMode, activePage: currentPage, chartMode, role: currentUser?.role }} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} />
+      <AtlasChat inventoryData={inventoryData} activityLogs={activityLogs} appState={atlasAppState} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} />
     </div>
     </AuthContext.Provider>
   );

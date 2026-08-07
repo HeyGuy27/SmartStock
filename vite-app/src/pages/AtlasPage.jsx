@@ -2,7 +2,6 @@ import React, { useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Package, TrendingUp, DollarSign, ShieldAlert, Plus, ArrowLeft } from 'lucide-react';
 import Header from '../components/Header';
-import useAtlasChat from '../hooks/useAtlasChat';
 import AtlasMessageList from '../components/atlas/AtlasMessageList';
 import AtlasInputBar from '../components/atlas/AtlasInputBar';
 import ProductInsightModal from '../components/ProductInsightModal';
@@ -85,10 +84,12 @@ const ShortcutCard = ({ card, highlighted, onPick }) => {
   );
 };
 
-const AtlasPage = ({ inventoryData, activityLogs, appState, handleAction, deadStockDays = 90 }) => {
+// `atlas` is useAtlasChat()'s return value, owned by App.jsx (not called here) so the conversation
+// survives this page unmounting when you navigate away and back — see the comment in App.jsx next
+// to where the hook is called for why.
+const AtlasPage = ({ atlas }) => {
   const { t } = useTranslation('atlas');
   const inputRef = useRef(null);
-  const atlas = useAtlasChat({ inventoryData, activityLogs, appState, handleAction, deadStockDays });
   const {
     messages, inputValue, setInputValue, isThinking, textSizeIndex, setTextSizeIndex, textSizeClass,
     TEXT_SIZES, messagesEndRef, hasDeadStock, deadStockCount, handleSend, handleOptionClick,

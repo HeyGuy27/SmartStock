@@ -160,7 +160,12 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadSt
 
         return (
           <Draggable nodeRef={draggableChatRef} bounds="parent" defaultPosition={{ x: 0, y: -20 }} handle=".chat-header">
-            <div ref={draggableChatRef} className="fixed bottom-4 right-4 z-50 w-[780px] h-[975px] max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl flex flex-col border border-slate-200 dark:border-slate-700 overflow-hidden font-sans">
+            {/* w-[780px]/h-[820px] are the desktop default; max-w/max-h clamp them on smaller
+                screens/resolutions instead of overflowing off-screen (the old version had no width
+                clamp at all — a fixed 780px was over half the screen on a laptop-sized window).
+                `resize` adds a native browser drag-handle in the bottom-right corner so it can also
+                be resized by hand; min-w/min-h stop it from being shrunk down to something unusable. */}
+            <div ref={draggableChatRef} className="fixed bottom-4 right-4 z-50 w-[780px] max-w-[92vw] h-[820px] max-h-[85vh] min-w-[360px] min-h-[420px] resize bg-white dark:bg-slate-900 rounded-2xl shadow-2xl flex flex-col border border-slate-200 dark:border-slate-700 overflow-hidden font-sans">
               {panelBody}
             </div>
           </Draggable>
