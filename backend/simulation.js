@@ -7,6 +7,9 @@ import { runShrinkageDetection, runAutomatedCycleCount } from './lib/shrinkageDe
 let tickTimeoutHandle = null;
 let isRunning = false;
 let baselineDemandCache = null;
+// The Promise of whichever advanceOneDay() call is currently executing, or null when idle — lets
+// stopSimulationAndWait() below block until an in-flight tick's DB writes have actually landed.
+let inFlightTick = null;
 
 function isWeekend(dateStr) {
   const day = new Date(`${dateStr}T00:00:00Z`).getUTCDay(); // 0=Sun..6=Sat
@@ -410,11 +413,11 @@ let simulationGeneration = 0;
 
 function scheduleNextTick(generation) {
   tickTimeoutHandle = setTimeout(async () => {
-    try {
-      await advanceOneDay();
-    } catch (err) {
+    inFlightTick = advanceOneDay().catch((err) => {
       console.error('Simulation tick failed:', err);
-    }
+    });
+    await inFlightTick;
+    inFlightTick = null;
     if (isRunning && generation === simulationGeneration) scheduleNextTick(generation);
   }, currentTickIntervalMs);
 }
@@ -443,6 +446,19 @@ export function stopSimulation() {
     tickTimeoutHandle = null;
   }
   db.prepare('UPDATE simulation_state SET is_running = 0 WHERE id = 1').run();
+}
+
+// stopSimulation() only cancels FUTURE ticks — a tick that's already mid-flight (advanceOneDay can
+// await an AI call on restock-heavy days, per the comment above scheduleNextTick) keeps running and
+// still lands its DB writes after stopSimulation() returns. Found via live testing: stopping the
+// simulation and immediately re-fetching inventory could return a value that then silently changed
+// again moments later, once the in-flight tick finally finished. The /stop route awaits this instead
+// of the bare stopSimulation(), so its response is only sent once no more writes are still pending —
+// startSimulation()'s internal reset call doesn't need this, since a fresh generation already makes
+// the old tick's reschedule (not its already-in-flight write) a no-op.
+export async function stopSimulationAndWait() {
+  stopSimulation();
+  if (inFlightTick) await inFlightTick;
 }
 
 export function getSimulationStatus() {

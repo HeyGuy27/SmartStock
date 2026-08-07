@@ -120,7 +120,11 @@ function App() {
   const handleStartSimulation = (tickIntervalMs) =>
     startSimulation(tickIntervalMs).then(setSimulationStatus).catch(err => setDataError(err.message));
   const handleStopSimulation = () =>
-    stopSimulation().then(setSimulationStatus).catch(err => setDataError(err.message));
+    // The 4s poll below only runs while is_running is true, so a tick landing between the last poll
+    // and the actual stop is otherwise never picked up — leaving stock/logs stale until a manual
+    // reload, out of sync with Atlas and the product detail modal (both always read fresh from the
+    // DB per-request). One final refresh here catches that last tick.
+    stopSimulation().then((status) => { setSimulationStatus(status); refreshInventoryAndLogs(); }).catch(err => setDataError(err.message));
   const handleSetSimulationSpeed = (tickIntervalMs) =>
     setSimulationSpeed(tickIntervalMs).then(setSimulationStatus).catch(err => setDataError(err.message));
 

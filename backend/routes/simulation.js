@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { startSimulation, stopSimulation, setTickInterval, getSimulationStatus } from '../simulation.js';
+import { startSimulation, stopSimulationAndWait, setTickInterval, getSimulationStatus } from '../simulation.js';
 import { requireRole } from '../middleware/auth.js';
 
 const router = Router();
@@ -16,8 +16,8 @@ router.post('/start', requireRole('admin'), (req, res) => {
   res.json(getSimulationStatus());
 });
 
-router.post('/stop', requireRole('admin'), (req, res) => {
-  stopSimulation();
+router.post('/stop', requireRole('admin'), async (req, res) => {
+  await stopSimulationAndWait();
   res.json(getSimulationStatus());
 });
 
