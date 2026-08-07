@@ -19,7 +19,8 @@
     "toClear": "to clear {{units}} units and recover",
     "approve": "Approve & Sync",
     "dismiss": "Dismiss",
-    "empty": "No AI recommendations at this time. All stock levels are healthy!"
+    "empty": "No AI recommendations at this time. All stock levels are healthy!",
+    "unavailable": "AI recommendations are temporarily unavailable — the forecasting service isn't reachable right now."
   },
   "table": {
     "title": "Active Campaigns",

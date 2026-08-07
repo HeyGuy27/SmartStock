@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import db from '../db/connection.js';
 import { getRecommendedRestockQty } from '../lib/restockRecommendation.js';
-import { getReferenceDate, predictPeriodsForProducts } from '../lib/demandForecast.js';
+import { getReferenceDate, computeForecastsForProducts } from '../lib/demandForecast.js';
 
 const router = Router();
 
@@ -193,38 +193,6 @@ async function calculateRestock(sku) {
   }
   const atRisk = db.prepare('SELECT id, name, stock, threshold FROM products WHERE stock <= threshold').all();
   return { atRisk };
-}
-
-// Same trend classification/window convention as routes/forecast.js's /product/:sku and
-// /products-trend (comparing the model's own week-5 vs week-4 forecasts, not predicted-vs-a-
-// single-noisy-actual-week — see that file's comment for why). Duplicated rather than imported
-// since forecast.js doesn't export these two small helpers.
-function classifyTrend(pctChange) {
-  if (pctChange > 10) return 'rising';
-  if (pctChange < -10) return 'declining';
-  return 'stable';
-}
-
-function actualUnitsTotal(startDate, endDate, sku) {
-  return db.prepare('SELECT COALESCE(SUM(units_sold), 0) as units FROM sales WHERE sku_id = ? AND date BETWEEN ? AND ?')
-    .get(sku, startDate, endDate).units;
-}
-
-async function computeForecastsForProducts(products, referenceDate) {
-  const { periods, predictedByPeriodSku } = await predictPeriodsForProducts(products, referenceDate, 7);
-  const period4 = periods.find((p) => p.periodNum === 4);
-  return products.map((product) => {
-    const predictedNext7 = Math.round(predictedByPeriodSku.get(`5|${product.id}`)?.units ?? 0);
-    const predictedThisWeek = Math.round(predictedByPeriodSku.get(`4|${product.id}`)?.units ?? 0);
-    const actualLast7 = Math.round(actualUnitsTotal(period4.start, period4.end, product.id));
-    const pctChange = predictedThisWeek > 0
-      ? Math.round(((predictedNext7 - predictedThisWeek) / predictedThisWeek) * 1000) / 10
-      : (predictedNext7 > 0 ? 100 : 0);
-    const trend = classifyTrend(pctChange);
-    const dailyPredicted = predictedNext7 / 7;
-    const daysOfStockLeft = dailyPredicted > 0 ? Math.round((product.stock / dailyPredicted) * 10) / 10 : null;
-    return { sku: product.id, name: product.name, stock: product.stock, predictedNext7, actualLast7, pctChange, trend, daysOfStockLeft };
-  });
 }
 
 async function generalTrendForecast(referenceDate) {

@@ -1,7 +1,8 @@
 {
   "errors": {
     "summaryLoad": "Could not load live dashboard summary: {{error}}",
-    "trendLoad": "Could not load AI trend signals: {{error}}"
+    "trendLoad": "Could not load AI trend signals: {{error}}",
+    "aiInsightLoad": "Could not load AI stockout risk insight: {{error}}"
   },
   "banner": {
     "inventoryWarning": "Inventory Warning",
@@ -12,7 +13,12 @@
     "shrinkageDetected": "Shrinkage Detected",
     "shrinkageWarning_one": "{{count}} product showing unexplained inventory loss.",
     "shrinkageWarning_other": "{{count}} products showing unexplained inventory loss.",
-    "investigate": "Investigate"
+    "investigate": "Investigate",
+    "stockoutRiskDetected": "Stockout Risk Detected",
+    "aiInsightBadge": "AI Insight",
+    "stockoutRiskWarning_one": "{{name}} is predicted to run out of stock in about {{count}} day.",
+    "stockoutRiskWarning_other": "{{name}} is predicted to run out of stock in about {{count}} days.",
+    "viewProduct": "View Product"
   },
   "kpi": {
     "viewPreviousMonth": "View Previous Month",

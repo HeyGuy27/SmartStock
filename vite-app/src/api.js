@@ -105,6 +105,10 @@ export function getProductsTrend() {
   return apiFetch('/forecast/products-trend');
 }
 
+export function getDashboardAiInsight() {
+  return apiFetch('/dashboard/ai-insight');
+}
+
 export function getAppSettings() {
   return apiFetch('/settings');
 }
@@ -135,6 +139,10 @@ export function getActivityLogsForSku(sku, limit = 8) {
 
 export function getPromotions() {
   return apiFetch('/promotions');
+}
+
+export function getAiPromotionRecommendations() {
+  return apiFetch('/promotions/ai-recommendations');
 }
 
 export function applyPromotion(payload) {

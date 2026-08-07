@@ -1,7 +1,8 @@
 {
   "errors": {
     "summaryLoad": "לא ניתן היה לטעון את סיכום לוח הבקרה: {{error}}",
-    "trendLoad": "לא ניתן היה לטעון את איתותי המגמה מבינה מלאכותית: {{error}}"
+    "trendLoad": "לא ניתן היה לטעון את איתותי המגמה מבינה מלאכותית: {{error}}",
+    "aiInsightLoad": "לא ניתן היה לטעון את תובנת סיכון אזילת המלאי: {{error}}"
   },
   "banner": {
     "inventoryWarning": "אזהרת מלאי",
@@ -12,7 +13,12 @@
     "shrinkageDetected": "זוהתה התכווצות מלאי",
     "shrinkageWarning_one": "{{count}} מוצר מציג אובדן מלאי בלתי מוסבר.",
     "shrinkageWarning_other": "{{count}} מוצרים מציגים אובדן מלאי בלתי מוסבר.",
-    "investigate": "בדוק"
+    "investigate": "בדוק",
+    "stockoutRiskDetected": "זוהה סיכון לאזילת מלאי",
+    "aiInsightBadge": "תובנת בינה מלאכותית",
+    "stockoutRiskWarning_one": "{{name}} צפוי לאזול מהמלאי בעוד כ-{{count}} יום.",
+    "stockoutRiskWarning_other": "{{name}} צפוי לאזול מהמלאי בעוד כ-{{count}} ימים.",
+    "viewProduct": "הצג מוצר"
   },
   "kpi": {
     "viewPreviousMonth": "הצג חודש קודם",

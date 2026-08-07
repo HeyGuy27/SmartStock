@@ -170,3 +170,38 @@ export async function predictPeriodsForProducts(products, referenceDate, periodL
 
   return { periods, predictedByPeriodSku };
 }
+
+// Same trend classification/window convention as routes/forecast.js's /product/:sku and
+// /products-trend (comparing the model's own week-5 vs week-4 forecasts, not predicted-vs-a-
+// single-noisy-actual-week — see that file's comment for why).
+export function classifyTrend(pctChange) {
+  if (pctChange > 10) return 'rising';
+  if (pctChange < -10) return 'declining';
+  return 'stable';
+}
+
+function actualUnitsTotal(startDate, endDate, sku) {
+  return db.prepare('SELECT COALESCE(SUM(units_sold), 0) as units FROM sales WHERE sku_id = ? AND date BETWEEN ? AND ?')
+    .get(sku, startDate, endDate).units;
+}
+
+// Moved here from routes/assistant.js (originally built for Atlas's get_demand_forecast tool) so
+// routes/promotions.js and routes/reports.js can reuse the exact same predicted-next-week /
+// trend / days-of-stock-left numbers instead of each inventing their own — was previously
+// duplicated only in assistant.js.
+export async function computeForecastsForProducts(products, referenceDate) {
+  const { periods, predictedByPeriodSku } = await predictPeriodsForProducts(products, referenceDate, 7);
+  const period4 = periods.find((p) => p.periodNum === 4);
+  return products.map((product) => {
+    const predictedNext7 = Math.round(predictedByPeriodSku.get(`5|${product.id}`)?.units ?? 0);
+    const predictedThisWeek = Math.round(predictedByPeriodSku.get(`4|${product.id}`)?.units ?? 0);
+    const actualLast7 = Math.round(actualUnitsTotal(period4.start, period4.end, product.id));
+    const pctChange = predictedThisWeek > 0
+      ? Math.round(((predictedNext7 - predictedThisWeek) / predictedThisWeek) * 1000) / 10
+      : (predictedNext7 > 0 ? 100 : 0);
+    const trend = classifyTrend(pctChange);
+    const dailyPredicted = predictedNext7 / 7;
+    const daysOfStockLeft = dailyPredicted > 0 ? Math.round((product.stock / dailyPredicted) * 10) / 10 : null;
+    return { sku: product.id, name: product.name, stock: product.stock, predictedNext7, actualLast7, pctChange, trend, daysOfStockLeft };
+  });
+}

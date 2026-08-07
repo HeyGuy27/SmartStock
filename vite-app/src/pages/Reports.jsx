@@ -45,6 +45,11 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
   const [categoryStats, setCategoryStats] = React.useState([]);
   const [dynamicProfitabilityData, setDynamicProfitabilityData] = React.useState([]);
   const [reportsError, setReportsError] = React.useState('');
+  // Real AI-driven headline (see routes/reports.js's /ai-insight) — the biggest mover the demand-
+  // forecast model itself predicts next week, not a restated historical stat. null while loading
+  // or if the AI service is unreachable/has nothing meaningful to report.
+  const [aiInsight, setAiInsight] = React.useState(null);
+  const [aiInsightError, setAiInsightError] = React.useState(false);
 
   React.useEffect(() => {
     apiFetch('/reports/category-stats')
@@ -53,6 +58,9 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
         setDynamicProfitabilityData(topProfitability);
       })
       .catch(err => setReportsError(err.message));
+    apiFetch('/reports/ai-insight')
+      .then(({ insight }) => setAiInsight(insight))
+      .catch(() => setAiInsightError(true));
   }, []);
 
   const topMarginCategory = React.useMemo(() => {
@@ -294,24 +302,20 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-white mb-2 tracking-wide flex items-center gap-2">
-                    {t('overview.aiInsight.title')}
+                    {t(aiInsight
+                      ? (aiInsight.direction === 'rising' ? 'overview.aiInsight.titleRising' : 'overview.aiInsight.titleDeclining')
+                      : 'overview.aiInsight.titleNeutral')}
                     <span className="bg-blue-500/50 text-blue-100 text-[10px] font-black px-2 py-0.5 rounded uppercase">{t('overview.aiInsight.badge')}</span>
                   </h3>
                   <p className="text-blue-100 font-medium leading-relaxed">
-                    <Trans
-                      t={t}
-                      i18nKey="overview.aiInsight.summary"
-                      values={{ category: topMarginCategory.category, margin: topMarginCategory.margin }}
-                      components={{ bold: <span className="font-bold text-white" /> }}
-                    />
-                    {dynamicProfitabilityData[0] && (
+                    {aiInsightError ? t('overview.aiInsight.unavailable') : aiInsight ? (
                       <Trans
                         t={t}
-                        i18nKey="overview.aiInsight.recommendation"
-                        values={{ name: dynamicProfitabilityData[0].name, sku: dynamicProfitabilityData[0].sku }}
+                        i18nKey={aiInsight.direction === 'rising' ? 'overview.aiInsight.summaryRising' : 'overview.aiInsight.summaryDeclining'}
+                        values={{ name: aiInsight.name, sku: aiInsight.sku, pct: Math.abs(aiInsight.pctChange), units: aiInsight.predictedNext7 }}
                         components={{ bold: <span className="font-bold text-white" /> }}
                       />
-                    )}
+                    ) : t('overview.aiInsight.empty')}
                   </p>
                 </div>
               </div>

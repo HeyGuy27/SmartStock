@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import db from '../db/connection.js';
+import { getReferenceDate, computeForecastsForProducts } from '../lib/demandForecast.js';
 
 const router = Router();
 
@@ -55,6 +56,43 @@ router.get('/category-stats', (req, res) => {
   });
 
   res.json({ categoryStats, topProfitability });
+});
+
+// Real AI-driven headline for the Overview tab's "AI Insight" bar — was previously just a
+// templated sentence over historical top-margin-category/top-profitability numbers (a `Math.max`
+// over past data, badged "AI Insight" despite never calling the AI service). Now picks the single
+// product the trained demand-forecast model itself expects to swing the most next week and reports
+// that instead — a genuinely forward-looking claim, not a restated historical fact.
+router.get('/ai-insight', async (req, res) => {
+  const referenceDate = getReferenceDate();
+  if (!referenceDate) return res.json({ insight: null });
+
+  const products = db.prepare('SELECT id, name, category, price, stock, threshold FROM products').all();
+
+  let forecasts;
+  try {
+    forecasts = await computeForecastsForProducts(products, referenceDate);
+  } catch (err) {
+    return res.status(502).json({ error: err.message });
+  }
+
+  // Excludes stable/near-flat products and near-zero-volume noise (a product swinging from 1 to 2
+  // predicted units is technically "+100%" but not a meaningful headline) — only a real, sizeable
+  // swing should ever get surfaced here.
+  const meaningful = forecasts.filter((f) => f.trend !== 'stable' && (f.predictedNext7 >= 5 || f.actualLast7 >= 5));
+  if (meaningful.length === 0) return res.json({ insight: null });
+
+  const biggestMover = meaningful.reduce((a, b) => (Math.abs(b.pctChange) > Math.abs(a.pctChange) ? b : a));
+
+  res.json({
+    insight: {
+      sku: biggestMover.sku,
+      name: biggestMover.name,
+      direction: biggestMover.trend,
+      pctChange: biggestMover.pctChange,
+      predictedNext7: biggestMover.predictedNext7,
+    },
+  });
 });
 
 export default router;

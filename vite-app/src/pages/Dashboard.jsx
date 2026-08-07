@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   ShoppingCart, RefreshCcw, Package, TrendingUp, TrendingDown,
-  AlertTriangle, Clock, DollarSign, Box, X, Loader2, ShieldAlert
+  AlertTriangle, Clock, DollarSign, Box, X, Loader2, ShieldAlert, Sparkles
 } from 'lucide-react';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid,
@@ -9,7 +9,7 @@ import {
 } from 'recharts';
 import Header from '../components/Header';
 import ProductInsightModal from '../components/ProductInsightModal';
-import { apiFetch, getProductsTrend, getCategories } from '../api';
+import { apiFetch, getProductsTrend, getCategories, getDashboardAiInsight } from '../api';
 import { formatMoney as sharedFormatMoney, convertToDisplayCurrency } from '../utils/formatMoney';
 import { hexFor } from '../utils/categoryColors';
 import { useTranslation } from 'react-i18next';
@@ -43,6 +43,10 @@ const Dashboard = ({
   const [insightSku, setInsightSku] = React.useState(null);
   const [trendData, setTrendData] = React.useState(null);
   const [trendError, setTrendError] = React.useState('');
+  // Real AI-driven "stockout risk" signal (see routes/dashboard.js's /ai-insight) — null whenever
+  // nothing is genuinely urgent, which is what keeps the banner below hidden by default.
+  const [aiInsight, setAiInsight] = React.useState(null);
+  const [aiInsightError, setAiInsightError] = React.useState('');
   const [categoryColorMap, setCategoryColorMap] = React.useState({});
   const [kpiView, setKpiView] = React.useState('current');
 
@@ -53,6 +57,9 @@ const Dashboard = ({
     getProductsTrend()
       .then(setTrendData)
       .catch(err => setTrendError(err.message));
+    getDashboardAiInsight()
+      .then((data) => { setAiInsight(data.insight); setAiInsightError(''); })
+      .catch(err => { setAiInsight(null); setAiInsightError(err.message); });
   }, [kpiView]);
 
   React.useEffect(() => {
@@ -191,6 +198,33 @@ const Dashboard = ({
             </div>
             <button onClick={() => setCurrentPage('alerts')} className="bg-white dark:bg-slate-800 text-red-600 px-6 py-2.5 rounded-xl font-bold border border-red-200 shadow-sm hover:bg-red-50 transition-colors">
               {t('banner.investigate')}
+            </button>
+          </div>
+        )}
+
+        {/* AI Stockout Risk Banner — hidden entirely unless something is genuinely urgent (see
+            routes/dashboard.js's /ai-insight), same pattern as the Shrinkage banner above rather
+            than an always-on bar, so this doesn't add permanent clutter to an already busy page. */}
+        {aiInsight && (
+          <div className="bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800/40 border rounded-[28px] p-6 mb-8 flex items-center justify-between shadow-sm transition-colors">
+            <div className="flex items-center gap-5">
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-blue-100 dark:bg-blue-900/40">
+                <Sparkles className="text-blue-600 dark:text-blue-400" />
+              </div>
+              <div>
+                <h4 className="font-bold text-lg text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                  {t('banner.stockoutRiskDetected')}
+                  <span className="text-[10px] bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-full font-black uppercase tracking-wide">
+                    {t('banner.aiInsightBadge')}
+                  </span>
+                </h4>
+                <p className="text-slate-500 dark:text-slate-400">
+                  {t('banner.stockoutRiskWarning', { name: aiInsight.name, count: Math.round(aiInsight.daysOfStockLeft) })}
+                </p>
+              </div>
+            </div>
+            <button onClick={() => setInsightSku(aiInsight.sku)} className="bg-white dark:bg-slate-800 text-blue-600 px-6 py-2.5 rounded-xl font-bold border border-blue-200 shadow-sm hover:bg-blue-50 transition-colors">
+              {t('banner.viewProduct')}
             </button>
           </div>
         )}
@@ -387,6 +421,9 @@ const Dashboard = ({
         {/* AI Trend Signals */}
         {trendError && (
           <p className="text-sm text-red-500 dark:text-red-400 mt-8">{t('errors.trendLoad', { error: trendError })}</p>
+        )}
+        {aiInsightError && (
+          <p className="text-sm text-red-500 dark:text-red-400 mt-2">{t('errors.aiInsightLoad', { error: aiInsightError })}</p>
         )}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
           {/* On the Rise */}

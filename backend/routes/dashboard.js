@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import db from '../db/connection.js';
 import { getReferenceDate, dateOffset, periodTotals, periodReturns, periodSupplierRefunds, pctChange, monthBounds } from '../lib/period.js';
+import { computeForecastsForProducts } from '../lib/demandForecast.js';
 
 const router = Router();
 
@@ -112,6 +113,50 @@ router.get('/summary', (req, res) => {
     topSelling,
     referenceDate,
     periodLabel,
+  });
+});
+
+// Real AI-driven "stockout risk" signal for the Dashboard's AI Insight banner — deliberately a
+// DIFFERENT signal than Reports' /ai-insight (biggest % mover, already duplicated on this page as
+// the On the Rise/In Decline lists) and different from the static Low Stock widget (stock <
+// threshold, backward-looking): this asks "given the model's own predicted demand, which product
+// will actually run out soonest?" Conditional by design — returns null (not a calm-state object)
+// so the Dashboard can hide the banner entirely when nothing is urgent, unlike Reports' version.
+router.get('/ai-insight', async (req, res) => {
+  const referenceDate = getReferenceDate();
+  if (!referenceDate) return res.json({ insight: null });
+
+  const products = db.prepare('SELECT id, name, category, price, stock, threshold FROM products').all();
+
+  let forecasts;
+  try {
+    forecasts = await computeForecastsForProducts(products, referenceDate);
+  } catch (err) {
+    return res.status(502).json({ error: err.message });
+  }
+
+  // Already-out-of-stock items (stock === 0) are a different, already-covered problem (Low Stock
+  // widget), not a "will run out soon" prediction. daysOfStockLeft is null when the model predicts
+  // ~zero ongoing demand, which isn't a stockout risk either.
+  //
+  // 7 days: the shortest real supplier lead time in the system (see lib/leadTime.js —
+  // Lifestyles=7, default=10, Electronics=14), so even the fastest-replenishing category can't
+  // safely react without this flag — a conservative floor, not an arbitrary one.
+  const STOCKOUT_URGENCY_DAYS = 7;
+  const atRisk = forecasts.filter(
+    (f) => f.stock > 0 && f.daysOfStockLeft !== null && f.daysOfStockLeft < STOCKOUT_URGENCY_DAYS
+  );
+  if (atRisk.length === 0) return res.json({ insight: null });
+
+  const soonest = atRisk.reduce((a, b) => (b.daysOfStockLeft < a.daysOfStockLeft ? b : a));
+  res.json({
+    insight: {
+      sku: soonest.sku,
+      name: soonest.name,
+      stock: soonest.stock,
+      daysOfStockLeft: soonest.daysOfStockLeft,
+      predictedNext7: soonest.predictedNext7,
+    },
   });
 });
 

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import db from '../db/connection.js';
 import { requireRole } from '../middleware/auth.js';
+import { getReferenceDate, computeForecastsForProducts } from '../lib/demandForecast.js';
 
 const router = Router();
 
@@ -14,6 +15,20 @@ function todayFromSimState() {
   // current_date in a SELECT as the CURRENT_DATE keyword (today's real date), not this column.
   const state = db.prepare('SELECT * FROM simulation_state WHERE id = 1').get();
   return state?.current_date || new Date().toISOString().slice(0, 10);
+}
+
+// Sizes the clearance discount off the AI model's own predicted sell-through pace, not just how
+// long a product has already sat unsold. `daysOfStockLeft` (from computeForecastsForProducts) is
+// "at the model's predicted rate, how many days to sell what's left" — null means the model
+// predicts ~0 sales next week, i.e. it won't move on its own at all without a push, which is the
+// most urgent case, not the least (a plain 0 would sort backwards). A declining trend already
+// shows up here too, since it drags dailyPredicted down and daysOfStockLeft up — no need to also
+// branch on `trend` separately.
+function sizeClearanceDiscount(daysOfStockLeft) {
+  if (daysOfStockLeft == null || daysOfStockLeft > 180) return 30;
+  if (daysOfStockLeft > 90) return 25;
+  if (daysOfStockLeft > 45) return 15;
+  return 10;
 }
 
 // Every campaign (active + ended), each annotated with real uses/revenue/performance computed
@@ -80,6 +95,54 @@ router.get('/', (req, res) => {
       deadStockRiskValue: Math.round(deadStockRiskRow.value),
     },
   });
+});
+
+// Real AI-driven clearance suggestions for the Promotions page — was previously computed entirely
+// client-side (a flat 15%/20% ternary off days-unsold alone, no model involved despite being
+// labeled "AI recommendations"). Same 60-day candidacy threshold the page already used; what's new
+// is the discount SIZE, now driven by the trained demand-forecast model's own predicted
+// sell-through pace (see sizeClearanceDiscount above) instead of a hardcoded split.
+router.get('/ai-recommendations', async (req, res) => {
+  const candidates = db.prepare(`
+    SELECT id, name, category, price, stock, threshold, days_unsold
+    FROM products
+    WHERE days_unsold > 60
+      AND id NOT IN (SELECT sku_id FROM promotions WHERE status = 'active')
+    ORDER BY days_unsold DESC
+  `).all();
+
+  if (candidates.length === 0) return res.json({ recommendations: [] });
+
+  const referenceDate = getReferenceDate();
+  if (!referenceDate) return res.json({ recommendations: [] });
+
+  let forecasts;
+  try {
+    forecasts = await computeForecastsForProducts(candidates, referenceDate);
+  } catch (err) {
+    // AI service down/unreachable — no silent fake data; the frontend falls back to its own
+    // heuristic (see Promotions.jsx) rather than showing recommendations that look AI-driven but
+    // aren't.
+    return res.status(502).json({ error: err.message });
+  }
+
+  const recommendations = candidates.map((c, i) => {
+    const f = forecasts[i];
+    const discountPct = sizeClearanceDiscount(f.daysOfStockLeft);
+    return {
+      id: c.id,
+      product: c.name,
+      daysUnsold: c.days_unsold,
+      suggestDiscount: `${discountPct}%`,
+      clearUnits: c.stock,
+      revenuePotential: Math.round(c.stock * c.price * (1 - discountPct / 100)),
+      predictedNext7: f.predictedNext7,
+      daysOfStockLeft: f.daysOfStockLeft,
+      trend: f.trend,
+    };
+  });
+
+  res.json({ recommendations });
 });
 
 // Creates one promotions row per SKU (sharing campaignName/created_at). Replaces any existing

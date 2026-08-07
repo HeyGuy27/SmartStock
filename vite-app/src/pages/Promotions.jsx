@@ -22,7 +22,7 @@ import { BarChart, Bar, ResponsiveContainer, Tooltip } from 'recharts';
 import Header from '../components/Header';
 import ConfirmModal from '../components/ConfirmModal';
 import { formatMoney as sharedFormatMoney } from '../utils/formatMoney';
-import { getPromotions, applyPromotion, endPromotion, reactivatePromotion, deletePromotion } from '../api';
+import { getPromotions, getAiPromotionRecommendations, applyPromotion, endPromotion, reactivatePromotion, deletePromotion } from '../api';
 
 export default function Promotions({ inventoryData, setCurrentPage, currency, exchangeRateUsdToIls, onMutated }) {
   const { t } = useTranslation('promotions');
@@ -50,22 +50,18 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
 
   useEffect(() => { loadPromotions(); }, []);
 
-  // Dynamically generate AI recommendations based on inventoryData
-  // Finding products with daysUnsold > 60
-  const aiRecommendations = (inventoryData
-    ?.filter(item => item.daysUnsold > 60)
-    .map((item, idx) => {
-      const isDeadStock = item.daysUnsold > 100;
-      const priceVal = (typeof item.price === 'string' ? parseFloat(item.price.replace(/[^0-9.-]+/g, "")) : item.price) || 0;
-      return {
-        id: item.id,
-        product: item.name,
-        daysUnsold: item.daysUnsold,
-        suggestDiscount: isDeadStock ? '20%' : '15%',
-        clearUnits: item.stock,
-        revenuePotential: item.stock * priceVal * (isDeadStock ? 0.8 : 0.85)
-      };
-    }) || []).filter(rec => !dismissedRecIds.has(rec.id));
+  // Real AI-driven recommendations — GET /promotions/ai-recommendations sizes the discount off
+  // the trained demand-forecast model's own predicted sell-through pace (see
+  // routes/promotions.js's sizeClearanceDiscount), not just a hardcoded days-unsold ternary. Kept
+  // as its own fetch (not inventoryData-derived) since it needs a real AI service round trip.
+  const [aiRecsRaw, setAiRecsRaw] = useState([]);
+  const [aiRecsError, setAiRecsError] = useState('');
+  useEffect(() => {
+    getAiPromotionRecommendations()
+      .then(({ recommendations }) => setAiRecsRaw(recommendations))
+      .catch(err => setAiRecsError(err.message));
+  }, []);
+  const aiRecommendations = aiRecsRaw.filter(rec => !dismissedRecIds.has(rec.id));
 
   const handleDismissRec = (id) => {
     setDismissedRecIds(prev => new Set(prev).add(id));
@@ -240,7 +236,9 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
                   </div>
                 </div>
               )) : (
-                <div className="text-sm text-slate-500 dark:text-slate-400 italic p-4">{t('aiSuggestions.empty')}</div>
+                <div className="text-sm text-slate-500 dark:text-slate-400 italic p-4">
+                  {aiRecsError ? t('aiSuggestions.unavailable') : t('aiSuggestions.empty')}
+                </div>
               )}
             </div>
           </div>

@@ -39,10 +39,14 @@
       "grossMarginPct": "{{margin}}% Gross Margin"
     },
     "aiInsight": {
-      "title": "Profit Optimization Suggested",
       "badge": "AI Insight",
-      "summary": "<bold>{{category}}</bold> carries the highest gross margin at <bold>{{margin}}%</bold>.",
-      "recommendation": " Recommendation: prioritize restocking <bold>{{name}}</bold> ({{sku}}), your top revenue driver historically."
+      "titleRising": "Rising Demand Predicted",
+      "titleDeclining": "Demand Decline Predicted",
+      "titleNeutral": "Demand Forecast",
+      "summaryRising": "The model predicts <bold>{{name}}</bold> ({{sku}})'s demand will rise <bold>{{pct}}%</bold> next week (~{{units}} units) — consider prioritizing restock.",
+      "summaryDeclining": "The model predicts <bold>{{name}}</bold> ({{sku}})'s demand will fall <bold>{{pct}}%</bold> next week (~{{units}} units) — consider a promotion or a lighter restock.",
+      "unavailable": "AI insight temporarily unavailable — the forecasting service isn't reachable right now.",
+      "empty": "No significant demand shifts predicted right now — everything's tracking steady."
     },
     "table": {
       "title": "Product Performance"
