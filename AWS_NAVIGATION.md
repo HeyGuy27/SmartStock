@@ -145,24 +145,31 @@ Same EBS volume, same data — no rebuild needed. Public IP still changes (see a
 
 ## Updating deployed code
 
-No `git pull` set up yet (the code was transferred via a one-time `tar` + `scp`, not a clone — see
-`AWS_DEPLOYMENT.md` Step 4). To push a code change:
+`~/SmartStock` on the instance is a real git checkout tracking `origin/main`, pulling over SSH via
+a **read-only deploy key** (`~/.ssh/smartstock_deploy_key` on the instance, added as a Deploy Key
+on the GitHub repo — see `AWS_DEPLOYMENT.md` Step 4 for how that was set up). Every code update is
+just:
 
 ```bash
-# From the project root on Windows
-cd "D:/finalProject/final_ui/SmartStock"
-tar --exclude='node_modules' --exclude='.git' --exclude='dist' --exclude='__pycache__' \
-    --exclude='venv' --exclude='backend/.env' --exclude='backend/db/smartstock.db*' \
-    -czf /tmp/smartstock.tar.gz .
-scp -i ~/.ssh/smartstock-ec2-key.pem /tmp/smartstock.tar.gz ubuntu@<PUBLIC_IP>:~/smartstock.tar.gz
-ssh -i ~/.ssh/smartstock-ec2-key.pem ubuntu@<PUBLIC_IP> \
-  "tar -xzf ~/smartstock.tar.gz -C ~/SmartStock && rm ~/smartstock.tar.gz"
+ssh -i ~/.ssh/smartstock-ec2-key.pem ubuntu@<PUBLIC_IP> "cd ~/SmartStock && git pull"
 
 # Then, only for whichever side actually changed:
 ssh ... "cd ~/SmartStock/backend && npm install && sudo systemctl restart smartstock-backend"
 ssh ... "cd ~/SmartStock/vite-app && npm install && npm run build && sudo systemctl restart smartstock-backend"
 ssh ... "cd ~/SmartStock/ai_traning/ai-service && venv/bin/pip install -r requirements.txt && sudo systemctl restart smartstock-ai"
 ```
+
+`npm install`/`pip install` only need re-running when `package.json`/`requirements.txt` actually
+changed — skip them for a plain code-only change and just restart the service. The old tar+scp
+method (no `.git`, one-time transfer) still works as an emergency fallback if the deploy key is
+ever revoked, but shouldn't be needed day-to-day anymore.
+
+**One-time caveat hit during setup**: the instance's git history originally came from a Windows
+`tar`, so every tracked file had CRLF line endings vs git's LF — `git status` showed the entire
+tree as "modified" (pure line-ending noise, not real content changes, confirmed via `git diff`
+showing every line as an identical remove+re-add). Fixed once with `git checkout -- .` to snap the
+whole working tree back to the index's canonical LF form. Shouldn't recur — everything from here on
+arrives via `git pull`, which already writes LF.
 
 ## If Atlas seems dumb (using the keyword-matcher instead of the real LLM)
 

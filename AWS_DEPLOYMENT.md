@@ -105,14 +105,37 @@ Over SSH as the `ubuntu` user:
 
 ## Step 4 — Getting the code onto the instance
 
-The GitHub repo (`github.com/yalior/SmartStock`) is private. Rather than setting up a deploy key
-(which would need a manual step in GitHub's settings), the working tree was archived locally —
+Initially done the fast way: the GitHub repo (`github.com/yalior/SmartStock`) is private, and
+rather than pausing to set up a deploy key mid-deploy, the working tree was archived locally —
 excluding `node_modules`, `.git`, `dist`, `__pycache__`, `venv`, `backend/.env`, and the local
 SQLite file — into a 9.7MB `tar.gz`, `scp`'d to the instance, and extracted to `~/SmartStock`.
 
-**This means future code updates aren't a `git pull`** — they need the same tar+scp treatment, or
-a deploy key set up after the fact if that convenience becomes worth the one-time GitHub-settings
-step. See `AWS_NAVIGATION.md` for the update command.
+**Later upgraded to a real `git pull` workflow**, once it was worth the one-time setup cost:
+
+1. Generated a dedicated ed25519 keypair *on the instance* (`ssh-keygen -t ed25519 -f
+   ~/.ssh/smartstock_deploy_key`) — the private key never leaves the box.
+2. Added the public half as a **read-only Deploy Key** on the GitHub repo (Settings → Deploy keys
+   → Add deploy key, "Allow write access" left unchecked — this key can only ever `fetch`/`pull`,
+   never push).
+3. Pointed the instance's SSH config at that key for `github.com` specifically
+   (`~/.ssh/config`, `IdentityFile ~/.ssh/smartstock_deploy_key`), so it doesn't interfere with the
+   instance's own `smartstock-ec2-key` used for inbound SSH from the dev machine.
+4. Converted the existing tar-deployed `~/SmartStock` into a real checkout **without disturbing
+   any untracked runtime files** (`.env`, the SQLite DB, `node_modules`, `dist`, the Python venvs —
+   all already covered by the repo's own `.gitignore` files): `git init -b main`, added `origin`,
+   `git fetch`, then `git reset origin/main` (updates the index and HEAD, deliberately does **not**
+   touch working-tree files — a plain `git checkout` or `clone` here would have been destructive).
+5. One cleanup needed: since the original tar came from a Windows machine, every tracked file had
+   CRLF line endings against git's LF-normalized index, so `git status` showed the entire tree as
+   "modified" (confirmed via `git diff` — every line a pure remove+re-add of identical text, not a
+   real change). Fixed with one `git checkout -- .` to snap the working tree back to the index's
+   canonical form.
+6. `git branch --set-upstream-to=origin/main main`, then verified `git pull` reports "Already up to
+   date" — the checkout genuinely matches `origin/main`, not just superficially.
+
+Future code updates are now a plain `git pull` + restart the affected systemd service — see
+`AWS_NAVIGATION.md`'s "Updating deployed code" for the exact commands. The tar+scp method still
+works as a fallback if the deploy key is ever revoked.
 
 ## Step 5 — Backend setup
 
@@ -228,4 +251,3 @@ project's AWS work.
   either side. If this needs to be durable long-term (not just for testing/a demo), the fix is a
   real domain + named tunnels, which the user has said isn't a priority right now.
 - **No SQLite backup mechanism yet** — discussed (periodic S3 upload) but not built.
-- **Code updates require re-running the tar+scp step** — no deploy key set up yet for `git pull`.
