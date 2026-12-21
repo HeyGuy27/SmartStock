@@ -10,6 +10,7 @@ import {
 } from '../lib/restockRecommendation.js';
 import { requireRole } from '../middleware/auth.js';
 import { validateBodyObject, validateString, validateNumber, firstError } from '../lib/validate.js';
+import { parseCsv } from '../lib/csv.js';
 
 const MAX_STOCK = 1_000_000;
 const MAX_PRICE = 10_000_000;
@@ -105,6 +106,160 @@ router.post('/', (req, res) => {
 
   const created = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
   res.status(201).json(created);
+});
+
+// CSV import: upsert products by SKU from a CSV document sent as JSON { csv: "..." }
+// (no multipart / new dependency; the 2mb JSON body cap applies, plus the caps below).
+// Header row required: sku,name,category,price,stock,threshold[,hebrewName] — any order,
+// case-insensitive. Permissions match product creation (any authenticated user).
+//
+// Partial success by design: every row is validated first, valid rows are applied in one
+// transaction, invalid rows are skipped and reported with their row number and reason —
+// a shop importing a real catalog fixes the handful of bad rows instead of losing the
+// whole file to one typo. A SKU repeated within the file is an error on the later rows
+// (ambiguous which values should win), never a silent last-wins.
+const MAX_IMPORT_ROWS = 1000;
+const MAX_IMPORT_CHARS = 1_000_000;
+const IMPORT_COLUMNS = {
+  sku: 'sku',
+  name: 'name',
+  category: 'category',
+  price: 'price',
+  stock: 'stock',
+  threshold: 'threshold',
+  hebrewname: 'hebrewName',
+  hebrew_name: 'hebrewName',
+};
+const REQUIRED_IMPORT_COLUMNS = ['sku', 'name', 'category', 'price', 'stock', 'threshold'];
+
+router.post('/import', (req, res) => {
+  const err = firstError(
+    validateBodyObject(req.body),
+    validateString(req.body?.csv, 'csv', { required: true, maxLength: MAX_IMPORT_CHARS })
+  );
+  if (err) return res.status(400).json({ error: err });
+
+  let rows;
+  try {
+    rows = parseCsv(req.body.csv);
+  } catch (e) {
+    return res.status(400).json({ error: `Could not parse CSV: ${e.message}` });
+  }
+  // Drop fully blank lines (common at end of spreadsheet exports).
+  rows = rows.filter((r) => r.some((c) => c.trim() !== ''));
+  if (rows.length === 0) return res.status(400).json({ error: 'CSV is empty' });
+
+  const header = rows[0].map((h) => IMPORT_COLUMNS[h.trim().toLowerCase()] || null);
+  const unknown = rows[0].filter((h, i) => !header[i] && h.trim() !== '');
+  if (unknown.length > 0) {
+    return res.status(400).json({ error: `Unknown column(s): ${unknown.join(', ')}. Expected: sku,name,category,price,stock,threshold,hebrewName` });
+  }
+  const missing = REQUIRED_IMPORT_COLUMNS.filter((c) => !header.includes(c));
+  if (missing.length > 0) {
+    return res.status(400).json({ error: `Missing required column(s): ${missing.join(', ')}` });
+  }
+  if (new Set(header.filter(Boolean)).size !== header.filter(Boolean).length) {
+    return res.status(400).json({ error: 'Duplicate column in header row' });
+  }
+
+  const dataRows = rows.slice(1);
+  if (dataRows.length === 0) return res.status(400).json({ error: 'CSV has a header but no data rows' });
+  if (dataRows.length > MAX_IMPORT_ROWS) {
+    return res.status(400).json({ error: `Too many rows: ${dataRows.length} (max ${MAX_IMPORT_ROWS} per import)` });
+  }
+
+  const categories = new Set(db.prepare('SELECT name FROM categories').all().map((c) => c.name));
+  const errors = [];
+  const valid = [];
+  const seenSkuRow = new Map();
+
+  dataRows.forEach((cells, idx) => {
+    const rowNumber = idx + 2; // header is spreadsheet row 1
+    const rec = {};
+    header.forEach((col, i) => {
+      if (col) rec[col] = (cells[i] ?? '').trim();
+    });
+    const fail = (error) => errors.push({ row: rowNumber, sku: rec.sku || null, error });
+
+    if (cells.length > header.length) return fail(`Expected ${header.length} fields, got ${cells.length}`);
+    const rowErr = firstError(
+      validateString(rec.sku, 'sku', { required: true, maxLength: 64 }),
+      validateString(rec.name, 'name', { required: true, maxLength: 200 }),
+      validateString(rec.category, 'category', { required: true, maxLength: 100 }),
+      validateNumber(rec.price, 'price', { required: true, min: 0, max: MAX_PRICE }),
+      validateNumber(rec.stock, 'stock', { required: true, min: 0, max: MAX_STOCK, integer: true }),
+      validateNumber(rec.threshold, 'threshold', { required: true, min: 0, max: MAX_STOCK, integer: true }),
+      validateString(rec.hebrewName, 'hebrewName', { maxLength: 200 })
+    );
+    if (rowErr) return fail(rowErr);
+    if (!categories.has(rec.category)) return fail(`Category "${rec.category}" does not exist`);
+    if (seenSkuRow.has(rec.sku)) {
+      return fail(`Duplicate SKU "${rec.sku}" in file (first occurrence at row ${seenSkuRow.get(rec.sku)})`);
+    }
+    seenSkuRow.set(rec.sku, rowNumber);
+    valid.push({
+      row: rowNumber,
+      sku: rec.sku,
+      name: rec.name,
+      category: rec.category,
+      price: Number(rec.price),
+      stock: Number(rec.stock),
+      threshold: Number(rec.threshold),
+      // undefined = column absent (keep existing value on update); '' = clear it.
+      hebrewName: header.includes('hebrewName') ? (rec.hebrewName || null) : undefined,
+    });
+  });
+
+  let created = 0;
+  let updated = 0;
+  const applyAll = db.transaction((items) => {
+    for (const item of items) {
+      const existing = db.prepare('SELECT * FROM products WHERE id = ?').get(item.sku);
+      if (!existing) {
+        db.prepare(`
+          INSERT INTO products (id, name, category, price, stock, threshold, img, last_sold_date, days_unsold, revenue_potential, hebrew_name)
+          VALUES (@sku, @name, @category, @price, @stock, @threshold, '📦', NULL, 0, 0, @hebrewName)
+        `).run({ ...item, hebrewName: item.hebrewName ?? null });
+        // Same shrinkage baseline as single-product creation.
+        db.prepare(`
+          INSERT INTO stock_baselines (sku_id, baseline_date, baseline_stock, last_alert_gap)
+          VALUES (?, ?, ?, 0)
+        `).run(item.sku, getReferenceDate() ?? new Date().toISOString().slice(0, 10), item.stock);
+        logActivity({ user: req.user, action: 'Product Added', item: item.name, sku: item.sku, change: `+${item.stock}`, reason: 'CSV import' });
+        created += 1;
+      } else {
+        db.prepare(`
+          UPDATE products
+          SET name = @name, category = @category, price = @price, stock = @stock,
+              threshold = @threshold, hebrew_name = @hebrewName
+          WHERE id = @sku
+        `).run({ ...item, hebrewName: item.hebrewName === undefined ? existing.hebrew_name : item.hebrewName });
+        // Log the stock delta as a manual 'Inventory Update' so shrinkage reconstruction
+        // treats the imported count as explained, not as an unexplained gap.
+        const delta = item.stock - existing.stock;
+        if (delta !== 0) {
+          logActivity({
+            user: req.user,
+            action: 'Inventory Update',
+            item: item.name,
+            sku: item.sku,
+            change: delta > 0 ? `+${delta}` : `${delta}`,
+            reason: 'CSV import',
+          });
+        }
+        updated += 1;
+      }
+    }
+  });
+  applyAll(valid);
+
+  res.json({
+    totalRows: dataRows.length,
+    created,
+    updated,
+    failed: errors.length,
+    errors,
+  });
 });
 
 router.patch('/:id', (req, res) => {

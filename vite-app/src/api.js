@@ -217,6 +217,10 @@ export function deleteUser(id) {
   return apiFetch(`/users/${id}`, { method: 'DELETE' });
 }
 
+export function importInventoryCsv(csv) {
+  return apiFetch('/inventory/import', { method: 'POST', body: JSON.stringify({ csv }) });
+}
+
 export function getCategories() {
   return apiFetch('/categories');
 }

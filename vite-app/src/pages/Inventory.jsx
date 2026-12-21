@@ -12,6 +12,7 @@ import {
   ChevronDown,
   TicketPercent,
   Download,
+  Upload,
   Filter,
   Plus,
   Minus,
@@ -33,6 +34,7 @@ import ProductInsightModal from '../components/ProductInsightModal';
 import SortableTh from '../components/SortableTh';
 import StockDecreaseReasonModal from '../components/StockDecreaseReasonModal';
 import ProductQrModal from '../components/ProductQrModal';
+import ImportCsvModal from '../components/ImportCsvModal';
 import { apiFetch, mapProductFromApi, getCategories } from '../api';
 import { formatMoney as sharedFormatMoney } from '../utils/formatMoney';
 import { categoryBadgeClasses } from '../utils/categoryColors';
@@ -73,6 +75,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
   const [decreaseModal, setDecreaseModal] = useState(null); // { id, itemName, previousStock, newStock }
   const [isSavingDecrease, setIsSavingDecrease] = useState(false);
   const [qrModalItem, setQrModalItem] = useState(null);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
   const statusOf = (item) => {
     if (item.stock === 0) return 'Out of Stock';
@@ -265,17 +268,19 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
 
   const recentRestocks = activityLogs.filter(log => RESTOCK_ACTIONS.has(log.action)).slice(0, 15);
 
+  // Export in the exact import format, so an exported file can be edited in a
+  // spreadsheet and imported back (round-trip).
   const downloadCSV = () => {
-    const headers = [t('csv.headers.name'), t('csv.headers.sku'), t('csv.headers.category'), t('csv.headers.stock'), t('csv.headers.price')];
+    const escape = (v) => {
+      const s = v === null || v === undefined ? '' : String(v);
+      return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const headers = ['sku', 'name', 'category', 'price', 'stock', 'threshold', 'hebrewName'];
     const rows = sortedData.map(item => [
-      `"${item.name}"`,
-      `"${item.id}"`,
-      `"${item.category}"`,
-      item.stock,
-      `"${item.price}"`
-    ]);
+      item.id, item.name, item.category, item.price, item.stock, item.threshold, item.hebrewName || '',
+    ].map(escape));
     const csvContent = [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['﻿' + csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
@@ -314,6 +319,12 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
             </div>
 
             <div className="flex items-center gap-3 w-full sm:w-auto">
+              <button
+                onClick={() => setIsImportModalOpen(true)}
+                className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm inline-flex items-center gap-2 whitespace-nowrap"
+              >
+                <Upload size={16} /> {t('actionBar.importCsv')}
+              </button>
               <button
                 onClick={() => setIsAddModalOpen(true)}
                 className="bg-[#f97316] hover:bg-[#ea580c] text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm inline-flex items-center gap-2 whitespace-nowrap"
@@ -770,6 +781,18 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
         open={!!qrModalItem}
         product={qrModalItem}
         onClose={() => setQrModalItem(null)}
+      />
+
+      <ImportCsvModal
+        open={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        onImported={async () => {
+          try {
+            const products = await apiFetch('/inventory');
+            setInventoryData(products.map(mapProductFromApi));
+          } catch { /* list refreshes on next navigation */ }
+          onMutated?.();
+        }}
       />
 
       {/* Edit Product Modal overlay */}

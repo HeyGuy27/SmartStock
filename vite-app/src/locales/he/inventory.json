@@ -6,7 +6,8 @@
     "title": "רשימת מלאי",
     "itemCount": "{{count}} פריטים",
     "subtitle": "ניהול, מעקב ועדכון של קטלוג המוצרים שלך.",
-    "addProduct": "הוספת מוצר"
+    "addProduct": "הוספת מוצר",
+    "importCsv": "ייבוא CSV"
   },
   "liveSalesFeed": {
     "title": "מכירות בזמן אמת",
@@ -109,5 +110,18 @@
     "cancel": "ביטול",
     "save": "שמירת שינויים",
     "saving": "שומר..."
+  },
+  "importCsv": {
+    "title": "ייבוא מוצרים מקובץ CSV",
+    "description": "העלו קובץ CSV או הדביקו את תוכנו. מק״טים קיימים יעודכנו ומק״טים חדשים ייווצרו. שורות תקינות ייובאו גם אם חלק מהשורות נכשלות — השגיאות יופיעו למטה. עד 1000 שורות.",
+    "chooseFile": "בחירת קובץ CSV",
+    "downloadTemplate": "הורדת תבנית",
+    "pastePlaceholder": "…או הדביקו כאן תוכן CSV",
+    "import": "ייבוא",
+    "importing": "מייבא...",
+    "close": "סגירה",
+    "readError": "לא ניתן לקרוא את הקובץ שנבחר.",
+    "resultSummary": "הסתיים: {{created}} נוצרו, {{updated}} עודכנו, {{failed}} נכשלו.",
+    "rowError": "שורה {{row}} ({{sku}}): {{error}}"
   }
 }
