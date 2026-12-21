@@ -1,2 +1,6 @@
 # Root-level ignores (per-directory .gitignore files cover the rest)
 .env
+
+# Local database backups (never commit these — one 44MB backup slipped in once)
+*.db.bak*
+*.bak-*

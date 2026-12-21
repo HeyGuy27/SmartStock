@@ -1,0 +1,52 @@
+# Render Blueprint — free-tier demo deployment.
+#
+# Two free Docker web services. Known free-tier limits, by design:
+# - Services sleep after ~15 minutes without traffic; the first request
+#   after a sleep takes a while to wake up (the app also waits on the AI
+#   service, which sleeps independently).
+# - No persistent disk on the free plan: the SQLite database lives on the
+#   container filesystem and resets to fresh demo data on every restart
+#   or redeploy. That is acceptable for a demo, not for real data.
+# - Free web services cannot receive private-network traffic, so the app
+#   reaches the AI service over its public URL, protected by a shared
+#   secret (AI_SHARED_SECRET) instead of network isolation.
+#
+# If Render assigns a different hostname than smartstock-ai.onrender.com
+# (name already taken), update AI_SERVICE_URL below to match.
+
+services:
+  - type: web
+    name: smartstock
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_PATH
+        value: /data/smartstock.db
+      # Public URL of the AI service (see note above about the hostname).
+      - key: AI_SERVICE_URL
+        value: https://smartstock-ai.onrender.com
+      - key: AI_SHARED_SECRET
+        fromService:
+          name: smartstock-ai
+          type: web
+          envVarKey: AI_SHARED_SECRET
+      # ASSISTANT_SERVICE_URL intentionally unset: Atlas/Ollama does not run
+      # on Render, so the assistant falls back to its keyword matcher.
+
+  - type: web
+    name: smartstock-ai
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile.ai
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: AI_SHARED_SECRET
+        generateValue: true

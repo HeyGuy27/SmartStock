@@ -1,13 +1,14 @@
+import hmac
 import json
 import logging
 import os
 import sys
 from datetime import datetime
-from typing import List
+from typing import List, Optional
 
 import pandas as pd
 import xgboost as xgb
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -80,6 +81,21 @@ class ForecastRequest(BaseModel):
     items: List[ForecastItem]
 
 
+# Optional shared-secret gate. Locally and in Docker Compose this service is
+# internal-only, so AI_SHARED_SECRET stays unset and no header is required.
+# On hosts where the service gets a public URL (e.g. the Render free demo,
+# where free web services can't receive private-network traffic), set
+# AI_SHARED_SECRET on both this service and the backend; /predict and
+# /retrain then require a matching X-AI-Secret header. /health stays open so
+# platform health checks keep working.
+AI_SHARED_SECRET = os.environ.get("AI_SHARED_SECRET")
+
+
+def require_ai_secret(x_ai_secret: Optional[str] = Header(default=None)):
+    if AI_SHARED_SECRET and not hmac.compare_digest(x_ai_secret or "", AI_SHARED_SECRET):
+        raise HTTPException(status_code=401, detail="Missing or invalid X-AI-Secret header")
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "skus_known": len(sku_index), "categories_known": len(cat_index)}
@@ -87,10 +103,10 @@ def health():
 
 # Plain `def`, not `async def` — FastAPI/Starlette runs sync endpoints in a threadpool
 # automatically, so a retrain (single-digit-to-low-tens-of-seconds on the live sales table)
-# doesn't block /predict for the duration. No request body, no auth here — this endpoint is only
-# ever reached via the Node backend's own POST /api/ai/retrain, which is the one that enforces
-# admin-only access; this service is never exposed directly, same trust boundary as /predict.
-@app.post("/retrain")
+# doesn't block /predict for the duration. No request body. Reached via the Node backend's
+# POST /api/ai/retrain, which enforces admin-only access; when AI_SHARED_SECRET is set (public
+# deployments), the X-AI-Secret header is required as well, same gate as /predict.
+@app.post("/retrain", dependencies=[Depends(require_ai_secret)])
 def retrain():
     stats = train_model.train_and_save()
     load_model_and_encoders()
@@ -98,7 +114,7 @@ def retrain():
     return {**stats, "status": "ok"}
 
 
-@app.post("/predict")
+@app.post("/predict", dependencies=[Depends(require_ai_secret)])
 def predict(req: ForecastRequest):
     rows = []
     for item in req.items:
