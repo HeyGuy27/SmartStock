@@ -1,0 +1,1 @@
+{"description":"SmartStock monorepo root — currently hosts the Playwright E2E suite (backend/ and vite-app/ keep their own package.json).","devDependencies":{"@playwright/test":"^1.57.0"},"name":"smartstock","private":true,"scripts":{"test:e2e":"npm --prefix vite-app run build && playwright test","test:e2e:ui":"playwright test --ui"},"type":"module","version":"0.1.0"}

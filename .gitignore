@@ -4,3 +4,7 @@
 # Local database backups (never commit these — one 44MB backup slipped in once)
 *.db.bak*
 *.bak-*
+
+# Playwright E2E artifacts
+test-results/
+playwright-report/
