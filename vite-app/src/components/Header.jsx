@@ -55,7 +55,7 @@ export default function Header() {
   };
 
   return (
-    <div className="relative bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-6 py-4 shrink-0 shadow-sm z-20 w-full transition-colors duration-300">
+    <div className="relative bg-[#ECEEF5]/85 dark:bg-slate-900/85 backdrop-blur border-b border-[#dde0ee] dark:border-slate-800 flex items-center justify-between px-6 py-3.5 shrink-0 z-20 w-full transition-colors duration-300">
       <div className="flex items-center gap-6 flex-1">
         <button
           onClick={onToggleSidebar}
@@ -108,7 +108,7 @@ export default function Header() {
           >
             <Bell size={20} />
             {alertCount > 0 && (
-              <span className="absolute top-1 end-1 min-w-[16px] h-4 px-1 bg-red-500 rounded-full border-2 border-white dark:border-slate-900 text-[9px] font-black text-white flex items-center justify-center">
+              <span className="absolute top-1 end-1 min-w-[16px] h-4 px-1 bg-[#e5484d] rounded-full border-2 border-white dark:border-slate-900 text-[9px] font-black text-white flex items-center justify-center">
                 {alertCount > 9 ? '9+' : alertCount}
               </span>
             )}

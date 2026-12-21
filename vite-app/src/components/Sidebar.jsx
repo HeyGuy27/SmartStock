@@ -32,15 +32,15 @@ const Sidebar = ({ currentPage, setCurrentPage, currentUser, onLogout, isOpen, o
         />
       )}
       <div
-        className={`fixed inset-y-0 start-0 z-50 w-64 bg-white dark:bg-slate-900 border-e border-slate-200 dark:border-slate-800 h-full flex flex-col p-6 transition-transform duration-300 lg:transition-colors lg:duration-300 transform ${isOpen ? 'translate-x-0' : 'max-lg:-translate-x-full max-lg:rtl:translate-x-full'} lg:translate-x-0 lg:static lg:z-auto`}
+        className={`fixed inset-y-0 start-0 z-50 w-56 bg-[#ECEEF5] dark:bg-slate-900 border-e border-[#dde0ee] dark:border-slate-800 h-full flex flex-col px-3.5 py-5 transition-transform duration-300 lg:transition-colors lg:duration-300 transform ${isOpen ? 'translate-x-0' : 'max-lg:-translate-x-full max-lg:rtl:translate-x-full'} lg:translate-x-0 lg:static lg:z-auto`}
       >
-        <div className="flex items-center justify-between mb-10">
+        <div className="flex items-center justify-between mb-8 px-2">
           <button
             onClick={() => goTo('dashboard')}
             className="flex items-center gap-2 text-start hover:opacity-80 transition-opacity cursor-pointer"
           >
-            <div className="bg-orange-500 p-1.5 rounded-lg"><Package className="text-white w-5 h-5" /></div>
-            <span className="text-xl font-bold text-slate-800 dark:text-white">SmartStock</span>
+            <div className="w-7 h-7 rounded-full grid place-items-center shrink-0" style={{ background: 'conic-gradient(from 210deg, #4f5bff, #b9bdf5, #4f5bff)' }}><Package className="text-white w-4 h-4" /></div>
+            <span className="text-base font-bold text-[#232633] dark:text-white tracking-tight">SmartStock</span>
           </button>
           <button
             onClick={onClose}
@@ -49,18 +49,18 @@ const Sidebar = ({ currentPage, setCurrentPage, currentUser, onLogout, isOpen, o
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="flex-1 space-y-8 overflow-y-auto">
+        <div className="flex-1 space-y-6 overflow-y-auto">
           {visibleMenu.map(g => (
             <div key={g.group}>
-              <p className="text-[10px] font-bold text-slate-400 tracking-widest mb-4 uppercase">{t(`sidebar.group.${g.group}`)}</p>
-              <div className="space-y-2">
+              <p className="text-[10.5px] font-semibold text-[#8b90b3] tracking-[0.12em] mb-2 px-2.5 uppercase">{t(`sidebar.group.${g.group}`)}</p>
+              <div className="space-y-0.5">
                 {g.items.map(item => (
                   <button
                     key={item.id}
                     onClick={() => goTo(item.id)}
-                    className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all cursor-pointer ${currentPage === item.id ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'}`}
+                    className={`w-full flex items-center gap-3 px-2.5 py-2 rounded-[9px] transition-all cursor-pointer ${currentPage === item.id ? 'bg-white dark:bg-slate-800 text-[#232633] dark:text-white font-semibold shadow-[0_1px_3px_rgba(35,38,51,0.08)]' : 'text-[#555a75] dark:text-slate-400 hover:bg-white/60 dark:hover:bg-slate-800'}`}
                   >
-                    <item.icon className="w-5 h-5" /> <span className="text-sm font-medium">{t(item.labelKey)}</span>
+                    <item.icon className="w-[18px] h-[18px] shrink-0" /> <span className="text-sm font-medium">{t(item.labelKey)}</span>
                   </button>
                 ))}
               </div>
@@ -69,7 +69,7 @@ const Sidebar = ({ currentPage, setCurrentPage, currentUser, onLogout, isOpen, o
         </div>
 
         {/* Persistent User Profile */}
-        <div className="mt-auto pt-6 border-t border-slate-200 dark:border-slate-800 flex items-center gap-3">
+        <div className="mt-auto pt-4 border-t border-[#dde0ee] dark:border-slate-800 px-1 flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden shrink-0">
             <img src={currentUser?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?.name || 'Guest'}`} alt={t('sidebar.profileAlt')} className="w-full h-full object-cover" />
           </div>

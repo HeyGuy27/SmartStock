@@ -267,11 +267,11 @@ function App() {
 
   return (
     <AuthContext.Provider value={{ currentUser, setCurrentUser, onLogout: handleLogout, inventoryData, setCurrentPage, deadStockDays: appSettings.deadStockDays, serverAlerts, onMarkAlertRead: handleMarkAlertRead, onClearAllAlerts: handleClearAllAlerts, onMarkAllAlertsRead: handleMarkAllAlertsRead, isSidebarOpen, onToggleSidebar: () => setIsSidebarOpen(v => !v), onCloseSidebar: () => setIsSidebarOpen(false), language, setLanguage }}>
-    <div className={`${theme === 'dark' ? 'dark' : ''} flex h-dvh bg-[#F3F4F6] dark:bg-slate-900 overflow-hidden font-sans transition-colors relative`}>
+    <div className={`${theme === 'dark' ? 'dark' : ''} flex h-dvh bg-[#ECEEF5] dark:bg-slate-900 overflow-hidden font-sans transition-colors relative`}>
       <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} currentUser={currentUser} onLogout={handleLogout} isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
       <div className="flex-1 h-full overflow-y-auto">
         {isLoadingData && (
-          <div className="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-200 text-sm font-semibold px-6 py-2 text-center">
+          <div className="bg-white/70 dark:bg-slate-800/70 text-[#555a75] dark:text-slate-300 text-sm font-semibold px-6 py-2 text-center">
             {t('banners.loadingData')}
           </div>
         )}
@@ -286,7 +286,7 @@ function App() {
           </div>
         )}
         {simulationStatus?.is_running && (
-          <div className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 text-sm font-semibold px-6 py-2 text-center flex items-center justify-center gap-3">
+          <div className="bg-white/70 dark:bg-slate-800/70 text-[#555a75] dark:text-slate-300 text-sm font-semibold px-6 py-2 text-center flex items-center justify-center gap-3">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
@@ -296,7 +296,7 @@ function App() {
           </div>
         )}
         {simulationStatus && !simulationStatus.is_running && currentPage !== 'settings' && (
-          <div className="bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 text-sm font-semibold px-6 py-2 text-center flex flex-wrap items-center justify-center gap-3">
+          <div className="bg-[#fdf6e3] dark:bg-amber-900/20 text-[#8a6d1a] dark:text-amber-200 border-b border-[#f0e3bb] dark:border-amber-800/40 text-sm font-semibold px-6 py-2 text-center flex flex-wrap items-center justify-center gap-3">
             {t('banners.simulationStopped')}
             <button onClick={() => setCurrentPage('settings')} className="underline hover:no-underline cursor-pointer">{t('banners.openSettings')}</button>
           </div>

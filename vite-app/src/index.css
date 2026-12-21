@@ -1,17 +1,92 @@
 @import "tailwindcss";
 @custom-variant dark (&:is(.dark *));
 
+/* SmartStock design language (approved 2026-12-21, Mercury-inspired, blue version):
+   pale lavender-gray surface, white cards, hairline borders, soft shadows,
+   one blue-violet accent, pill buttons, small calm headings, lots of air.
+   Mockups: workspace/smartstock-design/mockups/v8, v11, v14, v15/v16. */
+@theme {
+  --color-brand: #4f5bff;
+  --color-brand-soft: #b9bdf5;
+  --color-brand-tint: #eef0ff;
+  --color-ink: #232633;
+  --color-ink-soft: #555a75;
+  --color-ink-faint: #8b90b3;
+  --color-surface: #eceef5;
+  --color-surface-hero: #dfe3f2;
+  --color-hairline: #e4e6f2;
+  --shadow-card: 0 2px 10px rgba(60, 70, 160, 0.05);
+  --shadow-float: 28px 38px 60px rgba(45, 50, 100, 0.22);
+}
+
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 228 33% 94%;
+    --foreground: 230 18% 17%;
   }
 
   body {
-    @apply antialiased min-h-screen bg-[#F3F4F6] overflow-hidden;
-
-    font-family: 'Inter', sans-serif;
+    @apply antialiased min-h-screen overflow-hidden;
+    background-color: #eceef5;
+    color: #232633;
+    font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
   }
+
+  ::selection {
+    background: #b9bdf5;
+  }
+}
+
+@layer components {
+  /* Shared calm surfaces so every page inherits the language without rewrites. */
+  .ss-card {
+    @apply bg-white dark:bg-slate-800 border border-[#e4e6f2] dark:border-slate-700 rounded-2xl;
+    box-shadow: var(--shadow-card);
+  }
+  .ss-btn-primary {
+    @apply bg-[#4f5bff] hover:bg-[#3f4bf0] text-white font-semibold rounded-full transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+  .ss-btn-dark {
+    @apply bg-[#232633] hover:bg-[#33365a] text-white font-semibold rounded-full transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+  .ss-btn-ghost {
+    @apply bg-white dark:bg-slate-800 border border-[#d9dcef] dark:border-slate-600 text-[#33365a] dark:text-slate-200 font-semibold rounded-full transition-colors cursor-pointer hover:bg-[#f5f6fa] dark:hover:bg-slate-700;
+  }
+  .ss-input {
+    @apply w-full bg-white dark:bg-slate-900 border border-[#d9dcef] dark:border-slate-700 rounded-[9px] text-sm text-[#232633] dark:text-slate-200 placeholder:text-[#8b90b3] focus:outline-none focus:border-[#232633] dark:focus:border-slate-400 transition-colors;
+  }
+  .ss-pill {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap;
+  }
+  .ss-heading {
+    @apply text-[15px] font-semibold text-[#232633] dark:text-slate-100;
+  }
+  .ss-eyebrow {
+    @apply text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#8b90b3];
+  }
+}
+
+/* Login right-side floating scenes (v15/v16): isometric cards, gentle float.
+   Scene content is a replaceable array in Login.jsx; rotation is crossfade-only. */
+.login-stage {
+  perspective: 1400px;
+}
+.login-plane {
+  transform: rotateX(52deg) rotateZ(-38deg);
+  transform-style: preserve-3d;
+}
+[dir="rtl"] .login-plane {
+  transform: rotateX(52deg) rotateZ(38deg);
+}
+@keyframes login-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+.login-float {
+  animation: login-float 7s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-float { animation: none; }
 }
 
 /* Scrollbar styling */
@@ -24,7 +99,7 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #c3c9e2;
   border-radius: 10px;
 }
 /* RTL (Hebrew): Inter has no Hebrew glyphs — fall through to system Hebrew-capable fonts.

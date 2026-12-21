@@ -242,7 +242,7 @@ export default function Alerts({ inventoryData = [], deadStockDays = 90 }) {
   const hasServerRows = serverRows.length > 0;
 
   return (
-    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#F3F4F6] dark:bg-slate-900 transition-colors duration-300">
+    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#ECEEF5] dark:bg-slate-900 transition-colors duration-300">
       <Header />
       <div className="flex-1 overflow-auto p-8 font-sans pb-20 animate-in fade-in slide-in-from-bottom-2 duration-300">
 
@@ -274,7 +274,7 @@ export default function Alerts({ inventoryData = [], deadStockDays = 90 }) {
         {/* Summary cards, Shrinkage placed first to prioritize "unaccounted items" */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
           {[cards[2], cards[0], cards[1], cards[3]].map((card) => (
-            <div key={card.label} className={`${card.color} rounded-[28px] p-6 text-white shadow-xl relative overflow-hidden`}>
+            <div key={card.label} className={`${card.color} rounded-2xl p-6 text-white shadow-xl relative overflow-hidden`}>
               <div className="flex items-center justify-between mb-3">
                 <p className="text-xs font-bold uppercase tracking-wider opacity-80">{card.label}</p>
                 <card.icon className="w-5 h-5 opacity-70" />
@@ -304,7 +304,7 @@ export default function Alerts({ inventoryData = [], deadStockDays = 90 }) {
         )}
 
         {tab === 'history' ? (
-          <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
             <div className="overflow-x-auto w-full">
               <table className="w-full text-left min-w-[900px]">
                 <thead className="bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700 text-[11px] font-black text-slate-400 uppercase tracking-[0.15em]">
@@ -411,7 +411,7 @@ export default function Alerts({ inventoryData = [], deadStockDays = 90 }) {
         )}
 
         {/* Table */}
-        <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
+        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
           <div className="overflow-x-auto w-full">
             <table className="w-full text-left min-w-[900px]">
               <thead className="bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700 text-[11px] font-black text-slate-400 uppercase tracking-[0.15em]">

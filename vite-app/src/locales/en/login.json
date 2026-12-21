@@ -13,5 +13,14 @@
   "loginButton": "Login",
   "tagline": "See your whole warehouse at a glance.",
   "taglineSub": "AI-powered inventory, real-time visibility.",
-  "languageLabel": "Language"
+  "languageLabel": "Language",
+  "welcomeBack": "Welcome back",
+  "welcomeSub": "Your store kept selling while you were away. See what needs attention.",
+  "demoHint": "Demo: admin@smartstock.com / smartstock123",
+  "footNote": "Forecasting by XGBoost · Atlas runs locally for privacy",
+  "sceneSales": "TOTAL SALES",
+  "sceneAttention": "NEEDS ATTENTION",
+  "sceneForecast": "DEMAND FORECAST",
+  "sceneAtlas": "Atlas suggests reviewing low-stock items",
+  "sceneTagline": "Inventory for what you're selling."
 }

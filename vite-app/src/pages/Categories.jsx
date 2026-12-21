@@ -108,7 +108,7 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
   const deleteTargetCount = deleteTarget ? (categoryStats[deleteTarget]?.skus ?? 0) : 0;
 
   return (
-    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#F3F4F6] dark:bg-slate-900">
+    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#ECEEF5] dark:bg-slate-900">
       <Header pageTitleSearchPlaceholder={t('page.searchPlaceholder')} />
 
       {/* Main Content */}
@@ -154,7 +154,7 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
             const isProtected = catName === 'Uncategorized';
 
             return (
-              <div key={catName} className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col transition-all hover:shadow-md group">
+              <div key={catName} className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col transition-all hover:shadow-md group">
 
                 {/* Header Card */}
                 <div className="flex justify-between items-start mb-6">

@@ -79,7 +79,7 @@ const ActivityLogs = ({ activityLogs, onClearLogs }) => {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#F3F4F6] dark:bg-slate-900 transition-colors duration-300">
+    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#ECEEF5] dark:bg-slate-900 transition-colors duration-300">
       <Header />
       <div className="flex-1 overflow-auto p-8 font-sans pb-20 animate-in fade-in slide-in-from-bottom-2 duration-300">
 
@@ -159,7 +159,7 @@ const ActivityLogs = ({ activityLogs, onClearLogs }) => {
         </div>
 
         {/* Logs Table */}
-        <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden transition-colors duration-300">
+        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden transition-colors duration-300">
           <div className="overflow-x-auto w-full">
             <table className="w-full text-start min-w-[1000px]">
               <thead className="bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700">

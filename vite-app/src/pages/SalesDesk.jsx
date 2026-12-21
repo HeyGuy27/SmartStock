@@ -105,7 +105,7 @@ export default function SalesDesk({ inventoryData, activityLogs = [], onMutated 
   };
 
   return (
-    <main className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#F3F4F6] dark:bg-slate-900 transition-colors duration-300">
+    <main className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#ECEEF5] dark:bg-slate-900 transition-colors duration-300">
       <Header pageTitleSearchPlaceholder={t('header.searchPlaceholder')} />
 
       <div className="flex-1 overflow-auto p-6 space-y-6">

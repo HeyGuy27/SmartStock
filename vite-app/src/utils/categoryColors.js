@@ -33,14 +33,14 @@ export const ICON_MAP = {
 // Dashboard.jsx before this map existed) — needed anywhere a chart library wants a literal color
 // string instead of a CSS class (Recharts, etc).
 export const HEX_TOKENS = {
-  blue: '#3b82f6',
-  teal: '#14b8a6',
-  orange: '#f97316',
-  purple: '#a855f7',
-  pink: '#ec4899',
-  emerald: '#10b981',
-  amber: '#f59e0b',
-  slate: '#94a3b8',
+  blue: '#4f5bff',
+  teal: '#7fb3a8',
+  orange: '#e8a06a',
+  purple: '#9a8fd0',
+  pink: '#d99ab5',
+  emerald: '#7fb894',
+  amber: '#dfb96a',
+  slate: '#a8adc4',
 };
 
 export function colorTokensFor(colorKey) {

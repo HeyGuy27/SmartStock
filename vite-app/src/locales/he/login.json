@@ -13,5 +13,14 @@
   "loginButton": "התחברות",
   "tagline": "כל המחסן שלך במבט אחד.",
   "taglineSub": "ניהול מלאי מבוסס בינה מלאכותית, בזמן אמת.",
-  "languageLabel": "שפה"
+  "languageLabel": "שפה",
+  "welcomeBack": "ברוך שובך",
+  "welcomeSub": "החנות המשיכה למכור בזמן שלא היית. בוא נראה מה דורש תשומת לב.",
+  "demoHint": "דמו: admin@smartstock.com / smartstock123",
+  "footNote": "תחזית XGBoost · אטלס רץ מקומית לפרטיות",
+  "sceneSales": "סך מכירות",
+  "sceneAttention": "דורש תשומת לב",
+  "sceneForecast": "תחזית ביקוש",
+  "sceneAtlas": "אטלס מציע לבדוק פריטים במלאי נמוך",
+  "sceneTagline": "מלאי למה שאתה מוכר."
 }

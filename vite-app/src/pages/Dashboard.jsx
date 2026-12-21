@@ -113,10 +113,10 @@ const Dashboard = ({
 
   // Real aggregates from /api/dashboard/summary (last 30 days of actual historical sales vs. the prior 30)
   const stats = [
-    { title: t('stats.totalSales'), value: formatMoney(summary?.totalSales ?? 0), change: formatPct(summary?.trends?.sales ?? 0), color: 'bg-[#f97316]', icon: ShoppingCart },
-    { title: t('stats.totalReturns'), value: formatMoney(summary?.totalReturns ?? 0), change: formatPct(summary?.trends?.returns ?? 0), color: 'bg-[#1e3a8a]', icon: RefreshCcw },
-    { title: t('stats.totalPurchase'), value: formatMoney(summary?.totalPurchase ?? 0), change: formatPct(summary?.trends?.purchase ?? 0), color: 'bg-[#14b8a6]', icon: Package },
-    { title: t('stats.profit'), value: formatMoney(summary?.profit ?? 0), change: formatPct(summary?.trends?.profit ?? 0), color: 'bg-[#3b82f6]', icon: TrendingUp },
+    { title: t('stats.totalSales'), value: formatMoney(summary?.totalSales ?? 0), change: formatPct(summary?.trends?.sales ?? 0), icon: ShoppingCart },
+    { title: t('stats.totalReturns'), value: formatMoney(summary?.totalReturns ?? 0), change: formatPct(summary?.trends?.returns ?? 0), icon: RefreshCcw },
+    { title: t('stats.totalPurchase'), value: formatMoney(summary?.totalPurchase ?? 0), change: formatPct(summary?.trends?.purchase ?? 0), icon: Package },
+    { title: t('stats.profit'), value: formatMoney(summary?.profit ?? 0), change: formatPct(summary?.trends?.profit ?? 0), icon: TrendingUp },
   ];
 
   const categoryData = (summary?.categoryBreakdown ?? []).map(c => ({
@@ -155,28 +155,28 @@ const Dashboard = ({
   );
 
   return (
-    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#F3F4F6] dark:bg-slate-900 transition-colors">
+    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#ECEEF5] dark:bg-slate-900 transition-colors">
       <Header />
       {summaryError && (
         <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-200 text-sm font-semibold px-6 py-2 text-center">
           {t('errors.summaryLoad', { error: summaryError })}
         </div>
       )}
-      <div className="flex-1 overflow-auto p-8 pb-20">
+      <div className="flex-1 overflow-auto p-6 sm:p-8 pb-20">
 
         {/* Inventory Warning Banner */}
-        <div className={`${lowStockItems.length > 0 ? 'bg-orange-50 border-orange-200 dark:bg-orange-900/20 dark:border-orange-800/40' : 'bg-green-50 border-green-200 dark:bg-green-900/20 dark:border-green-800/40'} border rounded-[28px] p-6 mb-8 flex items-center justify-between shadow-sm transition-colors`}>
-          <div className="flex items-center gap-5">
-            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${lowStockItems.length > 0 ? 'bg-orange-100 dark:bg-orange-900/40' : 'bg-green-100 dark:bg-green-900/40'}`}>
-              {lowStockItems.length > 0 ? <AlertTriangle className="text-orange-600 dark:text-orange-400" /> : <TrendingUp className="text-green-600 dark:text-green-400" />}
+        <div className={`ss-card p-5 mb-3.5 flex items-center justify-between shadow-sm transition-colors`}>
+          <div className="flex items-center gap-4">
+            <div className={`w-10 h-10 rounded-[10px] flex items-center justify-center shrink-0 ${lowStockItems.length > 0 ? 'bg-[#fdf3e0] dark:bg-amber-900/30' : 'bg-[#e5f6ee] dark:bg-emerald-900/30'}`}>
+              {lowStockItems.length > 0 ? <AlertTriangle className="text-[#b54708] dark:text-amber-400" /> : <TrendingUp className="text-[#1e9e6a] dark:text-emerald-400" />}
             </div>
             <div>
-              <h4 className="font-bold text-lg text-slate-800 dark:text-slate-100">{lowStockItems.length > 0 ? t('banner.inventoryWarning') : t('banner.optimalLevels')}</h4>
-              <p className="text-slate-500 dark:text-slate-400">{lowStockItems.length > 0 ? t('banner.actionRequired', { count: lowStockItems.length }) : t('banner.allOptimal')}</p>
+              <h4 className="text-[15px] font-semibold text-[#232633] dark:text-slate-100">{lowStockItems.length > 0 ? t('banner.inventoryWarning') : t('banner.optimalLevels')}</h4>
+              <p className="text-sm text-[#6f7494] dark:text-slate-400">{lowStockItems.length > 0 ? t('banner.actionRequired', { count: lowStockItems.length }) : t('banner.allOptimal')}</p>
             </div>
           </div>
           {lowStockItems.length > 0 && currentUser?.role === 'admin' && (
-            <button onClick={handleRestockClick} className="bg-white dark:bg-slate-800 text-orange-600 px-6 py-2.5 rounded-xl font-bold border border-orange-200 shadow-sm hover:bg-orange-50 transition-colors">
+            <button onClick={handleRestockClick} className="ss-btn-ghost px-5 py-2 text-sm shrink-0">
               {t('banner.restockNow')}
             </button>
           )}
@@ -184,19 +184,19 @@ const Dashboard = ({
 
         {/* Shrinkage Alert Banner */}
         {shrinkageAlerts.length > 0 && (
-          <div className="bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800/40 border rounded-[28px] p-6 mb-8 flex items-center justify-between shadow-sm transition-colors">
-            <div className="flex items-center gap-5">
-              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-red-100 dark:bg-red-900/40">
-                <ShieldAlert className="text-red-600 dark:text-red-400" />
+          <div className="ss-card p-5 mb-3.5 flex items-center justify-between shadow-sm transition-colors">
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 rounded-[10px] flex items-center justify-center shrink-0 bg-[#fdecec] dark:bg-red-900/30">
+                <ShieldAlert className="text-[#c62f2f] dark:text-red-400" />
               </div>
               <div>
-                <h4 className="font-bold text-lg text-slate-800 dark:text-slate-100">{t('banner.shrinkageDetected')}</h4>
+                <h4 className="text-[15px] font-semibold text-[#232633] dark:text-slate-100">{t('banner.shrinkageDetected')}</h4>
                 <p className="text-slate-500 dark:text-slate-400">
                   {t('banner.shrinkageWarning', { count: shrinkageAlerts.length })}
                 </p>
               </div>
             </div>
-            <button onClick={() => setCurrentPage('alerts')} className="bg-white dark:bg-slate-800 text-red-600 px-6 py-2.5 rounded-xl font-bold border border-red-200 shadow-sm hover:bg-red-50 transition-colors">
+            <button onClick={() => setCurrentPage('alerts')} className="ss-btn-ghost px-5 py-2 text-sm shrink-0">
               {t('banner.investigate')}
             </button>
           </div>
@@ -206,15 +206,15 @@ const Dashboard = ({
             routes/dashboard.js's /ai-insight), same pattern as the Shrinkage banner above rather
             than an always-on bar, so this doesn't add permanent clutter to an already busy page. */}
         {aiInsight && (
-          <div className="bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800/40 border rounded-[28px] p-6 mb-8 flex items-center justify-between shadow-sm transition-colors">
-            <div className="flex items-center gap-5">
-              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-blue-100 dark:bg-blue-900/40">
-                <Sparkles className="text-blue-600 dark:text-blue-400" />
+          <div className="ss-card p-5 mb-3.5 flex items-center justify-between shadow-sm transition-colors">
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 rounded-[10px] flex items-center justify-center shrink-0 bg-[#eef0ff] dark:bg-indigo-900/30">
+                <Sparkles className="text-[#4f5bff] dark:text-indigo-300" />
               </div>
               <div>
-                <h4 className="font-bold text-lg text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                <h4 className="text-[15px] font-semibold text-[#232633] dark:text-slate-100 flex items-center gap-2">
                   {t('banner.stockoutRiskDetected')}
-                  <span className="text-[10px] bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-full font-black uppercase tracking-wide">
+                  <span className="text-[10px] bg-[#eef0ff] dark:bg-indigo-900/30 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-full font-black uppercase tracking-wide">
                     {t('banner.aiInsightBadge')}
                   </span>
                 </h4>
@@ -223,7 +223,7 @@ const Dashboard = ({
                 </p>
               </div>
             </div>
-            <button onClick={() => setInsightSku(aiInsight.sku)} className="bg-white dark:bg-slate-800 text-blue-600 px-6 py-2.5 rounded-xl font-bold border border-blue-200 shadow-sm hover:bg-blue-50 transition-colors">
+            <button onClick={() => setInsightSku(aiInsight.sku)} className="ss-btn-ghost px-5 py-2 text-sm shrink-0">
               {t('banner.viewProduct')}
             </button>
           </div>
@@ -239,25 +239,24 @@ const Dashboard = ({
             {kpiView === 'current' ? t('kpi.viewPreviousMonth') : t('kpi.backToThisMonth')}
           </button>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-3.5">
           {stats.map((stat, i) => (
-            <div key={i} className={`${stat.color} rounded-[28px] p-6 text-white shadow-xl relative overflow-hidden group hover:translate-y-[-4px] transition-all`}>
-              <div className="relative z-10">
-                <p className="text-white/70 text-xs font-bold uppercase mb-1">{stat.title}</p>
-                <h3 className="text-3xl font-bold mb-2">{stat.value}</h3>
-                <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full">{stat.change} {t('kpi.vsLastMonth')}</span>
-              </div>
-              <stat.icon className="absolute end-[-10px] bottom-[-10px] w-24 h-24 text-white/10 group-hover:rotate-12 transition-transform" />
+            <div key={i} className="ss-card p-5">
+              <p className="ss-eyebrow mb-1.5">{stat.title}</p>
+              <h3 className="text-[27px] leading-tight font-semibold tracking-tight text-[#232633] dark:text-slate-100 tabular-nums">{stat.value}</h3>
+              <p className="text-xs text-[#6f7494] dark:text-slate-400 mt-1">
+                <span className={`font-semibold ${stat.change.startsWith('-') ? 'text-[#d64545]' : 'text-[#1e9e6a]'}`}>{stat.change}</span> {t('kpi.vsLastMonth')}
+              </p>
             </div>
           ))}
         </div>
 
         {/* Charts Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
-          <div className="lg:col-span-2 bg-white dark:bg-slate-800 rounded-[32px] p-5 sm:p-8 shadow-sm border border-slate-100 dark:border-slate-700">
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-8">
-              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 whitespace-nowrap">
-                {chartMode === 'revenue' ? <DollarSign className="w-5 h-5 text-blue-500 shrink-0" /> : <Box className="w-5 h-5 text-blue-500 shrink-0" />}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 mb-3.5">
+          <div className="lg:col-span-2 ss-card p-5 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-5">
+              <h3 className="ss-heading flex items-center gap-2 whitespace-nowrap">
+                {chartMode === 'revenue' ? <DollarSign className="w-5 h-5 text-[#4f5bff] shrink-0" /> : <Box className="w-5 h-5 text-[#4f5bff] shrink-0" />}
                 {chartMode === 'revenue' ? t('chart.salesRevenueForecast') : t('chart.unitsSoldForecast')}
                 {isForecastLoading && <Loader2 className="w-4 h-4 text-slate-300 dark:text-slate-500 animate-spin" />}
               </h3>
@@ -281,10 +280,10 @@ const Dashboard = ({
             <div dir="ltr" style={{ height: '320px', width: '100%' }}>
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={salesDemandData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eef0f8" />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#8b90b3', fontSize: 12 }} />
                   <YAxis
-                    axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }}
+                    axisLine={false} tickLine={false} tick={{ fill: '#8b90b3', fontSize: 12 }}
                     tickFormatter={(val) => {
                       if (chartMode !== 'revenue') return val;
                       const displayVal = convertToDisplayCurrency(val, currency, exchangeRateUsdToIls);
@@ -293,17 +292,17 @@ const Dashboard = ({
                   />
                   <Tooltip
                     formatter={(value, name) => [formatChartValue(value), name === 'actual' ? t('chart.actualSales') : t('chart.aiForecast')]}
-                    contentStyle={{ borderRadius: '20px', border: 'none', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.1)' }}
+                    contentStyle={{ borderRadius: '12px', border: '1px solid #e4e6f2', boxShadow: '0 8px 24px rgba(45,50,100,0.10)', fontSize: 13 }}
                   />
-                  <Area type="monotone" dataKey="actual" stroke="#3b82f6" strokeWidth={4} fill="rgba(59, 130, 246, 0.05)" animationDuration={600} />
-                  <Area type="monotone" dataKey="predicted" stroke="#f97316" strokeWidth={3} strokeDasharray="10 10" fill="transparent" animationDuration={600} />
+                  <Area type="monotone" dataKey="actual" stroke="#232633" strokeWidth={2.5} fill="rgba(79, 91, 255, 0.10)" animationDuration={600} />
+                  <Area type="monotone" dataKey="predicted" stroke="#4f5bff" strokeWidth={2.5} strokeDasharray="7 6" fill="transparent" animationDuration={600} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100 dark:border-slate-700">
-            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-6">{t('chart.categories')}</h3>
+          <div className="ss-card p-6">
+            <h3 className="ss-heading mb-6">{t('chart.categories')}</h3>
             <div dir="ltr" style={{ height: '220px' }}>
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -326,30 +325,30 @@ const Dashboard = ({
         </div>
 
         {/* Bottom Lists*/}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
 
           {/* Top Selling Products */}
-          <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100 dark:border-slate-700 transition-colors">
-            <div className="flex justify-between items-center mb-8">
-              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">{t('topSelling.title')}</h3>
+          <div className="ss-card p-6 transition-colors">
+            <div className="flex justify-between items-center mb-5">
+              <h3 className="ss-heading">{t('topSelling.title')}</h3>
               {renderLimitSelector()}
             </div>
-            <div className="space-y-6">
+            <div className="space-y-3">
               {topSelling.slice(0, visibleCount).map((item, i) => (
                 <button
                   key={i}
                   onClick={() => setInsightSku(item.sku)}
-                  className="w-full flex items-center justify-between group hover:bg-slate-50 dark:hover:bg-slate-700/50 p-2 rounded-2xl transition-all text-start cursor-pointer"
+                  className="w-full flex items-center justify-between group hover:bg-[#f5f6fa] dark:hover:bg-slate-700/50 p-2 rounded-xl transition-all text-start cursor-pointer"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 bg-slate-50 dark:bg-slate-700 rounded-2xl flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">{item.img}</div>
+                    <div className="w-11 h-11 bg-[#f0f1fa] dark:bg-slate-700 rounded-[10px] flex items-center justify-center text-2xl shrink-0">{item.img}</div>
                     <div>
                       <p className="font-bold text-slate-800 dark:text-slate-200 group-hover:underline">{item.name}</p>
                       <p className="text-xs text-slate-400 dark:text-slate-500 font-mono">{item.sku}</p>
                     </div>
                   </div>
                   <div className="text-end">
-                    <p className="text-green-500 font-bold text-sm">{item.growth}</p>
+                    <p className="text-[#1e9e6a] font-semibold text-sm">{item.growth}</p>
                     <p className="text-[10px] text-slate-300 uppercase font-black tracking-widest">{t('topSelling.trend')}</p>
                   </div>
                 </button>
@@ -358,19 +357,19 @@ const Dashboard = ({
           </div>
 
           {/* Dead Stock Risk */}
-          <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100 dark:border-slate-700 transition-colors">
-            <div className="flex justify-between items-center mb-8">
-              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+          <div className="ss-card p-6 transition-colors">
+            <div className="flex justify-between items-center mb-5">
+              <h3 className="ss-heading flex items-center gap-2">
                 <Clock className="w-5 h-5 text-orange-500" /> {t('deadStock.title')}
               </h3>
               {renderLimitSelector()}
             </div>
-            <div className="space-y-6">
+            <div className="space-y-3">
               {deadStockItems.length > 0 ? deadStockItems.slice(0, visibleCount).map((item, i) => (
                 <button
                   key={i}
                   onClick={() => setInsightSku(item.id)}
-                  className="w-full flex flex-col gap-3 p-3 rounded-2xl border border-slate-50 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors text-start group cursor-pointer"
+                  className="w-full flex flex-col gap-3 p-3 rounded-2xl border border-slate-50 dark:border-slate-700 hover:bg-[#f5f6fa] dark:hover:bg-slate-700/50 transition-colors text-start group cursor-pointer"
                 >
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 bg-white dark:bg-slate-700 rounded-xl flex items-center justify-center text-2xl shadow-sm">{item.img}</div>
@@ -379,7 +378,7 @@ const Dashboard = ({
                       <p className="text-xs text-slate-400 dark:text-slate-500 font-mono">{item.id}</p>
                     </div>
                   </div>
-                  <p className="text-xs text-orange-600 dark:text-orange-400 font-bold bg-orange-50 dark:bg-orange-900/20 px-2 py-1 rounded inline-block w-fit">
+                  <p className="text-xs text-[#b54708] dark:text-amber-400 font-bold bg-orange-50 dark:bg-orange-900/20 px-2 py-1 rounded inline-block w-fit">
                     {t('deadStock.daysUnsold', { count: item.daysUnsold })}
                   </p>
                 </button>
@@ -390,26 +389,26 @@ const Dashboard = ({
           </div>
 
           {/* Low Stock Monitor */}
-          <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100 dark:border-slate-700 transition-colors">
-            <div className="flex justify-between items-center mb-8">
-              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">{t('lowStock.title')}</h3>
+          <div className="ss-card p-6 transition-colors">
+            <div className="flex justify-between items-center mb-5">
+              <h3 className="ss-heading">{t('lowStock.title')}</h3>
               {renderLimitSelector()}
             </div>
-            <div className="space-y-6">
+            <div className="space-y-3">
               {lowStockItems.length > 0 ? lowStockItems.slice(0, visibleCount).map((item, i) => (
                 <button
                   key={i}
                   onClick={() => setInsightSku(item.id)}
-                  className="w-full flex items-center justify-between p-2 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors text-start group cursor-pointer"
+                  className="w-full flex items-center justify-between p-2 rounded-2xl hover:bg-[#f5f6fa] dark:hover:bg-slate-700/50 transition-colors text-start group cursor-pointer"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 bg-red-50 dark:bg-red-900/20 rounded-2xl flex items-center justify-center text-3xl">{item.img}</div>
+                    <div className="w-11 h-11 bg-[#fdecec] dark:bg-red-900/20 rounded-[10px] flex items-center justify-center text-2xl shrink-0">{item.img}</div>
                     <div>
                       <p className="font-bold text-slate-800 dark:text-slate-200 group-hover:underline">{item.name}</p>
                       <p className="text-xs text-slate-400 dark:text-slate-500 font-mono">{item.id}</p>
                     </div>
                   </div>
-                  <p className="text-red-500 dark:text-red-400 font-black text-sm">{t('lowStock.itemsLeft', { count: item.stock })}</p>
+                  <p className="text-[#c62f2f] dark:text-red-400 font-semibold text-sm">{t('lowStock.itemsLeft', { count: item.stock })}</p>
                 </button>
               )) : (
                 <p className="text-green-500 dark:text-green-400 font-bold italic text-center py-10">{t('lowStock.empty')}</p>
@@ -425,27 +424,27 @@ const Dashboard = ({
         {aiInsightError && (
           <p className="text-sm text-red-500 dark:text-red-400 mt-2">{t('errors.aiInsightLoad', { error: aiInsightError })}</p>
         )}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 mt-3.5">
           {/* On the Rise */}
-          <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100 dark:border-slate-700 transition-colors">
-            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 mb-8">
+          <div className="ss-card p-6 transition-colors">
+            <h3 className="ss-heading flex items-center gap-2 mb-5">
               <TrendingUp className="w-5 h-5 text-green-500" /> {t('trends.onTheRise')}
             </h3>
-            <div className="space-y-6">
+            <div className="space-y-3">
               {trendData?.rising?.length > 0 ? trendData.rising.slice(0, 5).map((item) => (
                 <button
                   key={item.sku}
                   onClick={() => setInsightSku(item.sku)}
-                  className="w-full flex items-center justify-between group hover:bg-slate-50 dark:hover:bg-slate-700/50 p-2 rounded-2xl transition-all text-start cursor-pointer"
+                  className="w-full flex items-center justify-between group hover:bg-[#f5f6fa] dark:hover:bg-slate-700/50 p-2 rounded-xl transition-all text-start cursor-pointer"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 bg-green-50 dark:bg-green-900/20 rounded-2xl flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">{item.img}</div>
+                    <div className="w-11 h-11 bg-[#e5f6ee] dark:bg-emerald-900/20 rounded-[10px] flex items-center justify-center text-2xl shrink-0">{item.img}</div>
                     <div>
                       <p className="font-bold text-slate-800 dark:text-slate-200 group-hover:underline">{item.name}</p>
                       <p className="text-xs text-slate-400 dark:text-slate-500 font-mono">{item.sku}</p>
                     </div>
                   </div>
-                  <p className="text-green-500 font-bold text-sm">+{item.pctChange}%</p>
+                  <p className="text-[#1e9e6a] font-semibold text-sm">+{item.pctChange}%</p>
                 </button>
               )) : (
                 <p className="text-slate-400 dark:text-slate-500 italic text-center py-10">{t('trends.noneRising')}</p>
@@ -454,25 +453,25 @@ const Dashboard = ({
           </div>
 
           {/* In Decline */}
-          <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100 dark:border-slate-700 transition-colors">
-            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 mb-8">
+          <div className="ss-card p-6 transition-colors">
+            <h3 className="ss-heading flex items-center gap-2 mb-5">
               <TrendingDown className="w-5 h-5 text-red-500" /> {t('trends.inDecline')}
             </h3>
-            <div className="space-y-6">
+            <div className="space-y-3">
               {trendData?.declining?.length > 0 ? trendData.declining.slice(0, 5).map((item) => (
                 <button
                   key={item.sku}
                   onClick={() => setInsightSku(item.sku)}
-                  className="w-full flex items-center justify-between group hover:bg-slate-50 dark:hover:bg-slate-700/50 p-2 rounded-2xl transition-all text-start cursor-pointer"
+                  className="w-full flex items-center justify-between group hover:bg-[#f5f6fa] dark:hover:bg-slate-700/50 p-2 rounded-xl transition-all text-start cursor-pointer"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 bg-red-50 dark:bg-red-900/20 rounded-2xl flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">{item.img}</div>
+                    <div className="w-11 h-11 bg-[#fdecec] dark:bg-red-900/20 rounded-[10px] flex items-center justify-center text-2xl shrink-0 group-hover:scale-110 transition-transform">{item.img}</div>
                     <div>
                       <p className="font-bold text-slate-800 dark:text-slate-200 group-hover:underline">{item.name}</p>
                       <p className="text-xs text-slate-400 dark:text-slate-500 font-mono">{item.sku}</p>
                     </div>
                   </div>
-                  <p className="text-red-500 font-bold text-sm">{item.pctChange}%</p>
+                  <p className="text-[#d64545] font-semibold text-sm">{item.pctChange}%</p>
                 </button>
               )) : (
                 <p className="text-slate-400 dark:text-slate-500 italic text-center py-10">{t('trends.noneDeclining')}</p>
@@ -487,8 +486,8 @@ const Dashboard = ({
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
             <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50">
-              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                <Package className="text-[#1e3a8a] dark:text-blue-400" size={20} /> {t('purchaseOrderModal.title')}
+              <h3 className="ss-heading flex items-center gap-2">
+                <Package className="text-[#4f5bff] dark:text-indigo-300" size={20} /> {t('purchaseOrderModal.title')}
               </h3>
               <button
                 onClick={() => setPurchaseOrders(null)}
@@ -497,7 +496,7 @@ const Dashboard = ({
                 <X size={20} />
               </button>
             </div>
-            <div className="p-6 max-h-[70vh] overflow-y-auto space-y-6">
+            <div className="p-6 max-h-[70vh] overflow-y-auto space-y-3">
               {purchaseOrders.map((po, idx) => (
                 <div key={idx} className="bg-slate-50 dark:bg-slate-900/50 rounded-xl p-5 border border-slate-200 dark:border-slate-700">
                   <div className="flex justify-between items-center mb-4 pb-4 border-b border-slate-200 dark:border-slate-700">
@@ -509,7 +508,7 @@ const Dashboard = ({
                     </div>
                     <div className="text-end">
                       <p className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-1">{t('purchaseOrderModal.totalOrderCost')}</p>
-                      <p className="text-lg font-black text-[#1e3a8a] dark:text-blue-400">{formatMoney(po.totalCost)}</p>
+                      <p className="text-lg font-black text-[#4f5bff] dark:text-indigo-300">{formatMoney(po.totalCost)}</p>
                     </div>
                   </div>
                   <div className="space-y-3">
@@ -532,7 +531,7 @@ const Dashboard = ({
             <div className="p-5 border-t border-slate-100 dark:border-slate-700 flex justify-end bg-slate-50 dark:bg-slate-900/50">
               <button
                 onClick={() => setPurchaseOrders(null)}
-                className="bg-[#1e3a8a] hover:bg-blue-800 text-white px-6 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm"
+                className="ss-btn-primary px-6 py-2.5 text-sm"
               >
                 {t('purchaseOrderModal.closeAndProceed')}
               </button>
