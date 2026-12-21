@@ -23,12 +23,15 @@ import assistantRouter from './routes/assistant.js';
 import usersRouter from './routes/users.js';
 import aiRouter from './routes/ai.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
+import { securityHeaders } from './middleware/security.js';
 
 // Express app assembly, split out from server.js so tests (and anything else) can import the app
 // and drive it with supertest without binding a real port or starting the store simulation.
 const app = express();
+app.use(securityHeaders);
 app.use(cors());
-app.use(express.json());
+// 2mb: avatar uploads are data URLs capped at 1MB client-side; everything else is small JSON.
+app.use(express.json({ limit: '2mb' }));
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });

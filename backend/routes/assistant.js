@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { validateBodyObject, validateString, firstError } from '../lib/validate.js';
 import db from '../db/connection.js';
 import { getRecommendedRestockQty } from '../lib/restockRecommendation.js';
 import { getReferenceDate, computeForecastsForProducts } from '../lib/demandForecast.js';
@@ -439,8 +440,16 @@ async function executeWriteTool({ name, arguments: args }, authHeader) {
 }
 
 router.post('/query', async (req, res) => {
+  const err = firstError(
+    validateBodyObject(req.body),
+    validateString(req.body?.message, 'message', { required: true, maxLength: 2000 }),
+    validateString(req.body?.lang, 'lang', { maxLength: 10 })
+  );
+  if (err) return res.status(400).json({ error: err });
+  if (req.body.history !== undefined && (!Array.isArray(req.body.history) || req.body.history.length > 50)) {
+    return res.status(400).json({ error: 'history must be an array of at most 50 items' });
+  }
   const { message, history, lang } = req.body;
-  if (!message || typeof message !== 'string') return res.status(400).json({ error: 'message is required' });
 
   const inventory = db.prepare('SELECT id, name, category, stock, threshold, days_unsold as daysUnsold FROM products').all();
   const deadStockDays = db.prepare('SELECT dead_stock_days FROM app_settings WHERE id = 1').get()?.dead_stock_days ?? 90;

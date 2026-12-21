@@ -81,7 +81,7 @@ quit Ollama from the tray icon — nothing else breaks, Atlas just falls back to
 
 ```
 email:    admin@smartstock.com
-password: smartstock123
+password: <value of DEMO_ADMIN_PASSWORD, or the built-in demo default in backend/db/seed.js>
 ```
 
 **Login fails right after a fresh clone?** Almost always means `backend/.env` is missing (see setup step above — it's gitignored, so `git pull` never brings it) or `npm run seed` was never run (also gitignored, so the DB/admin user don't exist yet either). Both are silent failures — the backend won't refuse to start, it'll just reject every login attempt.

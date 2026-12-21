@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { validateBodyObject, validateString, validateNumber, firstError } from '../lib/validate.js';
 import db from '../db/connection.js';
 import { isWeekend } from '../lib/demandForecast.js';
 
@@ -44,6 +45,13 @@ function logActivity({ user, action, item, sku, change, reason }) {
 // added to stockReconstruction.js's MANUAL_DELTA_ACTIONS, since the sales table itself is already
 // summed directly by that reconciliation math; counting the log too would double-count.
 router.post('/', (req, res) => {
+  const err = firstError(
+    validateBodyObject(req.body),
+    validateString(req.body?.skuId, 'skuId', { required: true, maxLength: 64 }),
+    validateNumber(req.body?.quantity, 'quantity', { required: true, min: 1, max: 1_000_000, integer: true }),
+    validateNumber(req.body?.unitPrice, 'unitPrice', { min: 0.01, max: 10_000_000 })
+  );
+  if (err) return res.status(400).json({ error: err });
   const { skuId, quantity, unitPrice } = req.body;
   const product = db.prepare('SELECT * FROM products WHERE id = ?').get(skuId);
   if (!product) {

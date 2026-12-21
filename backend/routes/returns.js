@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { validateBodyObject, validateString, validateNumber, firstError } from '../lib/validate.js';
 import db from '../db/connection.js';
 
 const router = Router();
@@ -30,6 +31,15 @@ function logActivity({ user, action, item, sku, change, reason }) {
 // as a simulator-created one. Resellable returns log as 'Return' (already excluded from
 // stockReconstruction.js's MANUAL_DELTA_ACTIONS to avoid double-counting against the returns table).
 router.post('/', (req, res) => {
+  const err = firstError(
+    validateBodyObject(req.body),
+    validateString(req.body?.skuId, 'skuId', { required: true, maxLength: 64 }),
+    validateNumber(req.body?.quantity, 'quantity', { required: true, min: 1, max: 1_000_000, integer: true })
+  );
+  if (err) return res.status(400).json({ error: err });
+  if (req.body.isBroken !== undefined && typeof req.body.isBroken !== 'boolean') {
+    return res.status(400).json({ error: 'isBroken must be a boolean' });
+  }
   const { skuId, quantity, isBroken } = req.body;
   const product = db.prepare('SELECT * FROM products WHERE id = ?').get(skuId);
   if (!product) {

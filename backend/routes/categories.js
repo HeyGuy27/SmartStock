@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { validateBodyObject, validateString, validateStringArray, firstError } from '../lib/validate.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,6 +60,15 @@ router.get('/', (req, res) => {
 });
 
 router.post('/', requireRole('admin'), (req, res) => {
+  const err = firstError(
+    validateBodyObject(req.body),
+    validateString(req.body?.name, 'name', { required: true, maxLength: 100 }),
+    validateString(req.body?.icon, 'icon', { maxLength: 50 }),
+    validateString(req.body?.color, 'color', { maxLength: 50 }),
+    validateString(req.body?.hebrewName, 'hebrewName', { maxLength: 100 }),
+    validateStringArray(req.body?.productIds, 'productIds', { maxItems: 500, maxLength: 64 })
+  );
+  if (err) return res.status(400).json({ error: err });
   const { name, icon, color, productIds, hebrewName } = req.body;
   const trimmedName = typeof name === 'string' ? name.trim() : '';
   if (!trimmedName) {
@@ -105,6 +115,13 @@ router.post('/', requireRole('admin'), (req, res) => {
 // than this feature currently needs (add/remove covers the requested scope).
 router.patch('/:name', requireRole('admin'), (req, res) => {
   const { name } = req.params;
+  const err = firstError(
+    validateBodyObject(req.body),
+    validateString(req.body?.icon, 'icon', { maxLength: 50 }),
+    validateString(req.body?.color, 'color', { maxLength: 50 }),
+    validateString(req.body?.hebrewName, 'hebrewName', { maxLength: 100 })
+  );
+  if (err) return res.status(400).json({ error: err });
   const { icon, color, hebrewName } = req.body;
 
   const category = db.prepare('SELECT * FROM categories WHERE name = ?').get(name);
@@ -134,9 +151,8 @@ router.patch('/:name/products', requireRole('admin'), (req, res) => {
   if (!category) {
     return res.status(404).json({ error: `Category "${name}" not found` });
   }
-  if (!Array.isArray(productIds) || productIds.length === 0) {
-    return res.status(400).json({ error: 'productIds (non-empty array) is required' });
-  }
+  const err = validateStringArray(productIds, 'productIds', { required: true, maxItems: 500, maxLength: 64 });
+  if (err) return res.status(400).json({ error: err });
 
   const reassign = db.prepare('UPDATE products SET category = ? WHERE id = ?');
   const applyMove = db.transaction((ids) => {

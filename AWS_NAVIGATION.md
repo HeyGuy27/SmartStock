@@ -14,7 +14,7 @@ it got built, see `AWS_DEPLOYMENT.md` instead — this file is "what do I run to
 | Instance type | `t3.small` |
 | SSH key | `~/.ssh/smartstock-ec2-key.pem`, user `ubuntu` |Z
 | Code on instance | `~/SmartStock` |
-| Admin login | `admin@smartstock.com` / `smartstock123` |
+| Admin login | `admin@smartstock.com` / `<value of DEMO_ADMIN_PASSWORD, or the built-in demo default in backend/db/seed.js>` |
 
 **Public IP and both tunnel URLs are NOT in this table on purpose — they change.** See below for
 how to look each one up right now.

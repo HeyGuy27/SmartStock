@@ -96,13 +96,17 @@ const seedSales = db.transaction((rows) => {
 seedSales(lines);
 console.log(`Seeded ${lines.length - 1} sales records.`);
 
-const passwordHash = bcrypt.hashSync('smartstock123', 10);
+// Demo admin password: override with DEMO_ADMIN_PASSWORD in any real deployment.
+// The built-in default exists only so the public demo and one-command quickstart
+// work out of the box; it is intentionally not documented in the README/RUN docs.
+const demoAdminPassword = process.env.DEMO_ADMIN_PASSWORD || 'smartstock123';
+const passwordHash = bcrypt.hashSync(demoAdminPassword, 10);
 db.prepare(`
   INSERT INTO users (email, password_hash, name, role)
   VALUES (?, ?, ?, ?)
 `).run('admin@smartstock.com', passwordHash, 'Admin', 'admin');
 
-console.log('Seeded default user: admin@smartstock.com / smartstock123');
+console.log('Seeded default admin user: admin@smartstock.com (password from DEMO_ADMIN_PASSWORD or the built-in demo default)');
 
 const maxDateRow = db.prepare('SELECT MAX(date) as maxDate FROM sales').get();
 const simStartDate = new Date(`${maxDateRow.maxDate}T00:00:00Z`);

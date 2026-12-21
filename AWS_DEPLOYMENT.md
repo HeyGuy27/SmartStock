@@ -147,7 +147,7 @@ cp .env.example .env
 npm install       # compiles better-sqlite3 fresh for this Linux target — a Windows-built
                    # node_modules would not work here
 npm run seed       # fresh demo data: 75 products, ~2 years of sales history, admin login
-                   # admin@smartstock.com / smartstock123 — chosen over copying the local dev
+                   # admin@smartstock.com / <value of DEMO_ADMIN_PASSWORD, or the built-in demo default in backend/db/seed.js> — chosen over copying the local dev
                    # DB, to avoid any risk of copying a SQLite file mid-write
 ```
 
