@@ -1,0 +1,64 @@
+import { test, expect } from '@playwright/test';
+
+// Seeded by e2e/start-server.mjs (DEMO_ADMIN_PASSWORD is set there, not the built-in default).
+const ADMIN = { email: 'admin@smartstock.com', password: 'e2e-demo-password' };
+
+async function login(page) {
+  await page.goto('/');
+  await page.getByPlaceholder('Email Address').fill(ADMIN.email);
+  await page.getByPlaceholder('Password', { exact: true }).fill(ADMIN.password);
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  // Dashboard is the landing page after login.
+  await expect(page.getByText('Total Sales')).toBeVisible();
+}
+
+test('demo admin can log in and the dashboard shows seeded data', async ({ page }) => {
+  await login(page);
+  await expect(page.getByText('Top Selling')).toBeVisible();
+  await expect(page.getByText('Profit', { exact: true })).toBeVisible();
+});
+
+test('inventory lists seeded products, search filters, and a product opens its insight', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Products' }).click();
+
+  const search = page.getByPlaceholder('Search by Name or SKU...');
+  await expect(search).toBeVisible();
+  await search.fill('Bluetooth Speaker Z');
+
+  const row = page.getByRole('row').filter({ hasText: 'Bluetooth Speaker Z' });
+  await expect(row).toBeVisible();
+  // Click the product name, not the row center: the row's middle cells hold
+  // stopPropagation buttons (stock stepper / actions), so a center click can
+  // land on one of those instead of opening the insight modal, depending on
+  // viewport width.
+  await row.getByText('Bluetooth Speaker Z', { exact: true }).click();
+
+  // Product insight modal opens. E2E runs without the AI service, so accept either the
+  // loaded detail or the modal's graceful "could not load forecast" state.
+  await expect(page.getByRole('heading', { name: /Product Insight|Bluetooth Speaker Z/ })).toBeVisible();
+  await expect(page.getByText(/Current Stock|Could not load forecast/)).toBeVisible();
+});
+
+test('sales report (forecast) page loads without the AI service', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Sales Report' }).click();
+  await expect(page.getByRole('heading', { name: /Sales Report/ })).toBeVisible();
+  await expect(page.getByText('Product Performance')).toBeVisible();
+});
+
+test('Atlas page loads without Ollama', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Atlas', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Your Atlas for inventory' })).toBeVisible();
+  await expect(page.getByPlaceholder(/Ask Atlas/)).toBeVisible();
+});
+
+test('session persists across reload and logout returns to login', async ({ page }) => {
+  await login(page);
+  await page.reload();
+  await expect(page.getByText('Total Sales')).toBeVisible();
+
+  await page.getByTitle('Log out').click();
+  await expect(page.getByPlaceholder('Email Address')).toBeVisible();
+});

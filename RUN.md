@@ -94,3 +94,16 @@ Any stock edits / added / deleted products during a demo persist in `backend/db/
 cd backend
 npm run seed
 ```
+
+## E2E tests (Playwright)
+
+Browser-level smoke tests (`e2e/smoke.spec.js`) against the production stack: Express serving
+the built frontend, backed by a freshly seeded throwaway database. No AI/Ollama services needed —
+the suite exercises the app's fallbacks. One-time setup, then run:
+
+```bash
+npm install                 # repo root: @playwright/test
+npx playwright install chromium
+cd backend && npm install && cd ../vite-app && npm install && cd ..
+npm run test:e2e            # builds the frontend, seeds a temp DB, runs headless Chromium
+```
