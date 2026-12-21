@@ -2,6 +2,21 @@
 
 SmartStock is a full-stack retail inventory platform: a real backend and database, an AI demand-forecasting model, a live store simulator, and an LLM-powered assistant that can act on the system on the user's behalf. It's not a frontend prototype over mock data — every page reads and writes a real SQLite database through a real API.
 
+_Originally built as a final project with [yalior](https://github.com/yalior)._
+
+## Screenshots
+
+### Dashboard
+![SmartStock dashboard](docs/screenshots/dashboard.png)
+
+### Atlas assistant
+![Atlas assistant](docs/screenshots/atlas.png)
+
+### AI demand insight
+![AI demand insight](docs/screenshots/ai-insight.png)
+
+_Screenshots use simulation data._
+
 ## What it does
 
 - **Inventory & sales management** — products, categories, stock counts, returns, promotions, rotation, all backed by a real relational schema (13 tables).
