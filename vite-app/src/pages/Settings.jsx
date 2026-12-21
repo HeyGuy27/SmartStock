@@ -209,7 +209,7 @@ export default function Settings({ currency, setCurrency, theme, setTheme, langu
                       >
                         <Sun className="w-5 h-5" /> {t('display.light')}
                         {theme === 'light' && (
-                          <div className="absolute top-2 right-2 w-4 h-4 rounded-full bg-blue-500 flex items-center justify-center">
+                          <div className="absolute top-2 end-2 w-4 h-4 rounded-full bg-blue-500 flex items-center justify-center">
                             <Check className="w-3 h-3 text-white" />
                           </div>
                         )}
@@ -220,7 +220,7 @@ export default function Settings({ currency, setCurrency, theme, setTheme, langu
                       >
                         <Moon className="w-5 h-5" /> {t('display.dark')}
                         {theme === 'dark' && (
-                          <div className="absolute top-2 right-2 w-4 h-4 rounded-full bg-blue-500 flex items-center justify-center">
+                          <div className="absolute top-2 end-2 w-4 h-4 rounded-full bg-blue-500 flex items-center justify-center">
                             <Check className="w-3 h-3 text-white" />
                           </div>
                         )}
@@ -231,7 +231,7 @@ export default function Settings({ currency, setCurrency, theme, setTheme, langu
                       >
                         <MonitorSmartphone className="w-5 h-5" /> {t('display.system')}
                         {theme === 'system' && (
-                          <div className="absolute top-2 right-2 w-4 h-4 rounded-full bg-blue-500 flex items-center justify-center">
+                          <div className="absolute top-2 end-2 w-4 h-4 rounded-full bg-blue-500 flex items-center justify-center">
                             <Check className="w-3 h-3 text-white" />
                           </div>
                         )}
@@ -242,35 +242,31 @@ export default function Settings({ currency, setCurrency, theme, setTheme, langu
                   <div className="md:col-span-2">
                     <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-4">{t('display.regionalFinancial')}</label>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {/* Hebrew mode hidden per instructor guidance (2026-07-11) — locked to English,
-                          dropdown disabled rather than removed so re-enabling later is a 2-line
-                          revert: restore the עברית <option> and drop `disabled`. See App.jsx's
-                          `language` state comment for the full picture (i18n/Atlas dual-model
-                          implementation is untouched, just unreachable from here). */}
+                      {/* Language — Hebrew switches the whole UI to RTL (see App.jsx). */}
                       <div className="relative">
-                        <Globe className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-5 h-5" />
+                        <Globe className="absolute start-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-5 h-5" />
                         <select
                           value={language}
                           onChange={(e) => setLanguage(e.target.value)}
-                          disabled
-                          className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl py-3 pl-12 pr-4 text-slate-800 dark:text-slate-200 font-bold outline-none focus:ring-2 focus:ring-blue-500/20 appearance-none disabled:opacity-60 disabled:cursor-not-allowed"
+                          className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl py-3 ps-12 pe-4 text-slate-800 dark:text-slate-200 font-bold outline-none focus:ring-2 focus:ring-blue-500/20 appearance-none"
                         >
                           <option value="en">English</option>
+                          <option value="he">עברית</option>
                         </select>
-                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-5 h-5" pointerEvents="none" />
+                        <ChevronDown className="absolute end-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-5 h-5" pointerEvents="none" />
                       </div>
 
                       <div className="relative">
-                        <Banknote className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-5 h-5" />
+                        <Banknote className="absolute start-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-5 h-5" />
                         <select
                           value={currency}
                           onChange={(e) => setCurrency(e.target.value)}
-                          className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl py-3 pl-12 pr-4 text-slate-800 dark:text-slate-200 font-bold outline-none focus:ring-2 focus:ring-blue-500/20 appearance-none"
+                          className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl py-3 ps-12 pe-4 text-slate-800 dark:text-slate-200 font-bold outline-none focus:ring-2 focus:ring-blue-500/20 appearance-none"
                         >
                           <option value="USD">USD ($)</option>
                           <option value="ILS">ILS (₪)</option>
                         </select>
-                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-5 h-5" pointerEvents="none" />
+                        <ChevronDown className="absolute end-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-5 h-5" pointerEvents="none" />
                       </div>
                     </div>
                   </div>
@@ -400,7 +396,7 @@ export default function Settings({ currency, setCurrency, theme, setTheme, langu
       </div>
 
       {/* Floating Save Button */}
-      <div className="absolute bottom-8 right-8 z-50">
+      <div className="absolute bottom-8 end-8 z-50">
         <button
           onClick={handleSave}
           disabled={isSaving}
@@ -412,7 +408,7 @@ export default function Settings({ currency, setCurrency, theme, setTheme, langu
 
       {/* Toast UX Notification */}
       {showToast && (
-        <div className="fixed bottom-28 right-8 bg-slate-900 text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-5 duration-300 z-50">
+        <div className="fixed bottom-28 end-8 bg-slate-900 text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-5 duration-300 z-50">
           <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center shrink-0">
             <Check className="w-4 h-4 text-white" />
           </div>
@@ -424,7 +420,7 @@ export default function Settings({ currency, setCurrency, theme, setTheme, langu
       )}
 
       {saveError && (
-        <div className="fixed bottom-28 right-8 bg-red-600 text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-5 duration-300 z-50 max-w-sm">
+        <div className="fixed bottom-28 end-8 bg-red-600 text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-5 duration-300 z-50 max-w-sm">
           <AlertCircle className="w-6 h-6 shrink-0" />
           <div>
             <h4 className="font-bold text-sm">{t('toast.errorTitle')}</h4>

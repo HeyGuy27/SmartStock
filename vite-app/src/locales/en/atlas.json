@@ -132,5 +132,10 @@
         "auditData": "Audit my inventory data"
       }
     }
+  },
+  "recentActions": {
+    "title": "Recent Atlas actions",
+    "undone": "undone",
+    "undo": "Undo"
   }
 }

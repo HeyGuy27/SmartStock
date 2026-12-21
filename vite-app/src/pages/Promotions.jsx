@@ -201,7 +201,7 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
 
           {/* AI Recommendations Section */}
           <div className="bg-[#1e3a8a]/5 dark:bg-blue-900/10 border border-[#1e3a8a]/10 dark:border-blue-800/30 rounded-xl p-6 relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-1 h-full bg-[#f97316]"></div>
+            <div className="absolute top-0 start-0 w-1 h-full bg-[#f97316]"></div>
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 rounded-lg bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-[#f97316]">
                 <Sparkles size={20} className="fill-[#f97316]/20" />
@@ -250,7 +250,7 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
             </div>
 
             <div className="overflow-x-auto w-full">
-              <table className="w-full text-left border-collapse min-w-[900px]">
+              <table className="w-full text-start border-collapse min-w-[900px]">
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold text-xs uppercase tracking-wider">
                     <th className="py-4 px-6">{t('table.campaignName')}</th>
@@ -320,7 +320,7 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{t('table.uses', { count: prm.uses })}</span>
                         </div>
-                        <div className="h-8 w-full bg-slate-50 dark:bg-slate-900/50 rounded-md overflow-hidden p-1 border border-slate-100 dark:border-slate-700">
+                        <div dir="ltr" className="h-8 w-full bg-slate-50 dark:bg-slate-900/50 rounded-md overflow-hidden p-1 border border-slate-100 dark:border-slate-700">
                           <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={prm.performance}>
                               <Tooltip contentStyle={{ display: 'none' }} cursor={{ fill: 'transparent' }} />

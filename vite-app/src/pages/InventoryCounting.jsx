@@ -171,7 +171,7 @@ export default function InventoryCounting({ inventoryData, onMutated }) {
           />
           <button
             onClick={() => { setScanFeedback(''); setScannerOpen(true); }}
-            className="ml-auto bg-[#1e3a8a] hover:bg-[#1e3a8a]/90 text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm inline-flex items-center gap-2"
+            className="ms-auto bg-[#1e3a8a] hover:bg-[#1e3a8a]/90 text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm inline-flex items-center gap-2"
           >
             <ScanLine size={16} /> {t('scanButton')}
           </button>
@@ -179,7 +179,7 @@ export default function InventoryCounting({ inventoryData, onMutated }) {
 
         <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors duration-300">
           <div className="overflow-x-auto w-full">
-            <table className="w-full text-left border-collapse min-w-[900px]">
+            <table className="w-full text-start border-collapse min-w-[900px]">
               <thead>
                 <tr className="bg-slate-50/80 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold text-xs uppercase tracking-wider">
                   <th className="py-4 px-6 w-[35%]">{t('table.productInfo')}</th>
@@ -187,7 +187,7 @@ export default function InventoryCounting({ inventoryData, onMutated }) {
                   <th className="py-4 px-6">{t('table.systemStock')}</th>
                   <th className="py-4 px-6">{t('table.countedQty')}</th>
                   <th className="py-4 px-6">{t('table.discrepancy')}</th>
-                  <th className="py-4 px-6 text-right">{t('table.code')}</th>
+                  <th className="py-4 px-6 text-end">{t('table.code')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
@@ -235,7 +235,7 @@ export default function InventoryCounting({ inventoryData, onMutated }) {
                           <span className="text-blue-600 dark:text-blue-400 text-sm font-bold">+{discrepancy} {t('table.found')}</span>
                         )}
                       </td>
-                      <td className="py-4 px-6 text-right">
+                      <td className="py-4 px-6 text-end">
                         <button
                           onClick={() => setQrModalItem(item)}
                           className="p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-600 shadow-sm"

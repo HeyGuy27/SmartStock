@@ -54,7 +54,54 @@
   },
   "clearConfirm": {
     "title": "Clear all alerts?",
-    "message": "This permanently deletes every sales-anomaly and shrinkage alert. Low-stock and dead-stock warnings are based on live inventory and are not affected.",
+    "message": "This permanently deletes every active sales-anomaly and shrinkage alert. Resolved alerts and their handling history are kept. Low-stock and dead-stock warnings are based on live inventory and are not affected.",
     "confirmLabel": "Clear All"
+  },
+  "tabs": {
+    "active": "Active",
+    "history": "Resolved History"
+  },
+  "handling": {
+    "statuses": {
+      "open": "Open",
+      "acknowledged": "Acknowledged",
+      "investigating": "Investigating",
+      "resolved": "Resolved"
+    },
+    "actions": {
+      "acknowledge": "Acknowledge",
+      "investigate": "Investigate",
+      "resolve": "Resolve",
+      "reopen": "Reopen",
+      "cancel": "Cancel",
+      "confirmResolve": "Resolve Alert",
+      "handling": "Handling"
+    },
+    "reasons": {
+      "damaged": "Damaged",
+      "theft_suspected": "Theft suspected",
+      "counting_error": "Counting error",
+      "supplier_shortfall": "Supplier shortfall",
+      "other": "Other"
+    },
+    "resolveTitle": "Resolve alert",
+    "reasonLabel": "Resolution reason",
+    "noteLabel": "Note",
+    "notePlaceholder": "Optional details…",
+    "noteRequiredForOther": "A note is required when the reason is Other.",
+    "updatedBy": "{{status}} by {{name}} · {{at}}",
+    "resolvedBy": "Resolved by {{name}}",
+    "historyEmptyTitle": "No resolved alerts yet",
+    "historyEmptySubtitle": "Alerts you resolve will appear here with their reason.",
+    "historyTable": {
+      "reason": "Reason",
+      "note": "Note",
+      "resolvedBy": "Resolved By",
+      "resolvedAt": "Resolved At"
+    },
+    "errors": {
+      "updateFailed": "Could not update alert: {{error}}",
+      "historyFailed": "Could not load resolved alerts: {{error}}"
+    }
   }
 }

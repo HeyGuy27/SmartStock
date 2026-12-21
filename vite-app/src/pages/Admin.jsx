@@ -137,7 +137,7 @@ const Admin = ({ appSettings, setAppSettings }) => {
               <Icon className="w-4 h-4" />
               {tab.label}
               {isActive && (
-                <span className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600 rounded-t-full"></span>
+                <span className="absolute bottom-0 start-0 w-full h-0.5 bg-blue-600 rounded-t-full"></span>
               )}
             </button>
           );
@@ -170,13 +170,13 @@ const Admin = ({ appSettings, setAppSettings }) => {
 
             <div className="bg-white dark:bg-slate-800 rounded-[24px] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
               <div className="overflow-x-auto w-full">
-              <table className="w-full text-left min-w-[700px]">
+              <table className="w-full text-start min-w-[700px]">
                 <thead className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700">
                   <tr>
                     <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('users.table.user')}</th>
                     <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('users.table.role')}</th>
                     <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('users.table.email')}</th>
-                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('users.table.actions')}</th>
+                    <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-end">{t('users.table.actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">
@@ -202,7 +202,7 @@ const Admin = ({ appSettings, setAppSettings }) => {
                         <td className="px-8 py-5">
                           <span className="text-sm text-slate-500 dark:text-slate-400">{user.email}</span>
                         </td>
-                        <td className="px-8 py-5 text-right">
+                        <td className="px-8 py-5 text-end">
                           <button
                             onClick={() => setDeleteUserTarget(user)}
                             disabled={isSelf}
@@ -447,7 +447,7 @@ const Admin = ({ appSettings, setAppSettings }) => {
               {mockBranches.map(branch => (
                 <div key={branch.id} className="bg-white dark:bg-slate-800 p-6 rounded-[24px] shadow-sm border border-slate-100 dark:border-slate-700 hover:shadow-md transition-all relative overflow-hidden group">
                   {branch.isDefault && (
-                     <div className="absolute top-0 right-0 bg-blue-500 text-white text-[10px] font-black px-4 py-1.5 rounded-bl-xl uppercase tracking-wider z-10">
+                     <div className="absolute top-0 end-0 bg-blue-500 text-white text-[10px] font-black px-4 py-1.5 rounded-bl-xl uppercase tracking-wider z-10">
                         {t('branches.primaryNode')}
                      </div>
                   )}

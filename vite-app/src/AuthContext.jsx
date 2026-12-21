@@ -10,6 +10,8 @@ export const AuthContext = createContext({
   onMarkAlertRead: () => {},
   onClearAllAlerts: () => {},
   onMarkAllAlertsRead: () => {},
+  language: 'en',
+  setLanguage: () => {},
 });
 
 export function useAuth() {

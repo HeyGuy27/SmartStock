@@ -13,7 +13,7 @@ const AtlasMessageList = ({ messages, isThinking, textSizeClass, renderText, mes
         <div key={msg.id} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
 
           {msg.sender === 'atlas' && (
-            <div className="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center mr-2 flex-shrink-0 mt-1">
+            <div className="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center me-2 flex-shrink-0 mt-1">
               <Bot size={14} className="text-blue-600 dark:text-blue-400" />
             </div>
           )}
@@ -67,7 +67,7 @@ const AtlasMessageList = ({ messages, isThinking, textSizeClass, renderText, mes
       ))}
       {isThinking && (
         <div className="flex justify-start">
-          <div className="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center mr-2 flex-shrink-0 mt-1">
+          <div className="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center me-2 flex-shrink-0 mt-1">
             <Bot size={14} className="text-blue-600 dark:text-blue-400" />
           </div>
           <div className={`max-w-[85%] rounded-2xl px-4 py-3 ${textSizeClass} bg-white dark:bg-slate-800 text-slate-400 dark:text-slate-500 border border-slate-100 dark:border-slate-700 shadow-sm rounded-tl-sm italic`}>

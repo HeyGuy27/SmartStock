@@ -12,5 +12,6 @@
   "signingIn": "Signing in...",
   "loginButton": "Login",
   "tagline": "See your whole warehouse at a glance.",
-  "taglineSub": "AI-powered inventory, real-time visibility."
+  "taglineSub": "AI-powered inventory, real-time visibility.",
+  "languageLabel": "Language"
 }

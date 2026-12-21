@@ -51,7 +51,8 @@
     "accountSettings": "Account Settings",
     "logout": "Log out",
     "profileAlt": "Profile",
-    "guest": "Guest"
+    "guest": "Guest",
+    "languageLabel": "Language"
   },
   "errorBoundary": {
     "title": "Something went wrong.",

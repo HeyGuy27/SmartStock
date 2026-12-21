@@ -392,13 +392,13 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
           {/* Filters Section */}
           <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col md:flex-row gap-4 items-center transition-colors duration-300">
             <div className="relative flex-1 w-full">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={16} />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={16} />
               <input
                 type="text"
                 placeholder={t('filters.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2 pl-9 pr-4 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 transition-colors"
+                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2 ps-9 pe-4 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 transition-colors"
               />
             </div>
             
@@ -437,7 +437,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
           {/* Smart Product Table */}
           <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors duration-300">
             <div className="overflow-x-auto w-full">
-              <table className="w-full text-left border-collapse min-w-[1000px]">
+              <table className="w-full text-start border-collapse min-w-[1000px]">
                 <thead>
                   <tr className="bg-slate-50/80 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold text-xs uppercase tracking-wider">
                     <SortableTh label={t('table.columns.productInfo')} sortKey="name" activeSort={sortBy} activeDir={sortDir} onSort={handleSort} className="py-4 px-6 w-[40%]" />
@@ -445,7 +445,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                     <SortableTh label={t('table.columns.stockLevel')} sortKey="stock" activeSort={sortBy} activeDir={sortDir} onSort={handleSort} className="py-4 px-6" />
                     <SortableTh label={t('table.columns.price')} sortKey="price" activeSort={sortBy} activeDir={sortDir} onSort={handleSort} className="py-4 px-6" />
                     <SortableTh label={t('table.columns.status')} sortKey="status" activeSort={sortBy} activeDir={sortDir} onSort={handleSort} className="py-4 px-6 text-center" />
-                    <th className="py-4 px-6 text-right">{t('table.columns.actions')}</th>
+                    <th className="py-4 px-6 text-end">{t('table.columns.actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
@@ -500,7 +500,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                       <td className="py-4 px-6 text-center">
                         {getStatusBadge(item.stock, item.threshold)}
                       </td>
-                      <td className="py-4 px-6 text-right">
+                      <td className="py-4 px-6 text-end">
                         <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                           {item.stock < item.threshold && (
                             <button

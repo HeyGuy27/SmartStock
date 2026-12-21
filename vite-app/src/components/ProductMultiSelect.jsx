@@ -22,13 +22,13 @@ export default function ProductMultiSelect({ products, selectedIds, onChange }) 
   return (
     <div>
       <div className="relative mb-3">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+        <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('productMultiSelect.searchPlaceholder')}
-          className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm rounded-lg pl-9 pr-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+          className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm rounded-lg ps-9 pe-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
         />
       </div>
       <div className="max-h-56 overflow-y-auto border border-slate-100 dark:border-slate-700 rounded-lg divide-y divide-slate-50 dark:divide-slate-700/50">
@@ -48,7 +48,7 @@ export default function ProductMultiSelect({ products, selectedIds, onChange }) 
             />
             <span className="font-semibold text-slate-700 dark:text-slate-200">{p.name}</span>
             <span className="text-slate-400 dark:text-slate-500 text-xs">{p.id}</span>
-            <span className="text-slate-400 dark:text-slate-500 text-xs ml-auto">{p.category}</span>
+            <span className="text-slate-400 dark:text-slate-500 text-xs ms-auto">{p.category}</span>
           </label>
         ))}
       </div>

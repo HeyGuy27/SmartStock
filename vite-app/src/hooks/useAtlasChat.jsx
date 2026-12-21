@@ -396,7 +396,7 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
           const alertContent = (
             <div className="space-y-2 text-sm">
               <div className="font-semibold text-red-600 dark:text-red-400 flex items-center mb-2">
-                <ShieldAlert className="w-4 h-4 mr-1" />
+                <ShieldAlert className="w-4 h-4 me-1" />
                 {t('analysis.logAudit.spikesDetected')}
               </div>
               {anomalies.map(log => (
@@ -469,7 +469,7 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
         const content = (
           <div className="space-y-3">
             <div className="font-medium text-blue-700 dark:text-blue-300 flex items-center border-b pb-2 dark:border-slate-700">
-              <Zap className="w-4 h-4 mr-1" />
+              <Zap className="w-4 h-4 me-1" />
               {t('analysis.marketing.targetsTitle')}
             </div>
             {suggestions.map((item, idx) => (
@@ -537,7 +537,7 @@ export default function useAtlasChat({ inventoryData, activityLogs, appState, ha
             {imminentStockouts.length > 0 && (
               <div className="mt-4 p-3 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-md">
                 <div className="font-medium text-orange-700 dark:text-orange-400 text-sm mb-2 flex items-center">
-                  <ShieldAlert className="w-4 h-4 mr-2" />
+                  <ShieldAlert className="w-4 h-4 me-2" />
                   {t('analysis.restock.imminentTitle')}
                 </div>
                 <ul className="text-xs space-y-1">

@@ -27,7 +27,8 @@ function useIsDesktop() {
 // page. All conversation state/logic lives in useAtlasChat; this component is chrome only
 // (collapsed launcher button vs. expanded panel, drag behavior, sizing, header controls).
 const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadStockDays = 90 }) => {
-  const { t } = useTranslation('atlas');
+  const { t, i18n } = useTranslation('atlas');
+  const isRtl = i18n.language === 'he';
   const [isOpen, setIsOpen] = useState(false);
   const draggableIconRef = useRef(null);
   const draggableChatRef = useRef(null);
@@ -48,29 +49,29 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadSt
   return (
     <>
       {!isOpen && (
-        <Draggable nodeRef={draggableIconRef} bounds="parent" defaultPosition={{ x: -20, y: -20 }}>
-          <div ref={draggableIconRef} className={`${showOnMobile ? '' : 'hidden lg:block'} fixed bottom-0 right-0 z-50 p-4 cursor-move`}>
+        <Draggable key={i18n.language} nodeRef={draggableIconRef} bounds="parent" defaultPosition={{ x: isRtl ? 20 : -20, y: -20 }}>
+          <div ref={draggableIconRef} className={`${showOnMobile ? '' : 'hidden lg:block'} fixed bottom-0 end-0 z-50 p-4 cursor-move`}>
             <button
               onClick={() => setIsOpen(true)}
               className="bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-full shadow-lg shadow-blue-500/30 transition-transform transform hover:scale-105 flex items-center justify-center relative group"
             >
               <Bot size={28} />
               {hasDeadStock ? (
-                <span className="absolute -top-1 -right-1 flex h-4 w-4">
+                <span className="absolute -top-1 -end-1 flex h-4 w-4">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-4 w-4 bg-red-500 border border-white dark:border-slate-900"></span>
                 </span>
               ) : (
-                <span className="absolute -top-1 -right-1 flex h-4 w-4">
+                <span className="absolute -top-1 -end-1 flex h-4 w-4">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-4 w-4 bg-blue-500"></span>
                 </span>
               )}
 
               {/* Tooltip */}
-              <div className="absolute right-full mr-4 top-1/2 -translate-y-1/2 bg-slate-800 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none hidden md:block">
+              <div className="absolute end-full me-4 top-1/2 -translate-y-1/2 bg-slate-800 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none hidden md:block">
                 {t('widget.openTooltip')}
-                <div className="absolute top-1/2 -right-1 -translate-y-1/2 border-4 border-transparent border-l-slate-800"></div>
+                <div className="absolute top-1/2 -end-1 -translate-y-1/2 border-4 border-transparent border-s-slate-800"></div>
               </div>
             </button>
           </div>
@@ -159,13 +160,13 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadSt
         }
 
         return (
-          <Draggable nodeRef={draggableChatRef} bounds="parent" defaultPosition={{ x: 0, y: -20 }} handle=".chat-header">
+          <Draggable key={i18n.language} nodeRef={draggableChatRef} bounds="parent" defaultPosition={{ x: 0, y: -20 }} handle=".chat-header">
             {/* w-[780px]/h-[820px] are the desktop default; max-w/max-h clamp them on smaller
                 screens/resolutions instead of overflowing off-screen (the old version had no width
                 clamp at all — a fixed 780px was over half the screen on a laptop-sized window).
                 `resize` adds a native browser drag-handle in the bottom-right corner so it can also
                 be resized by hand; min-w/min-h stop it from being shrunk down to something unusable. */}
-            <div ref={draggableChatRef} className="fixed bottom-4 right-4 z-50 w-[780px] max-w-[92vw] h-[820px] max-h-[85vh] min-w-[360px] min-h-[420px] resize bg-white dark:bg-slate-900 rounded-2xl shadow-2xl flex flex-col border border-slate-200 dark:border-slate-700 overflow-hidden font-sans">
+            <div ref={draggableChatRef} className="fixed bottom-4 end-4 z-50 w-[780px] max-w-[92vw] h-[820px] max-h-[85vh] min-w-[360px] min-h-[420px] resize bg-white dark:bg-slate-900 rounded-2xl shadow-2xl flex flex-col border border-slate-200 dark:border-slate-700 overflow-hidden font-sans">
               {panelBody}
             </div>
           </Draggable>

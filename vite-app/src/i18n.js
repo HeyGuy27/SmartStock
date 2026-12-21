@@ -33,6 +33,7 @@ import hePromotions from './locales/he/promotions.json';
 import heLogin from './locales/he/login.json';
 import heSettings from './locales/he/settings.json';
 import heAtlas from './locales/he/atlas.json';
+import heSalesDesk from './locales/he/salesDesk.json';
 
 // Static/bundled resources — the app is small-medium and single-build, so this avoids any
 // async-loading/flash-of-untranslated-content complexity an http-backend would add for no benefit.
@@ -51,12 +52,13 @@ const resources = {
     inventory: heInventory, reports: heReports, categories: heCategories, admin: heAdmin,
     alerts: heAlerts, activityLogs: heActivityLogs, inventoryCounting: heInventoryCounting,
     promotions: hePromotions, login: heLogin, settings: heSettings, atlas: heAtlas,
+    salesDesk: heSalesDesk,
   },
 };
 
 i18n.use(initReactI18next).init({
   resources,
-  lng: localStorage.getItem('language') || 'en',
+  lng: localStorage.getItem('language') === 'he' ? 'he' : 'en',
   fallbackLng: 'en',
   interpolation: { escapeValue: false }, // React already escapes
   returnEmptyString: false,

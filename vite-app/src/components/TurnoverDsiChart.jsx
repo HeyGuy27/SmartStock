@@ -18,7 +18,7 @@ import { useTranslation } from 'react-i18next';
 export default function TurnoverDsiChart({ data, xKey, height = 350 }) {
   const { t } = useTranslation('charts');
   return (
-    <div style={{ height }} className="w-full mt-4">
+    <div dir="ltr" style={{ height }} className="w-full mt-4">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />

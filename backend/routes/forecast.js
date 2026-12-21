@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import db from '../db/connection.js';
-import { getReferenceDate, predictPeriodsForProducts } from '../lib/demandForecast.js';
-import { getRecommendedRestockQty } from '../lib/restockRecommendation.js';
+import { dateOffset, getReferenceDate, predictPeriodsForProducts } from '../lib/demandForecast.js';
+import { fallbackExplanation, getRecommendedRestockQty } from '../lib/restockRecommendation.js';
 
 const router = Router();
 
@@ -90,13 +90,67 @@ router.get('/weekly', async (req, res) => {
 // forecast from scratch on every single view of a product's detail page.
 const productDetailCache = new Map();
 
+// Actual-sales-only version of the 5-week chart, for when the AI service can't produce the
+// predicted series: same week windows predictPeriodsForProducts uses (period 5 is the future
+// week, so its actual is null), with every predicted point null instead of a model value.
+function actualOnlyChart(referenceDate, sku) {
+  return [1, 2, 3, 4, 5].map((periodNum) => {
+    const end = dateOffset(referenceDate, (periodNum - 4) * 7);
+    const start = dateOffset(end, -6);
+    return {
+      name: `Week ${periodNum}`,
+      actual: periodNum === 5 ? null : Math.round(actualTotals(start, end, 'units', sku)),
+      predicted: null,
+    };
+  });
+}
+
+// Degraded product detail for when there's no AI forecast to show (service unreachable, or no
+// sales history for it to learn from yet). The product/stock data doesn't depend on the AI
+// service, so it must still be returned — erroring the whole response left the insight modal
+// with nothing but an error message. Forecast-derived fields are null (never fabricated), and
+// the restock recommendation is the static fallback, same as restockRecommendation's own
+// degraded mode. Shape matches the AI-up detail below, plus forecast/forecastAvailable/
+// forecastUnavailableReason so the client can explain the degraded state.
+function fallbackProductDetail(product, chart, reason) {
+  const explanation = fallbackExplanation(product);
+  const message = reason === 'no_sales_data'
+    ? `No sales history yet, so there's no AI forecast — showing the standard restock amount of ${explanation.recommendedQty} units.`
+    : `AI forecast temporarily unavailable — showing the standard restock amount of ${explanation.recommendedQty} units.`;
+  return {
+    sku: product.id,
+    name: product.name,
+    img: product.img,
+    category: product.category,
+    price: product.price,
+    stock: product.stock,
+    threshold: product.threshold,
+    chart,
+    forecast: null,
+    forecastAvailable: false,
+    forecastUnavailableReason: reason,
+    predictedNext7: null,
+    actualLast7: chart[3]?.actual ?? null,
+    pctChange: null,
+    trend: null,
+    daysOfStockLeft: null,
+    recommendation: {
+      recommendedQty: explanation.recommendedQty,
+      leadTimeDays: explanation.leadTimeDays,
+      usedFallback: true,
+      explanation,
+      message,
+    },
+  };
+}
+
 router.get('/product/:sku', async (req, res) => {
   const sku = req.params.sku;
   const product = db.prepare('SELECT id, name, img, category, price, stock, threshold FROM products WHERE id = ?').get(sku);
   if (!product) return res.status(404).json({ error: 'Unknown SKU' });
 
   const referenceDate = getReferenceDate();
-  if (!referenceDate) return res.status(404).json({ error: 'No sales data yet' });
+  if (!referenceDate) return res.json(fallbackProductDetail(product, [], 'no_sales_data'));
 
   const cacheKey = `${referenceDate}|${sku}`;
   const cachedDetail = productDetailCache.get(cacheKey);
@@ -105,8 +159,11 @@ router.get('/product/:sku', async (req, res) => {
   let periods, predictedByPeriodSku;
   try {
     ({ periods, predictedByPeriodSku } = await predictPeriodsForProducts([product], referenceDate, 7));
-  } catch (err) {
-    return res.status(502).json({ error: `AI forecast service unavailable: ${err.message}` });
+  } catch {
+    // AI down: degrade to stock data + actuals + static-fallback recommendation (not cached —
+    // a transient outage shouldn't stick for the rest of the simulated day). Going straight to
+    // fallbackExplanation also avoids a second doomed AI round-trip via getRecommendedRestockQty.
+    return res.json(fallbackProductDetail(product, actualOnlyChart(referenceDate, sku), 'ai_unavailable'));
   }
 
   const chart = periods.map(({ periodNum, start, end }) => {
@@ -155,6 +212,9 @@ router.get('/product/:sku', async (req, res) => {
     stock: product.stock,
     threshold: product.threshold,
     chart,
+    forecast: { predictedNext7, pctChange, trend, daysOfStockLeft },
+    forecastAvailable: true,
+    forecastUnavailableReason: null,
     predictedNext7,
     actualLast7,
     pctChange,
