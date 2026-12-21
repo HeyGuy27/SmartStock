@@ -25,6 +25,15 @@ describe('POST /api/inventory/:id/restock — AI-unavailable fallback path', () 
     // staticFallbackTarget(20) with a 10% buffer = 20 + 5 + ceil(2) = 27; recommendedQty = 27 - 10 = 17
     expect(res.body.restockMeta.recommendedQty).toBe(17);
     expect(res.body.stock).toBe(27); // 10 + 17 applied to the product
+    // Explanation breakdown reconciles with the same numbers
+    const ex = res.body.restockMeta.explanation;
+    expect(ex.usedFallback).toBe(true);
+    expect(ex.currentStock).toBe(10);
+    expect(ex.threshold).toBe(20);
+    expect(ex.bufferUnits).toBe(2);
+    expect(ex.targetStock).toBe(27);
+    expect(ex.recommendedQty).toBe(17);
+    expect(ex.summary).toContain('AI forecast unavailable');
   });
 
   it('returns 404 for a product that does not exist', async () => {

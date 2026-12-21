@@ -164,6 +164,7 @@ router.get('/product/:sku', async (req, res) => {
       recommendedQty: rec.recommendedQty,
       leadTimeDays: rec.leadTimeDays,
       usedFallback: rec.usedFallback,
+      explanation: rec.explanation ?? null,
       message,
     },
   };

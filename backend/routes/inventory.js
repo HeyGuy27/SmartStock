@@ -6,6 +6,7 @@ import {
   getRecommendedRestockQty,
   getRecommendedRestockQtyBatch,
   staticFallbackTarget,
+  fallbackExplanation,
 } from '../lib/restockRecommendation.js';
 import { requireRole } from '../middleware/auth.js';
 
@@ -18,6 +19,7 @@ function fallbackRecommendation(product) {
     recommendedQty: staticFallbackTarget(product.threshold) - product.stock,
     leadTimeDays: getLeadTimeDays(product.category),
     usedFallback: true,
+    explanation: fallbackExplanation(product),
   };
 }
 
@@ -173,7 +175,7 @@ router.post('/:id/restock', async (req, res) => {
   const updated = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
   res.json({
     ...updated,
-    restockMeta: { recommendedQty: restockAmount, leadTimeDays: rec.leadTimeDays, usedFallback: rec.usedFallback },
+    restockMeta: { recommendedQty: restockAmount, leadTimeDays: rec.leadTimeDays, usedFallback: rec.usedFallback, explanation: rec.explanation ?? null },
   });
 });
 
@@ -205,6 +207,7 @@ router.post('/restock-all', requireRole('admin'), async (req, res) => {
         orderQty: restockAmount,
         leadTimeDays: rec.leadTimeDays,
         usedFallback: rec.usedFallback,
+        explanation: rec.explanation ?? null,
         newStock,
       });
     }

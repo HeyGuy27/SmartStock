@@ -195,6 +195,11 @@ export default function ProductInsightModal({ sku, alertContext, onClose }) {
               <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800/40 rounded-xl p-4">
                 <p className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 mb-1">{t('productInsight.aiRecommendationLabel')}</p>
                 <p className="text-sm text-slate-700 dark:text-slate-200">{data.recommendation.message}</p>
+                {data.recommendation.explanation?.summary && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 pt-2 border-t border-blue-100 dark:border-blue-800/40">
+                    {data.recommendation.explanation.summary}
+                  </p>
+                )}
               </div>
             </>
           )}

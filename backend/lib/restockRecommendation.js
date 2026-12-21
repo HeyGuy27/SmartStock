@@ -23,6 +23,78 @@ export function staticFallbackTarget(threshold) {
   return threshold + 5 + Math.ceil((getRestockBufferPct() / 100) * threshold);
 }
 
+// Builds the human-verifiable breakdown behind a recommendation. Pure arithmetic, exported for
+// unit tests. The summary's numbers reconcile exactly: targetStock = threshold +
+// expectedDemandUnits + bufferUnits (AI path) or threshold + 5 + bufferUnits (fallback), and
+// recommendedQty = max(0, targetStock - currentStock). expectedDemandUnits is the forecast
+// rounded up; bufferUnits is whatever the buffered ceil adds on top of that, so the two always
+// sum to the exact demand component used in the target.
+export function buildRestockExplanation({ product, leadTimeDays, forecastHorizonDays, scaledDemand, bufferPct, usedFallback }) {
+  const base = {
+    currentStock: product.stock,
+    threshold: product.threshold,
+    leadTimeDays,
+    bufferPct,
+    usedFallback,
+  };
+
+  if (usedFallback) {
+    const bufferUnits = Math.ceil((bufferPct / 100) * product.threshold);
+    const targetStock = product.threshold + 5 + bufferUnits;
+    const recommendedQty = Math.max(0, targetStock - product.stock);
+    const summary = recommendedQty > 0
+      ? `AI forecast unavailable — static fallback: target ${targetStock} = threshold ${product.threshold} + 5 + ${bufferPct}% buffer (${bufferUnits}); stock ${product.stock}, so order ${targetStock} − ${product.stock} = ${recommendedQty}.`
+      : `AI forecast unavailable — static fallback: target ${targetStock} = threshold ${product.threshold} + 5 + ${bufferPct}% buffer (${bufferUnits}); stock ${product.stock} already covers it, no order needed.`;
+    return {
+      ...base,
+      forecastHorizonDays: null,
+      expectedDemandDuringLeadTime: null,
+      expectedDemandUnits: null,
+      bufferUnits,
+      targetStock,
+      recommendedQty,
+      summary,
+    };
+  }
+
+  const expectedDemandUnits = Math.ceil(scaledDemand);
+  const bufferedDemand = Math.ceil(scaledDemand * (1 + bufferPct / 100));
+  const bufferUnits = bufferedDemand - expectedDemandUnits;
+  const targetStock = product.threshold + bufferedDemand;
+  const recommendedQty = Math.max(0, targetStock - product.stock);
+  const demandRounded = Math.round(scaledDemand * 10) / 10;
+  const scalingNote = forecastHorizonDays < leadTimeDays
+    ? ` (${forecastHorizonDays}-day forecast scaled to the ${leadTimeDays}-day lead time)`
+    : '';
+  const breakdown = `target ${targetStock} = threshold floor ${product.threshold} + expected demand ${expectedDemandUnits} (${demandRounded} forecast over ${leadTimeDays}-day lead time${scalingNote}, rounded up) + ${bufferPct}% buffer (${bufferUnits})`;
+  const summary = recommendedQty > 0
+    ? `Order ${recommendedQty}: ${breakdown}; stock ${product.stock}, so order ${targetStock} − ${product.stock} = ${recommendedQty}.`
+    : `No order needed: ${breakdown}; stock ${product.stock} already covers the target.`;
+  return {
+    ...base,
+    forecastHorizonDays,
+    expectedDemandDuringLeadTime: demandRounded,
+    expectedDemandUnits,
+    bufferUnits,
+    targetStock,
+    recommendedQty,
+    summary,
+  };
+}
+
+// Explanation for call sites that skip the AI entirely (no sales history yet) and go straight to
+// the static formula — same shape as the batch fallback path.
+export function fallbackExplanation(product) {
+  return buildRestockExplanation({
+    product,
+    leadTimeDays: getLeadTimeDays(product.category),
+    forecastHorizonDays: null,
+    scaledDemand: null,
+    bufferPct: getRestockBufferPct(),
+    usedFallback: true,
+  });
+}
+
 // Self-invalidating cache so a same-day recommendation for the same SKU is never fetched twice
 // from the AI service, regardless of which call site (simulator, quick restock, global restock,
 // per-product insight) asked for it first. Keyed on windowDays too, but since every bucket is
@@ -90,6 +162,10 @@ export async function getRecommendedRestockQtyBatch(products, referenceDate, { t
             leadTimeDays,
             expectedDemandDuringLeadTime: null,
             usedFallback: true,
+            explanation: buildRestockExplanation({
+              product: p, leadTimeDays, forecastHorizonDays: horizon,
+              scaledDemand: null, bufferPct, usedFallback: true,
+            }),
           });
           return;
         }
@@ -100,6 +176,10 @@ export async function getRecommendedRestockQtyBatch(products, referenceDate, { t
           leadTimeDays,
           expectedDemandDuringLeadTime: scaledDemand,
           usedFallback: false,
+          explanation: buildRestockExplanation({
+            product: p, leadTimeDays, forecastHorizonDays: horizon,
+            scaledDemand, bufferPct, usedFallback: false,
+          }),
         });
       });
     })
