@@ -1,0 +1,17 @@
+.git
+.github
+docs
+**/node_modules
+**/dist
+**/__pycache__
+**/*.pyc
+**/.venv
+**/venv
+.env
+backend/.env
+backend/db/smartstock.db
+backend/db/smartstock.db-shm
+backend/db/smartstock.db-wal
+backend/db/*.bak*
+backend/tests
+*.md

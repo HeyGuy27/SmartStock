@@ -1,0 +1,38 @@
+# SmartStock AI forecast service (FastAPI + XGBoost).
+# Build context is the repo root: the service imports jewish_holidays.py and
+# train_model.py from ai_traning/, one level above ai-service/.
+FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+COPY ai_traning/ai-service/requirements.txt ./ai_traning/ai-service/requirements.txt
+RUN pip install --no-cache-dir -r ai_traning/ai-service/requirements.txt
+
+# Only what the service needs at runtime. The layout is preserved because
+# ai-service/main.py resolves the model/encoders relative to its own directory,
+# and train_model.py resolves the live DB as ../backend/db/smartstock.db
+# (docker-compose mounts the shared data volume at /app/backend/db for /retrain).
+COPY ai_traning/ai-service/main.py ./ai_traning/ai-service/main.py
+COPY ai_traning/jewish_holidays.py ai_traning/train_model.py \
+     ai_traning/smartstock_xgb_model.json ai_traning/encoders.json \
+     ./ai_traning/
+
+# Non-root user, uid 1000 to match the app image's `node` user: both containers
+# share the SQLite volume, and /retrain needs write access to its WAL files.
+# /app/ai_traning must also be writable: /retrain rewrites the model and encoders
+# in place (they reset to the image versions when the container is recreated).
+RUN useradd --create-home --uid 1000 appuser \
+ && mkdir -p /app/backend/db \
+ && chown -R appuser:appuser /app
+USER appuser
+
+WORKDIR /app/ai_traning/ai-service
+EXPOSE 8000
+HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=5 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"
+
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -1,6 +1,8 @@
 # Running SmartStock locally
 
-Three services, three terminals. Requires Node 18+ and Python 3.10+ (this machine has Node 22 and Python 3.14).
+**Recommended: Docker.** From the repo root, `docker compose up --build` starts the app and the AI forecast service together, seeds demo data on first run, and serves everything at http://localhost:4000. See the Quick start section in [`README.md`](README.md#quick-start-docker). Atlas/Ollama still runs on the host as described below.
+
+The rest of this file is the manual path: three services, three terminals. Requires Node 18+ and Python 3.10+ (this machine has Node 22 and Python 3.14).
 
 All paths below are relative to this repo's root (`final_ui/SmartStock/`).
 
