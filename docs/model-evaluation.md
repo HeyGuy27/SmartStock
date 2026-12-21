@@ -11,7 +11,8 @@ reproduces every number below.
 
 - Source: `ai_traning/smartstock_historical_data.csv` — 54,825 rows,
   2024-05-20 to 2026-05-20, 75 SKUs in 3 categories (Accessories,
-  Electronics, Lifestyles; 25 SKUs each), mean 5.51 units/day/SKU.
+  Electronics, Lifestyles; 25 SKUs each), mean 1.57 units/day/SKU (calibrated to a single retail store:
+  ~118 units/day across 75 SKUs).
 - This is **simulated data** from the project's demand generator, not real
   sales. Results show the model learns the generator's patterns (weekend,
   promotion, and Jewish-holiday demand windows) better than the baselines;
@@ -45,7 +46,7 @@ reproduces every number below.
 - Baselines: `lag_7` (same weekday last week), `rolling_mean_14` (mean of the
   previous 14 days), and per-SKU mean over the training period.
 - Metrics: MAE and RMSE in units/day, and WAPE (total absolute error ÷ total
-  actual units). WAPE is used instead of MAPE because 10.1% of rows have
+  actual units). WAPE is used instead of MAPE because 33.4% of rows have
   zero sales, where MAPE is undefined/explosive.
 - A 3-fold expanding-window backtest (train up to 70/80/90% of the timeline,
   test on the next 10% each time) checks the single split is not a fluke.
@@ -53,58 +54,64 @@ reproduces every number below.
 
 ## Results
 
-### Overall (test period 2025-12-31 to 2026-05-20, mean actual 5.47 units/day/SKU)
+### Overall (test period 2025-12-31 to 2026-05-20, mean actual 1.57 units/day/SKU)
 
 | Method | MAE | RMSE | WAPE |
 | --- | ---: | ---: | ---: |
-| **XGBoost (model)** | **1.908** | **2.829** | **34.86%** |
-| Baseline: per-SKU train mean | 2.296 | 3.671 | 41.96% |
-| Baseline: rolling_mean_14 | 2.304 | 3.660 | 42.11% |
-| Baseline: lag_7 | 3.005 | 4.754 | 54.92% |
+| **XGBoost (model)** | **0.974** | **1.324** | **62.23%** |
+| Baseline: per-SKU train mean | 1.040 | 1.435 | 66.47% |
+| Baseline: rolling_mean_14 | 1.053 | 1.458 | 67.25% |
+| Baseline: lag_7 | 1.329 | 1.944 | 84.89% |
 
-The model's MAE is **16.9% lower** than the best baseline.
+The model's MAE is **6.4% lower** than the best baseline.
 
 ### Per category (MAE / WAPE)
 
 | Category | XGBoost | lag_7 | rolling_mean_14 | per-SKU mean |
 | --- | ---: | ---: | ---: | ---: |
-| Accessories | **1.926 / 36.56%** | 3.014 / 57.20% | 2.278 / 43.23% | 2.257 / 42.83% |
-| Electronics | **2.293 / 30.30%** | 3.740 / 49.43% | 2.914 / 38.52% | 2.932 / 38.75% |
-| Lifestyles | **1.504 / 42.01%** | 2.261 / 63.17% | 1.720 / 48.05% | 1.700 / 47.48% |
+| Accessories | **0.968 / 65.10%** | 1.361 / 91.60% | 1.047 / 70.46% | 1.039 / 69.90% |
+| Electronics | **0.921 / 62.60%** | 1.219 / 82.85% | 0.983 / 66.86% | 0.973 / 66.14% |
+| Lifestyles | **1.034 / 59.47%** | 1.406 / 80.88% | 1.127 / 64.83% | 1.110 / 63.81% |
 
 ### Walk-forward backtest (average of 3 folds)
 
 | Method | MAE | RMSE | WAPE |
 | --- | ---: | ---: | ---: |
-| **XGBoost (model)** | **1.940** | **2.827** | **33.78%** |
-| Baseline: per-SKU train mean | 2.387 | 3.883 | 41.42% |
-| Baseline: rolling_mean_14 | 2.406 | 3.808 | 41.72% |
-| Baseline: lag_7 | 3.141 | 4.956 | 54.49% |
+| **XGBoost (model)** | **1.004** | **1.369** | **61.49%** |
+| Baseline: per-SKU train mean | 1.067 | 1.491 | 65.36% |
+| Baseline: rolling_mean_14 | 1.085 | 1.507 | 66.40% |
+| Baseline: lag_7 | 1.374 | 2.007 | 83.99% |
 
-Per fold, XGBoost MAE was 2.013 / 1.783 / 2.023 against a best-baseline MAE
-of 2.572 / 2.079 / 2.506 — it wins every fold, so the headline split is not
+Per fold, XGBoost MAE was 1.061 / 0.921 / 1.029 against a best-baseline MAE
+of 1.121 / 0.977 / 1.103 — it wins every fold, so the headline split is not
 cherry-picked.
 
 ### Supplementary: excluding stockout rows from the test set
 
 | Method | MAE | RMSE | WAPE |
 | --- | ---: | ---: | ---: |
-| **XGBoost (model)** | **1.826** | **2.555** | **32.69%** |
-| Baseline: per-SKU train mean | 2.224 | 3.540 | 39.82% |
-| Baseline: rolling_mean_14 | 2.233 | 3.525 | 39.98% |
-| Baseline: lag_7 | 2.953 | 4.665 | 52.86% |
+| **XGBoost (model)** | **0.964** | **1.311** | **60.35%** |
+| Baseline: per-SKU train mean | 1.033 | 1.427 | 64.64% |
+| Baseline: rolling_mean_14 | 1.045 | 1.448 | 65.38% |
+| Baseline: lag_7 | 1.324 | 1.929 | 82.88% |
 
 ## Interpretation
 
 - The model beats every baseline overall, in every category, and in every
   backtest fold. The margin over the best baseline is consistent
-  (~15–22% MAE reduction per fold), not a one-period artifact.
+  (~5–7% MAE reduction per fold), not a one-period artifact. At this
+  calibrated single-store volume (~1.6 units/day/SKU) daily counts are
+  mostly Poisson noise, which compresses the achievable margin — an earlier,
+  unrealistically high-volume version of this dataset showed a larger gap
+  for that reason alone.
 - `lag_7` is by far the weakest baseline: daily demand is noisy, so copying
   last week copies last week's noise. Averaging baselines (rolling mean,
   per-SKU mean) are much stronger, which is the honest bar to clear.
-- Electronics has the highest MAE but the lowest WAPE (higher volumes);
-  Lifestyles is the reverse. Judging categories by MAE alone would mislead.
-- WAPE around 35% is still a large error in absolute terms. On simulated
+- Judging categories by MAE alone would mislead: MAE tracks each
+  category's volume, WAPE normalizes it.
+- WAPE around 62% is a large error in absolute terms, expected when the
+  mean is ~1.6 units/day: predicting a Poisson count that small is
+  intrinsically noisy, for the baselines even more than the model. On simulated
   data with strong built-in seasonal multipliers, part of that is irreducible
   daily randomness in the generator; part may be model headroom (no tuning
   was done for this evaluation — production hyperparameters were used as-is).

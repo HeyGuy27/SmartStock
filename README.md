@@ -100,12 +100,12 @@ Measured against simple baselines on a time-based split (train first 80%, test l
 
 | Method | MAE | RMSE | WAPE |
 | --- | ---: | ---: | ---: |
-| **XGBoost** | **1.91** | **2.83** | **34.9%** |
-| Per-SKU historical mean | 2.30 | 3.67 | 42.0% |
-| 14-day rolling mean | 2.30 | 3.66 | 42.1% |
-| Same day last week (lag 7) | 3.01 | 4.75 | 54.9% |
+| **XGBoost** | **0.97** | **1.32** | **62.2%** |
+| Per-SKU historical mean | 1.04 | 1.44 | 66.5% |
+| 14-day rolling mean | 1.05 | 1.46 | 67.3% |
+| Same day last week (lag 7) | 1.33 | 1.94 | 84.9% |
 
-The model's MAE is ~17% below the best baseline, and it wins in every category and every backtest fold. Note: the historical data is simulated, so this shows the model beats naive forecasting on that data — not a claim about accuracy in a real store.
+The model's MAE is ~6% below the best baseline, and it wins in every category and every backtest fold. Note: the historical data is simulated, so this shows the model beats naive forecasting on that data — not a claim about accuracy in a real store.
 
 ## Tech stack
 

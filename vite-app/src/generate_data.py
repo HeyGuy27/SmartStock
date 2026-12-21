@@ -99,10 +99,16 @@ START_DATE = datetime(2024, 5, 20)
 END_DATE = datetime(2026, 5, 20)
 date_range = pd.date_range(start=START_DATE, end=END_DATE, freq='D')
 
-# Assign a random baseline daily demand for each item
+# Fixed seed so the historical dataset is reproducible.
+np.random.seed(42)
+random.seed(42)
+
+# Assign a random baseline daily demand for each item. Prices are in ILS.
+# Calibrated for a single retail store: most SKUs sell well under 2/day, a few
+# popular ones up to ~4.5/day — roughly 120 units/day across 75 SKUs, not 400+.
 for item in items_data:
-    # Most items sell 1-5 units/day, some popular ones 5-15
-    item['baseline_demand'] = np.random.choice([np.random.randint(1, 6), np.random.randint(5, 16)], p=[0.8, 0.2])
+    item['baseline_demand'] = np.random.choice(
+        [np.random.uniform(0.3, 1.5), np.random.uniform(1.5, 4.5)], p=[0.8, 0.2])
 
 all_records = []
 
