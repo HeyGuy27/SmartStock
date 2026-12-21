@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import db from '../db/connection.js';
+import { validateBodyObject, validateEmail, validateString, firstError } from '../lib/validate.js';
 
 const router = Router();
 const ALLOWED_ROLES = ['admin', 'worker'];
@@ -15,16 +16,17 @@ router.get('/', (req, res) => {
 });
 
 router.post('/', (req, res) => {
+  const err = firstError(
+    validateBodyObject(req.body),
+    validateString(req.body?.name, 'name', { required: true, maxLength: 100 }),
+    validateEmail(req.body?.email, 'email', { required: true }),
+    validateString(req.body?.password, 'password', { required: true, maxLength: 200, minLength: 8 })
+  );
+  if (err) return res.status(400).json({ error: err });
   const { name, email, password, role } = req.body;
 
-  if (!name || !email || !password) {
-    return res.status(400).json({ error: 'name, email, and password are required' });
-  }
   if (!ALLOWED_ROLES.includes(role)) {
     return res.status(400).json({ error: `role must be one of: ${ALLOWED_ROLES.join(', ')}` });
-  }
-  if (password.length < 8) {
-    return res.status(400).json({ error: 'Password must be at least 8 characters' });
   }
 
   const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);

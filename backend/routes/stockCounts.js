@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { validateBodyObject, validateString, firstError } from '../lib/validate.js';
 import db from '../db/connection.js';
 import { getReferenceDate } from '../lib/demandForecast.js';
 import { severityFor } from '../lib/shrinkageDetection.js';
@@ -40,9 +41,17 @@ const resetBaseline = db.prepare(`
 // runShrinkageDetection()'s next tick, and no minimum-gap noise gate — a confirmed 1-unit loss is
 // still a real, confirmed loss).
 router.post('/', (req, res) => {
+  const err = firstError(validateBodyObject(req.body), validateString(req.body?.note, 'note', { maxLength: 500 }));
+  if (err) return res.status(400).json({ error: err });
   const { counts, note } = req.body;
-  if (!Array.isArray(counts) || counts.length === 0) {
-    return res.status(400).json({ error: 'counts (non-empty array) is required' });
+  if (!Array.isArray(counts) || counts.length === 0 || counts.length > 500) {
+    return res.status(400).json({ error: 'counts (non-empty array, max 500) is required' });
+  }
+  for (const entry of counts) {
+    if (!entry || typeof entry.sku !== 'string' || !entry.sku || entry.sku.length > 64 ||
+        !Number.isInteger(Number(entry.countedStock)) || Number(entry.countedStock) < 0 || Number(entry.countedStock) > 1_000_000) {
+      return res.status(400).json({ error: 'each count needs a sku and countedStock (integer 0..1000000)' });
+    }
   }
 
   // Must use SELECT *, not "SELECT current_date FROM ..." — SQLite treats a bare, unquoted

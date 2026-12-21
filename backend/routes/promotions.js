@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { validateBodyObject, validateString, validateStringArray, firstError } from '../lib/validate.js';
 import db from '../db/connection.js';
 import { requireRole } from '../middleware/auth.js';
 import { getReferenceDate, computeForecastsForProducts } from '../lib/demandForecast.js';
@@ -148,8 +149,18 @@ router.get('/ai-recommendations', async (req, res) => {
 // Creates one promotions row per SKU (sharing campaignName/created_at). Replaces any existing
 // active promo on that SKU rather than stacking — one discount per product at a time.
 router.post('/apply', (req, res) => {
+  const err = firstError(
+    validateBodyObject(req.body),
+    validateStringArray(req.body?.skus, 'skus', { required: true, maxItems: 500, maxLength: 64 }),
+    validateString(req.body?.campaignName, 'campaignName', { maxLength: 200 }),
+    validateString(req.body?.endsOn, 'endsOn', { maxLength: 10 }),
+    validateString(req.body?.source, 'source', { maxLength: 50 })
+  );
+  if (err) return res.status(400).json({ error: err });
+  if (req.body.endsOn !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(req.body.endsOn)) {
+    return res.status(400).json({ error: 'endsOn must be a YYYY-MM-DD date' });
+  }
   const { skus, campaignName, discountPct, endsOn, source } = req.body;
-  if (!Array.isArray(skus) || skus.length === 0) return res.status(400).json({ error: 'skus (non-empty array) is required' });
   const pct = Number(discountPct);
   if (!pct || pct <= 0 || pct >= 100) return res.status(400).json({ error: 'discountPct must be between 0 and 100' });
 

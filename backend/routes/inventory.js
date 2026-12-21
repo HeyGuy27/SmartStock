@@ -9,6 +9,10 @@ import {
   fallbackExplanation,
 } from '../lib/restockRecommendation.js';
 import { requireRole } from '../middleware/auth.js';
+import { validateBodyObject, validateString, validateNumber, firstError } from '../lib/validate.js';
+
+const MAX_STOCK = 1_000_000;
+const MAX_PRICE = 10_000_000;
 
 const router = Router();
 
@@ -46,11 +50,19 @@ router.get('/', (req, res) => {
 });
 
 router.post('/', (req, res) => {
+  const err = firstError(
+    validateBodyObject(req.body),
+    validateString(req.body?.id, 'id', { required: true, maxLength: 64 }),
+    validateString(req.body?.name, 'name', { required: true, maxLength: 200 }),
+    validateString(req.body?.category, 'category', { required: true, maxLength: 100 }),
+    validateNumber(req.body?.price, 'price', { min: 0, max: MAX_PRICE }),
+    validateNumber(req.body?.stock, 'stock', { min: 0, max: MAX_STOCK, integer: true }),
+    validateNumber(req.body?.threshold, 'threshold', { min: 0, max: MAX_STOCK, integer: true }),
+    validateString(req.body?.img, 'img', { maxLength: 500 }),
+    validateString(req.body?.hebrewName, 'hebrewName', { maxLength: 200 })
+  );
+  if (err) return res.status(400).json({ error: err });
   const { id, name, category, price, stock, threshold, img, hebrewName } = req.body;
-
-  if (!id || !name || !category) {
-    return res.status(400).json({ error: 'id, name, and category are required' });
-  }
 
   if (!db.prepare('SELECT 1 FROM categories WHERE name = ?').get(category)) {
     return res.status(400).json({ error: `Category "${category}" does not exist` });
@@ -103,7 +115,29 @@ router.patch('/:id', (req, res) => {
     return res.status(404).json({ error: `Product ${id} not found` });
   }
 
-  const { hebrewName, ...rest } = req.body;
+  const err = firstError(
+    validateBodyObject(req.body),
+    validateString(req.body?.name, 'name', { maxLength: 200 }),
+    validateString(req.body?.category, 'category', { maxLength: 100 }),
+    validateNumber(req.body?.price, 'price', { min: 0, max: MAX_PRICE }),
+    validateNumber(req.body?.stock, 'stock', { min: 0, max: MAX_STOCK, integer: true }),
+    validateNumber(req.body?.threshold, 'threshold', { min: 0, max: MAX_STOCK, integer: true }),
+    validateString(req.body?.img, 'img', { maxLength: 500 }),
+    validateString(req.body?.hebrewName, 'hebrewName', { maxLength: 200 }),
+    validateString(req.body?.decreaseReason, 'decreaseReason', { maxLength: 50 }),
+    validateString(req.body?.decreaseNote, 'decreaseNote', { maxLength: 500 })
+  );
+  if (err) return res.status(400).json({ error: err });
+
+  // Whitelist editable fields — never spread the raw body into the row (mass assignment
+  // would let a client rewrite id/cost/revenue fields).
+  const { hebrewName } = req.body;
+  const rest = {};
+  for (const field of ['name', 'category', 'price', 'stock', 'threshold', 'img']) {
+    if (req.body[field] !== undefined) {
+      rest[field] = ['price', 'stock', 'threshold'].includes(field) ? Number(req.body[field]) : req.body[field];
+    }
+  }
   const updated = {
     ...existing,
     ...rest,
