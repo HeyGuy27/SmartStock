@@ -6,6 +6,8 @@ SmartStock is a full-stack retail inventory platform: a real backend and databas
 
 _Originally built as a final project with [yalior](https://github.com/yalior)._
 
+**Live demo:** https://smartstock-bwn8.onrender.com (free tier — first load after idle can take about a minute)
+
 ## Quick start (Docker)
 
 One command brings up the app and the AI forecast service, with demo data seeded automatically on first run:

@@ -30,7 +30,7 @@ services:
         value: /data/smartstock.db
       # Public URL of the AI service (see note above about the hostname).
       - key: AI_SERVICE_URL
-        value: https://smartstock-ai.onrender.com
+        value: https://smartstock-ai-9ik3.onrender.com
       - key: AI_SHARED_SECRET
         fromService:
           name: smartstock-ai
