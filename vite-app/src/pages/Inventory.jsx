@@ -250,12 +250,12 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
   // Determine Status Badge
   const getStatusBadge = (stock, threshold) => {
     if (stock === 0) {
-      return <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700 border border-red-200">{t('status.outOfStock')}</span>;
+      return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap bg-[#fdecec] text-[#c62f2f]">{t('status.outOfStock')}</span>;
     }
     if (stock < threshold) {
-      return <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-100 text-orange-700 border border-orange-200">{t('status.lowStock')}</span>;
+      return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap bg-[#fdf3e0] text-[#b54708]">{t('status.lowStock')}</span>;
     }
-    return <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700 border border-green-200">{t('status.inStock')}</span>;
+    return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap bg-[#e5f6ee] text-[#1e9e6a]">{t('status.inStock')}</span>;
   };
 
   // Currency Formatter Helper (price may arrive as a numeric value from the API or a legacy '$120.00' string)
@@ -294,7 +294,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
   return (
     <>
       {/* Main Content */}
-      <main className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#F3F4F6] dark:bg-slate-900 transition-colors duration-300">
+      <main className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#ECEEF5] dark:bg-slate-900 transition-colors duration-300">
         <Header pageTitleSearchPlaceholder={t('header.searchPlaceholder')} />
         {actionError && (
           <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-200 text-sm font-semibold px-6 py-2 text-center flex items-center justify-between">
@@ -309,25 +309,25 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
           {/* Action Bar */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-[#1e3a8a] dark:text-blue-400 flex items-center gap-3">
+              <h1 className="text-2xl font-semibold tracking-tight text-[#232633] dark:text-slate-100 flex items-center gap-3">
                 {t('actionBar.title')}
-                <span className="bg-blue-100 dark:bg-blue-900/40 text-[#1e3a8a] dark:text-blue-300 text-sm px-2.5 py-0.5 rounded-full font-bold">
+                <span className="bg-[#eef0ff] dark:bg-indigo-900/40 text-[#4f5bff] dark:text-indigo-300 text-xs px-2.5 py-0.5 rounded-full font-semibold">
                   {t('actionBar.itemCount', { count: inventoryData.length })}
                 </span>
               </h1>
-              <p className="text-slate-500 dark:text-slate-400 mt-1 text-sm">{t('actionBar.subtitle')}</p>
+              <p className="text-[#6f7494] dark:text-slate-400 mt-1 text-sm">{t('actionBar.subtitle')}</p>
             </div>
 
             <div className="flex items-center gap-3 w-full sm:w-auto">
               <button
                 onClick={() => setIsImportModalOpen(true)}
-                className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm inline-flex items-center gap-2 whitespace-nowrap"
+                className="ss-btn-ghost px-4 py-2 text-sm inline-flex items-center gap-2 whitespace-nowrap"
               >
                 <Upload size={16} /> {t('actionBar.importCsv')}
               </button>
               <button
                 onClick={() => setIsAddModalOpen(true)}
-                className="bg-[#f97316] hover:bg-[#ea580c] text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm inline-flex items-center gap-2 whitespace-nowrap"
+                className="ss-btn-primary px-5 py-2.5 text-sm inline-flex items-center gap-2 whitespace-nowrap"
               >
                 <Plus size={16} /> {t('actionBar.addProduct')}
               </button>
@@ -337,7 +337,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
           {/* Live Activity Row */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Live Sales Feed */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5">
+            <div className="ss-card p-5">
               <div className="flex items-center justify-between mb-1">
                 <h3 className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
                   <ShoppingCart className="w-5 h-5 text-green-500" /> {t('liveSalesFeed.title')}
@@ -377,7 +377,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
             </div>
 
             {/* Recent Restocks */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5">
+            <div className="ss-card p-5">
               <div className="flex items-center justify-between mb-1">
                 <h3 className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
                   <PackagePlus className="w-5 h-5 text-teal-500" /> {t('recentRestocks.title')}
@@ -400,8 +400,28 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
             </div>
           </div>
 
+          {/* Stock-status filter tabs (same state as the select below) */}
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('filters.stockStatusLabel')}>
+            {[
+              { value: 'All', label: t('filters.all') },
+              { value: 'Low Stock', label: t('status.lowStock') },
+              { value: 'Out of Stock', label: t('status.outOfStock') },
+              { value: 'In Stock', label: t('status.inStock') },
+            ].map(tab => (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => setStockStatusFilter(tab.value)}
+                aria-pressed={stockStatusFilter === tab.value}
+                className={`rounded-full px-4 py-1.5 text-[13px] transition-colors cursor-pointer ${stockStatusFilter === tab.value ? 'bg-[#232633] text-white font-semibold border border-[#232633]' : 'bg-transparent text-[#555a75] dark:text-slate-300 border border-[#d9dcef] dark:border-slate-600 hover:bg-white dark:hover:bg-slate-800'}`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
           {/* Filters Section */}
-          <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col md:flex-row gap-4 items-center transition-colors duration-300">
+          <div className="ss-card p-4 flex flex-col md:flex-row gap-4 items-center transition-colors duration-300">
             <div className="relative flex-1 w-full">
               <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={16} />
               <input
@@ -409,13 +429,13 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                 placeholder={t('filters.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2 ps-9 pe-4 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 transition-colors"
+                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2 ps-9 pe-4 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:border-[#232633] transition-colors"
               />
             </div>
             
             <button
               onClick={downloadCSV}
-              className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm inline-flex items-center gap-2 whitespace-nowrap"
+              className="ss-btn-ghost px-4 py-2 text-sm inline-flex items-center gap-2 whitespace-nowrap"
             >
               <Download size={16} /> {t('filters.downloadCsv')}
             </button>
@@ -427,7 +447,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
               <select
                 value={activeCategoryFilter}
                 onChange={(e) => setActiveCategoryFilter && setActiveCategoryFilter(e.target.value)}
-                className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 min-w-[140px] transition-colors"
+                className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:border-[#232633] min-w-[140px] transition-colors"
               >
                 <option value="All Categories">{t('filters.allCategories')}</option>
                 {categories.map((c) => <option key={c.name}>{c.name}</option>)}
@@ -435,7 +455,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
               <select
                 value={stockStatusFilter}
                 onChange={(e) => setStockStatusFilter(e.target.value)}
-                className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 min-w-[140px] transition-colors"
+                className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:border-[#232633] min-w-[140px] transition-colors"
               >
                 <option value="All">{t('filters.stockStatusLabel')}</option>
                 <option value="In Stock">{t('status.inStock')}</option>
@@ -446,11 +466,11 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
           </div>
 
           {/* Smart Product Table */}
-          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors duration-300">
+          <div className="ss-card overflow-hidden transition-colors duration-300">
             <div className="overflow-x-auto w-full">
               <table className="w-full text-start border-collapse min-w-[1000px]">
                 <thead>
-                  <tr className="bg-slate-50/80 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold text-xs uppercase tracking-wider">
+                  <tr className="border-b border-[#eef0f8] dark:border-slate-700 text-[#8b90b3] dark:text-slate-400 font-semibold text-[10.5px] uppercase tracking-[0.09em]">
                     <SortableTh label={t('table.columns.productInfo')} sortKey="name" activeSort={sortBy} activeDir={sortDir} onSort={handleSort} className="py-4 px-6 w-[40%]" />
                     <SortableTh label={t('table.columns.category')} sortKey="category" activeSort={sortBy} activeDir={sortDir} onSort={handleSort} className="py-4 px-6" />
                     <SortableTh label={t('table.columns.stockLevel')} sortKey="stock" activeSort={sortBy} activeDir={sortDir} onSort={handleSort} className="py-4 px-6" />
@@ -459,17 +479,17 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                     <th className="py-4 px-6 text-end">{t('table.columns.actions')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
+                <tbody className="divide-y divide-[#f2f3fa] dark:divide-slate-700/50">
                   {sortedData.map((item) => (
                     <tr
                       key={item.id}
                       onClick={() => setInsightSku(item.id)}
                       title={t('table.rowTitle')}
-                      className={`transition-colors duration-500 group cursor-pointer ${restockSuccess === item.id ? 'bg-green-50 dark:bg-green-900/20' : 'hover:bg-slate-50 dark:hover:bg-slate-700/30'}`}
+                      className={`transition-colors duration-500 group cursor-pointer ${restockSuccess === item.id ? 'bg-green-50 dark:bg-green-900/20' : 'hover:bg-[#f8f9fd] dark:hover:bg-slate-700/30'}`}
                     >
                       <td className="py-4 px-6">
                         <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-2xl shadow-sm border border-slate-200/50 dark:border-slate-600 shrink-0">
+                          <div className="w-10 h-10 rounded-[9px] bg-[#f0f1fa] dark:bg-slate-700 flex items-center justify-center text-xl shrink-0">
                             {item.img}
                           </div>
                           <div>
@@ -479,7 +499,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                         </div>
                       </td>
                       <td className="py-4 px-6">
-                        <span className={`inline-flex items-center justify-center px-2.5 py-1 text-xs font-semibold rounded-md border whitespace-nowrap ${categoryBadgeFor(item.category)}`}>
+                        <span className={`inline-flex items-center justify-center px-2.5 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap ${categoryBadgeFor(item.category)}`}>
                           {item.category}
                         </span>
                       </td>
@@ -609,7 +629,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                     value={newProduct.name}
                     onChange={(e) => setNewProduct(p => ({ ...p, name: e.target.value }))}
                     placeholder={t('addProduct.fields.productNamePlaceholder')}
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:border-[#232633]"
                   />
                 </div>
 
@@ -625,7 +645,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                       value={newProduct.hebrewName}
                       onChange={(e) => setNewProduct(p => ({ ...p, hebrewName: e.target.value }))}
                       placeholder={t('addProduct.fields.hebrewNamePlaceholder')}
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:border-[#232633]"
                     />
                     <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{t('addProduct.fields.hebrewNameHint')}</p>
                   </div>
@@ -639,7 +659,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                     value={newProduct.sku}
                     onChange={(e) => setNewProduct(p => ({ ...p, sku: e.target.value }))}
                     placeholder={t('addProduct.fields.skuPlaceholder')}
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm font-mono focus:outline-none focus:ring-2 focus:border-[#232633]"
                   />
                 </div>
 
@@ -649,7 +669,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                     required
                     value={newProduct.category}
                     onChange={(e) => setNewProduct(p => ({ ...p, category: e.target.value }))}
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:border-[#232633]"
                   >
                     <option value="">{t('addProduct.fields.categoryPlaceholder')}</option>
                     {categories.map((c) => <option key={c.name}>{c.name}</option>)}
@@ -661,7 +681,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                   <input
                     type="text"
                     placeholder={t('addProduct.fields.supplierPlaceholder')}
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:border-[#232633]"
                   />
                 </div>
 
@@ -675,7 +695,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                       value={newProduct.stock}
                       onChange={(e) => setNewProduct(p => ({ ...p, stock: e.target.value }))}
                       placeholder={t('addProduct.fields.initialStockPlaceholder')}
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:border-[#232633]"
                     />
                   </div>
                   <div>
@@ -700,7 +720,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                       value={newProduct.price}
                       onChange={(e) => setNewProduct(p => ({ ...p, price: e.target.value }))}
                       placeholder={t('addProduct.fields.unitPricePlaceholder')}
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:border-[#232633]"
                     />
                   </div>
                 </div>
@@ -719,7 +739,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
               <button
                 type="submit"
                 disabled={isSavingProduct}
-                className="bg-[#f97316] hover:bg-[#ea580c] disabled:opacity-60 disabled:cursor-not-allowed text-white px-6 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm inline-flex items-center gap-2"
+                className="ss-btn-primary px-6 py-2.5 text-sm inline-flex items-center gap-2"
               >
                 {isSavingProduct ? t('addProduct.saving') : t('addProduct.save')}
               </button>
@@ -819,7 +839,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                     required
                     value={editForm.name}
                     onChange={(e) => setEditForm(f => ({ ...f, name: e.target.value }))}
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:border-[#232633]"
                   />
                 </div>
                 {/* Hebrew name field is hidden per instructor guidance (2026-07-13) — the app is
@@ -834,7 +854,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                     value={editForm.hebrewName}
                     onChange={(e) => setEditForm(f => ({ ...f, hebrewName: e.target.value }))}
                     placeholder={t('editModal.fields.hebrewNamePlaceholder')}
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:border-[#232633]"
                   />
                   <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{t('editModal.fields.hebrewNameHint')}</p>
                 </div>
@@ -845,7 +865,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                     <select
                       value={editForm.category}
                       onChange={(e) => setEditForm(f => ({ ...f, category: e.target.value }))}
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:border-[#232633]"
                     >
                       {categories.map((c) => <option key={c.name}>{c.name}</option>)}
                     </select>
@@ -870,7 +890,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                       step="0.01"
                       value={editForm.price}
                       onChange={(e) => setEditForm(f => ({ ...f, price: e.target.value }))}
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 px-3 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:border-[#232633]"
                     />
                   </div>
                 </div>
@@ -886,7 +906,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                 <button
                   type="submit"
                   disabled={isSavingEdit}
-                  className="bg-[#1e3a8a] hover:bg-blue-800 disabled:opacity-60 disabled:cursor-not-allowed text-white px-6 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm"
+                  className="ss-btn-primary px-6 py-2.5 text-sm"
                 >
                   {isSavingEdit ? t('editModal.saving') : t('editModal.save')}
                 </button>

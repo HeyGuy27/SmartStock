@@ -71,7 +71,7 @@ export default function Settings({ currency, setCurrency, theme, setTheme, langu
   ];
 
   return (
-    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#F3F4F6] dark:bg-slate-900 relative transition-colors duration-300">
+    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#ECEEF5] dark:bg-slate-900 relative transition-colors duration-300">
       <Header />
 
       {/* Main Content Area */}
@@ -112,7 +112,7 @@ export default function Settings({ currency, setCurrency, theme, setTheme, langu
 
             {/* PROFILE TAB */}
             {activeTab === 'profile' && (
-              <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-200 dark:border-slate-700 animate-in fade-in duration-300">
+              <div className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-sm border border-slate-200 dark:border-slate-700 animate-in fade-in duration-300">
                 <h2 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-6 flex items-center gap-2">
                   <User className="w-6 h-6 text-blue-500" /> {t('profile.heading')}
                 </h2>
@@ -161,7 +161,7 @@ export default function Settings({ currency, setCurrency, theme, setTheme, langu
 
             {/* NOTIFICATIONS TAB */}
             {activeTab === 'notifications' && (
-              <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-200 dark:border-slate-700 animate-in fade-in duration-300">
+              <div className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-sm border border-slate-200 dark:border-slate-700 animate-in fade-in duration-300">
                 <h2 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-6 flex items-center gap-2">
                   <Bell className="w-6 h-6 text-orange-500" /> {t('notifications.heading')}
                 </h2>
@@ -194,7 +194,7 @@ export default function Settings({ currency, setCurrency, theme, setTheme, langu
 
             {/* DISPLAY TAB */}
             {activeTab === 'display' && (
-              <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-200 dark:border-slate-700 animate-in fade-in duration-300">
+              <div className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-sm border border-slate-200 dark:border-slate-700 animate-in fade-in duration-300">
                 <h2 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-6 flex items-center gap-2">
                   <Monitor className="w-6 h-6 text-teal-500" /> {t('display.heading')}
                 </h2>
@@ -333,7 +333,7 @@ export default function Settings({ currency, setCurrency, theme, setTheme, langu
 
             {/* SECURITY TAB */}
             {activeTab === 'security' && (
-              <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-200 dark:border-slate-700 animate-in fade-in duration-300">
+              <div className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-sm border border-slate-200 dark:border-slate-700 animate-in fade-in duration-300">
                 <h2 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-6 flex items-center gap-2">
                   <Shield className="w-6 h-6 text-red-500" /> {t('security.heading')}
                 </h2>

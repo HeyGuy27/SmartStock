@@ -53,18 +53,18 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadSt
           <div ref={draggableIconRef} className={`${showOnMobile ? '' : 'hidden lg:block'} fixed bottom-0 end-0 z-50 p-4 cursor-move`}>
             <button
               onClick={() => setIsOpen(true)}
-              className="bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-full shadow-lg shadow-blue-500/30 transition-transform transform hover:scale-105 flex items-center justify-center relative group"
+              className="bg-white dark:bg-slate-800 text-[#232633] dark:text-slate-100 ps-3 pe-4 py-2.5 rounded-full border border-[#e4e6f2] dark:border-slate-700 shadow-[0_8px_24px_rgba(45,50,100,0.14)] hover:bg-[#f8f9fd] dark:hover:bg-slate-700 transition-colors flex items-center gap-2 relative group cursor-pointer"
             >
-              <Bot size={28} />
+              <span className="w-6 h-6 rounded-full grid place-items-center shrink-0" style={{ background: 'conic-gradient(from 210deg, #4f5bff, #b9bdf5, #4f5bff)' }}><Bot size={14} className="text-white" /></span><span className="text-sm font-semibold">Atlas</span>
               {hasDeadStock ? (
                 <span className="absolute -top-1 -end-1 flex h-4 w-4">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-4 w-4 bg-red-500 border border-white dark:border-slate-900"></span>
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#e5484d] opacity-60"></span>
+                  <span className="relative inline-flex rounded-full h-4 w-4 bg-[#e5484d] border border-white dark:border-slate-900"></span>
                 </span>
               ) : (
                 <span className="absolute -top-1 -end-1 flex h-4 w-4">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-4 w-4 bg-blue-500"></span>
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#b9bdf5] opacity-70"></span>
+                  <span className="relative inline-flex rounded-full h-4 w-4 bg-[#4f5bff]"></span>
                 </span>
               )}
 
@@ -82,9 +82,9 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadSt
         const panelBody = (
           <>
             {/* Header */}
-            <div className={`chat-header ${isDesktop ? 'cursor-move' : ''} bg-gradient-to-r from-blue-600 to-indigo-700 p-4 flex items-center justify-between text-white`}>
+            <div className={`chat-header ${isDesktop ? 'cursor-move' : ''} bg-[#232633] p-4 flex items-center justify-between text-white`}>
               <div className="flex items-center gap-3">
-                <div className="bg-white/20 p-2 rounded-lg backdrop-blur-sm">
+                <div className="bg-white/10 p-2 rounded-full">
                   <Bot size={20} className="text-white" />
                 </div>
                 <div>

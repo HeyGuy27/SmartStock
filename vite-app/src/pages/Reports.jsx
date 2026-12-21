@@ -202,7 +202,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
   ];
 
   return (
-    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#F3F4F6] dark:bg-slate-900 transition-colors duration-300">
+    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#ECEEF5] dark:bg-slate-900 transition-colors duration-300">
       <Header />
 
       <div className="flex-1 overflow-auto p-8 space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
@@ -259,7 +259,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
 
             {/* KPIs Section */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-white dark:bg-slate-800 p-6 rounded-[28px] shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col group hover:shadow-md transition-all">
+              <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col group hover:shadow-md transition-all">
                 <div className="flex items-center justify-between mb-4">
                   <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 text-[#1e3a8a] dark:text-blue-300 rounded-2xl flex items-center justify-center">
                     <DollarSign className="w-6 h-6" />
@@ -270,7 +270,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                 <h3 className="text-3xl font-black text-slate-800 dark:text-slate-200">{formatMoney(Math.round(netRevenue))}</h3>
               </div>
 
-              <div className="bg-white dark:bg-slate-800 p-6 rounded-[28px] shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col group hover:shadow-md transition-all">
+              <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col group hover:shadow-md transition-all">
                 <div className="flex items-center justify-between mb-4">
                   <div className="w-12 h-12 bg-orange-100 dark:bg-orange-900/30 text-[#f97316] dark:text-orange-300 rounded-2xl flex items-center justify-center">
                     <ShoppingCart className="w-6 h-6" />
@@ -281,7 +281,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                 <h3 className="text-3xl font-black text-slate-800 dark:text-slate-200">{formatMoney(Math.round(avgOrderValue * 100) / 100)}</h3>
               </div>
 
-              <div className="bg-white dark:bg-slate-800 p-6 rounded-[28px] shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col group hover:shadow-md transition-all">
+              <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col group hover:shadow-md transition-all">
                 <div className="flex items-center justify-between mb-4">
                   <div className="w-12 h-12 bg-teal-100 dark:bg-teal-900/30 text-[#14b8a6] dark:text-teal-300 rounded-2xl flex items-center justify-center">
                     <Percent className="w-6 h-6" />
@@ -295,7 +295,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
             </div>
 
             {/* AI Insight Bar */}
-            <div className="bg-gradient-to-r from-[#1e3a8a] to-blue-800 rounded-[28px] p-6 text-white shadow-lg relative overflow-hidden">
+            <div className="bg-gradient-to-r from-[#1e3a8a] to-blue-800 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
               <div className="flex items-start gap-4 relative z-10">
                 <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center mt-1 shrink-0 backdrop-blur-sm">
                   <Sparkles className="w-6 h-6 text-blue-200" />
@@ -323,7 +323,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
 
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
               {/* Revenue vs Profit Chart */}
-              <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 p-8">
+              <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-8">
                 <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-6 flex justify-between items-center">
                   <span className="flex items-center gap-2">
                     {t('shared.revenueVsProfit')}
@@ -335,7 +335,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
               </div>
 
               {/* Profitability Table */}
-              <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
+              <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
                 <div className="p-8 border-b border-slate-50 dark:border-slate-700">
                   <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">{t('overview.table.title')}</h3>
                 </div>
@@ -413,7 +413,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
             {/* KPI Grid — most recent period vs the one before it */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
               {periodKpis.map((stat, i) => (
-                <div key={i} className={`${stat.color} rounded-[28px] p-6 text-white shadow-xl relative overflow-hidden group hover:translate-y-[-4px] transition-all`}>
+                <div key={i} className={`${stat.color} rounded-2xl p-6 text-white shadow-xl relative overflow-hidden group hover:translate-y-[-4px] transition-all`}>
                   <div className="relative z-10">
                     <p className="text-white/70 text-xs font-bold uppercase mb-1">{t(stat.titleKey)} {latestPeriod && `(${latestPeriod.label})`}</p>
                     <h3 className="text-3xl font-bold mb-2">{stat.value}</h3>
@@ -427,7 +427,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
             </div>
 
             {/* Chart */}
-            <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 p-8">
+            <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-8">
               <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-6 flex justify-between items-center">
                 <span className="flex items-center gap-2">
                   {t('shared.revenueVsProfit')}
@@ -439,7 +439,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
             </div>
 
             {/* Period Comparison Table */}
-            <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
+            <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
               <div className="p-8 border-b border-slate-50 dark:border-slate-700">
                 <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">{t('periods.table.title')}</h3>
               </div>
@@ -510,7 +510,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
             </div>
 
             {/* Chart */}
-            <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 p-8">
+            <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-8">
               <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-6 flex justify-between items-center">
                 <span className="flex items-center gap-2">
                   {t('rotation.chartTitle')}
@@ -522,7 +522,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
             </div>
 
             {/* Product Table */}
-            <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
+            <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
               <div className="p-8 border-b border-slate-50 dark:border-slate-700">
                 <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">
                   {t('rotation.table.title')} {rotationLatestPeriod && `(${rotationLatestPeriod.label})`}

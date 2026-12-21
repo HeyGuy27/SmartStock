@@ -113,7 +113,7 @@ const AtlasPage = ({ atlas }) => {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#F3F4F6] dark:bg-slate-900 transition-colors duration-300">
+    <div className="flex-1 flex flex-col h-dvh overflow-hidden bg-[#ECEEF5] dark:bg-slate-900 transition-colors duration-300">
       <Header />
       <div className="border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center justify-between px-6 py-3 max-w-[1075px] mx-auto">

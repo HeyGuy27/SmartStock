@@ -26,7 +26,8 @@
     "downloadCsv": "Download CSV",
     "label": "Filters:",
     "allCategories": "All Categories",
-    "stockStatusLabel": "Stock Status"
+    "stockStatusLabel": "Stock Status",
+    "all": "All"
   },
   "status": {
     "inStock": "In Stock",

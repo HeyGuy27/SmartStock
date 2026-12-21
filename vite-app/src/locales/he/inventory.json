@@ -26,7 +26,8 @@
     "downloadCsv": "הורדת CSV",
     "label": "מסננים:",
     "allCategories": "כל הקטגוריות",
-    "stockStatusLabel": "סטטוס מלאי"
+    "stockStatusLabel": "סטטוס מלאי",
+    "all": "הכול"
   },
   "status": {
     "inStock": "במלאי",
