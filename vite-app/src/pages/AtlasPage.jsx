@@ -4,6 +4,7 @@ import { Package, TrendingUp, DollarSign, ShieldAlert, Plus, ArrowLeft } from 'l
 import Header from '../components/Header';
 import AtlasMessageList from '../components/atlas/AtlasMessageList';
 import AtlasInputBar from '../components/atlas/AtlasInputBar';
+import RecentAtlasActions from '../components/atlas/RecentAtlasActions';
 import ProductInsightModal from '../components/ProductInsightModal';
 
 // Broad shortcut categories regrouping the 6 existing preset actions (see useAtlasChat's
@@ -196,6 +197,7 @@ const AtlasPage = ({ atlas }) => {
                 textSizeClass={textSizeClass}
               />
             </div>
+            <RecentAtlasActions />
           </div>
         ) : (
           <div className="flex flex-col h-full">

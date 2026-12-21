@@ -3,6 +3,8 @@ import { validateBodyObject, validateString, firstError } from '../lib/validate.
 import db from '../db/connection.js';
 import { getRecommendedRestockQty } from '../lib/restockRecommendation.js';
 import { getReferenceDate, computeForecastsForProducts } from '../lib/demandForecast.js';
+import { requireRole } from '../middleware/auth.js';
+import { recordAssistantAction, listAssistantActions, undoAssistantAction } from '../lib/assistantAudit.js';
 
 const router = Router();
 
@@ -595,16 +597,102 @@ router.post('/warm-up', async (req, res) => {
   res.json({ status: 'ok' });
 });
 
+// Before/after snapshots for the audit log. Write tools run through this server's own HTTP
+// routes, so snapshots bracket the call rather than sharing its transaction.
+function promoSnapshot(id) {
+  return id ? (db.prepare('SELECT * FROM promotions WHERE id = ?').get(id) ?? null) : null;
+}
+
+function captureBefore(toolCall) {
+  const args = toolCall.arguments || {};
+  switch (toolCall.name) {
+    case 'apply_promotion': {
+      const sku = resolveSku(args.sku);
+      const prior = db.prepare(`SELECT * FROM promotions WHERE sku_id = ? AND status = 'active'`).all(sku);
+      return { target: sku, before: { prior } };
+    }
+    case 'end_promotion': {
+      const sku = resolveSku(args.sku);
+      return { target: sku, before: { row: promoSnapshot(findPromotionId(sku, 'active')) } };
+    }
+    case 'reactivate_promotion':
+    case 'delete_promotion': {
+      const sku = resolveSku(args.sku);
+      return { target: sku, before: { row: promoSnapshot(findPromotionId(sku, 'ended')) } };
+    }
+    case 'trigger_restock': {
+      if (args.sku) {
+        const sku = resolveSku(args.sku);
+        const p = db.prepare('SELECT stock FROM products WHERE id = ?').get(sku);
+        return { target: sku, before: { items: [{ sku, stock: p.stock }] } };
+      }
+      const items = db.prepare('SELECT id as sku, stock FROM products WHERE stock < threshold').all();
+      return { target: 'all-below-threshold', before: { items } };
+    }
+    default:
+      return { target: null, before: null };
+  }
+}
+
+function captureAfter(toolCall, before, result) {
+  switch (toolCall.name) {
+    case 'apply_promotion':
+      return {
+        created: (result.createdIds || []).map((id) => promoSnapshot(id)).filter(Boolean),
+        prior: (before.prior || []).map((r) => promoSnapshot(r.id)).filter(Boolean),
+      };
+    case 'end_promotion':
+    case 'reactivate_promotion':
+      return { row: promoSnapshot(before.row?.id) };
+    case 'delete_promotion':
+      return { row: null };
+    case 'trigger_restock': {
+      const items = (before.items || []).map(({ sku }) => ({
+        sku,
+        stock: db.prepare('SELECT stock FROM products WHERE id = ?').get(sku)?.stock,
+      }));
+      return { items };
+    }
+    default:
+      return null;
+  }
+}
+
 router.post('/confirm', async (req, res) => {
   const { toolCall } = req.body;
   if (!toolCall?.name || !WRITE_TOOL_NAMES.has(toolCall.name)) {
     return res.status(400).json({ error: 'A valid write toolCall is required' });
   }
   try {
+    const { target, before } = captureBefore(toolCall);
     const result = await executeWriteTool(toolCall, req.headers.authorization);
-    res.json({ success: true, result });
+    const after = captureAfter(toolCall, before, result);
+    const auditId = recordAssistantAction({
+      user: req.user,
+      action: toolCall.name,
+      target,
+      summary: describeWriteToolCall(toolCall.name, toolCall.arguments || {}).replace(/\?$/, ''),
+      before,
+      after,
+    });
+    res.json({ success: true, result, auditId });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// Recent Atlas actions + undo. Admin-only, consistent with the write tools themselves
+// (promotions/restock-all already require admin via their own routes).
+router.get('/audit', requireRole('admin'), (req, res) => {
+  res.json({ actions: listAssistantActions(req.query.limit) });
+});
+
+router.post('/audit/:id/undo', requireRole('admin'), (req, res) => {
+  try {
+    const result = undoAssistantAction(Number(req.params.id), req.user);
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(err.status || 400).json({ success: false, error: err.message });
   }
 });
 

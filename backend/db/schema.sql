@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS assistant_audit_log;
 DROP TABLE IF EXISTS alerts;
 DROP TABLE IF EXISTS stock_baselines;
 DROP TABLE IF EXISTS activity_logs;
@@ -168,3 +169,21 @@ CREATE TABLE promotions (
   created_at    TEXT NOT NULL
 );
 CREATE INDEX idx_promotions_sku_status ON promotions(sku_id, status);
+
+-- Audit log for Atlas-initiated mutations, with before/after snapshots for undo
+-- (see backend/lib/assistantAudit.js).
+CREATE TABLE assistant_audit_log (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  created_at  TEXT NOT NULL,
+  user_id     INTEGER,
+  user_name   TEXT,
+  action      TEXT NOT NULL,
+  target      TEXT,
+  summary     TEXT,
+  before_json TEXT,
+  after_json  TEXT,
+  status      TEXT NOT NULL DEFAULT 'applied',
+  undone_at   TEXT,
+  undone_by   TEXT
+);
+CREATE INDEX idx_assistant_audit_created ON assistant_audit_log(created_at DESC);
