@@ -295,6 +295,12 @@ function App() {
             <button onClick={handleStopSimulation} className="underline hover:no-underline cursor-pointer">{t('banners.stop')}</button>
           </div>
         )}
+        {simulationStatus && !simulationStatus.is_running && currentPage !== 'settings' && (
+          <div className="bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 text-sm font-semibold px-6 py-2 text-center flex flex-wrap items-center justify-center gap-3">
+            {t('banners.simulationStopped')}
+            <button onClick={() => setCurrentPage('settings')} className="underline hover:no-underline cursor-pointer">{t('banners.openSettings')}</button>
+          </div>
+        )}
         <ErrorBoundary>
           {currentPage === 'dashboard' && <Dashboard inventoryData={inventoryData} salesDemandData={dynamicSalesData} setCurrentPage={setCurrentPage} handleGlobalRestock={handleGlobalRestock} isDemoMode={isDemoMode} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} chartMode={chartMode} setChartMode={setChartMode} chartPeriod={chartPeriod} setChartPeriod={setChartPeriod} isForecastLoading={isForecastLoading} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} serverAlerts={serverAlerts} />}
           {currentPage === 'atlas' && <AtlasPage atlas={atlasPageChat} />}
