@@ -24,6 +24,12 @@ Then open **http://localhost:4000** and log in with the demo account documented 
 
 Prefer running the services directly, without Docker? See [`RUN.md`](RUN.md).
 
+### Deploy your own demo (Render)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/HeyGuy27/SmartStock)
+
+The [`render.yaml`](render.yaml) Blueprint creates two free Docker web services (app + AI forecast service). Free-tier caveats: services sleep after ~15 minutes idle, so the first load after a sleep is slow, and the demo database resets on restart (no persistent disk on the free plan). Atlas/Ollama does not run on Render, so the assistant uses its keyword-matcher fallback there.
+
 ## Screenshots
 
 ### Dashboard
@@ -52,14 +58,22 @@ _Screenshots use simulation data._
 
 ## Architecture
 
-Four processes, one SQLite database:
+Four processes, one SQLite database. With Docker Compose the frontend build is served by the backend itself, so the whole stack is two containers plus the optional host-side assistant:
 
-```
-vite-app (React, :5173)  ──HTTP──►  backend (Express, :4000)  ──HTTP──►  ai-service (FastAPI/XGBoost, :8000)
-                                            │                                    │
-                                            └──────────► SQLite (smartstock.db) ◄┘
-                                            │
-                                            └──HTTP──► assistant-service (FastAPI + Ollama, :8100)
+```mermaid
+flowchart LR
+    Browser["Browser"] -->|"http://localhost:4000"| App
+
+    subgraph Compose["Docker Compose"]
+        App["app container<br/>Express backend :4000<br/>serves the built React frontend + REST API"]
+        AI["ai container<br/>FastAPI + XGBoost forecast service :8000<br/>(internal only)"]
+        DB[("SQLite<br/>named volume")]
+        App -->|"HTTP /predict, /retrain"| AI
+        App --> DB
+        AI -->|"reads live sales for /retrain"| DB
+    end
+
+    App -.->|"optional, host.docker.internal:8100"| Assistant["assistant-service on the host<br/>FastAPI + Ollama (Atlas)"]
 ```
 
 - **`vite-app/`** — React 19 + Vite frontend. 13 pages (Dashboard, Inventory, Sales Desk, Categories, Promotions, Reports, Alerts, Activity Logs, Inventory Counting, Admin, Settings, Atlas, Login), Tailwind CSS 4, Recharts, i18next (Hebrew/English).
@@ -126,3 +140,7 @@ Then open `http://localhost:5173`.
 - [AWS_NAVIGATION.md](AWS_NAVIGATION.md) — operating the live deployment
 - [use_case_diagram.md](use_case_diagram.md) / [class_diagram.md](class_diagram.md) — system diagrams
 - [vite-app/TODO.md](vite-app/TODO.md) — development history and roadmap
+
+## License
+
+[MIT](LICENSE)

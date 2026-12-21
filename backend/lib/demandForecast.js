@@ -1,6 +1,5 @@
 import db from '../db/connection.js';
-
-const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000';
+import { AI_SERVICE_URL, aiHeaders } from './aiClient.js';
 
 export function getReferenceDate() {
   const row = db.prepare('SELECT MAX(date) as maxDate FROM sales').get();
@@ -62,7 +61,7 @@ function rollingMean(historyMap, sku, date, windowDays) {
 export async function callPredict(items) {
   const aiRes = await fetch(`${AI_SERVICE_URL}/predict`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: aiHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ items }),
   });
   if (!aiRes.ok) throw new Error(`AI service returned ${aiRes.status}`);
