@@ -6,7 +6,8 @@
     "title": "Inventory List",
     "itemCount": "{{count}} items",
     "subtitle": "Manage, track, and update your product catalog.",
-    "addProduct": "Add Product"
+    "addProduct": "Add Product",
+    "importCsv": "Import CSV"
   },
   "liveSalesFeed": {
     "title": "Live Sales Feed",
@@ -109,5 +110,18 @@
     "cancel": "Cancel",
     "save": "Save Changes",
     "saving": "Saving..."
+  },
+  "importCsv": {
+    "title": "Import Products from CSV",
+    "description": "Upload a CSV file or paste its content. Existing SKUs are updated, new SKUs are created. Valid rows are imported even if some rows fail — errors are listed below. Max 1000 rows.",
+    "chooseFile": "Choose CSV file",
+    "downloadTemplate": "Download template",
+    "pastePlaceholder": "…or paste CSV content here",
+    "import": "Import",
+    "importing": "Importing...",
+    "close": "Close",
+    "readError": "Could not read the selected file.",
+    "resultSummary": "Done: {{created}} created, {{updated}} updated, {{failed}} failed.",
+    "rowError": "Row {{row}} ({{sku}}): {{error}}"
   }
 }
