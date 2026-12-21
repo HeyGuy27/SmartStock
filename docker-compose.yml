@@ -1,0 +1,73 @@
+# SmartStock — one-command local stack:
+#
+#   docker compose up --build     # then open http://localhost:4000
+#   docker compose down           # stop, keep the database volume
+#   docker compose down -v        # stop and delete the database (reseeds next start)
+#
+# Services:
+#   app  Express backend serving the built React frontend on :4000
+#   ai   FastAPI/XGBoost forecast service, internal only (the backend calls it;
+#        nothing else needs it, so its port is not published to the host)
+#
+# Atlas (the Ollama assistant) intentionally stays outside Compose: the models are
+# several GB and want the host GPU. If you run assistant-service on the host
+# (see RUN.md), the app reaches it via host.docker.internal:8100. Without it,
+# Atlas falls back to its keyword matcher and everything else works.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: smartstock-app
+    ports:
+      - "${APP_PORT:-4000}:4000"
+    environment:
+      PORT: "4000"
+      DB_PATH: /data/smartstock.db
+      # DEV-ONLY default so a fresh clone runs with zero setup. Set a real secret
+      # in a root .env (see .env.example) before exposing this beyond localhost.
+      JWT_SECRET: "${JWT_SECRET:-dev-only-change-me}"
+      JWT_EXPIRES_IN: "${JWT_EXPIRES_IN:-12h}"
+      AI_SERVICE_URL: http://ai:8000
+      ASSISTANT_SERVICE_URL: "${ASSISTANT_SERVICE_URL:-http://host.docker.internal:8100}"
+      ASSISTANT_SHARED_SECRET: "${ASSISTANT_SHARED_SECRET:-}"
+    extra_hosts:
+      # Lets the container reach assistant-service/Ollama running on the host,
+      # including on Linux where host.docker.internal is not defined by default.
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - smartstock-data:/data
+    depends_on:
+      ai:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 40s
+      retries: 5
+    restart: unless-stopped
+
+  ai:
+    build:
+      context: .
+      dockerfile: Dockerfile.ai
+    image: smartstock-ai
+    # No published port: only the app container talks to this service.
+    expose:
+      - "8000"
+    volumes:
+      # train_model.py reads the live DB from ../backend/db/smartstock.db for
+      # /retrain, so the shared data volume is mounted at that path here.
+      - smartstock-data:/app/backend/db
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  smartstock-data:

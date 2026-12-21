@@ -1,0 +1,2 @@
+# Root-level ignores (per-directory .gitignore files cover the rest)
+.env

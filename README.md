@@ -1,8 +1,28 @@
 # SmartStock — Intelligent Inventory Management System
 
+[![CI](https://github.com/HeyGuy27/SmartStock/actions/workflows/ci.yml/badge.svg)](https://github.com/HeyGuy27/SmartStock/actions/workflows/ci.yml)
+
 SmartStock is a full-stack retail inventory platform: a real backend and database, an AI demand-forecasting model, a live store simulator, and an LLM-powered assistant that can act on the system on the user's behalf. It's not a frontend prototype over mock data — every page reads and writes a real SQLite database through a real API.
 
 _Originally built as a final project with [yalior](https://github.com/yalior)._
+
+## Quick start (Docker)
+
+One command brings up the app and the AI forecast service, with demo data seeded automatically on first run:
+
+```bash
+docker compose up --build
+```
+
+Then open **http://localhost:4000** and log in with the demo account documented in [`RUN.md`](RUN.md#login).
+
+- Stop: `docker compose down` (the database volume is kept, so your data survives restarts)
+- Reset to pristine demo data: `docker compose down -v`, then `docker compose up`
+- Optional overrides (host port, a real `JWT_SECRET`): copy [`.env.example`](.env.example) to `.env`. The built-in secret is a dev-only default — set a real one before exposing the stack beyond localhost.
+- The AI forecast service is internal to the Compose network (only the backend calls it), so its port is not published to the host.
+- Atlas, the Ollama-powered assistant, stays outside Compose (multi-GB models, host GPU). Run `assistant-service` on the host as described in [`RUN.md`](RUN.md) and the app reaches it via `host.docker.internal:8100`; without it, Atlas falls back to its keyword matcher and everything else works.
+
+Prefer running the services directly, without Docker? See [`RUN.md`](RUN.md).
 
 ## Screenshots
 
