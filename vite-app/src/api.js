@@ -173,6 +173,16 @@ export function confirmAssistantAction(toolCall) {
   return apiFetch('/assistant/confirm', { method: 'POST', body: JSON.stringify({ toolCall }) });
 }
 
+// Atlas audit log (admin-only): recent Atlas-initiated actions, each undoable while the
+// affected state hasn't changed since.
+export function getAssistantAudit(limit = 10) {
+  return apiFetch(`/assistant/audit?limit=${limit}`);
+}
+
+export function undoAssistantAction(id) {
+  return apiFetch(`/assistant/audit/${id}/undo`, { method: 'POST' });
+}
+
 // Best-effort: asks assistant-service to start loading the language-appropriate Ollama model in
 // the background, fired when the site's language toggle changes so a later Atlas message doesn't
 // eat the ~20s cold-load. Never throws — a failure here must never break the language switch itself.
