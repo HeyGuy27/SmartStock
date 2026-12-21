@@ -3,6 +3,8 @@
     "loadingData": "Loading live data from the server...",
     "aiForecastUnavailable": "AI forecast unavailable: {{error}}",
     "simulationRunning": "Store simulation running — Day: {{date}}",
+    "simulationStopped": "Store simulation is stopped, so the data is frozen. Turn it on in Settings to watch sales, restocks and alerts evolve.",
+    "openSettings": "Open Settings",
     "stop": "Stop"
   },
   "sidebar": {

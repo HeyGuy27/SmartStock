@@ -8,6 +8,8 @@ _Originally built as a final project with [yalior](https://github.com/yalior)._
 
 **Live demo:** https://smartstock-bwn8.onrender.com (free tier — first load after idle can take about a minute)
 
+Demo login: `admin@smartstock.com` / `smartstock123`. The store simulation starts stopped, so the data is frozen until you turn it on: after logging in, open **Settings → Store Simulation** and flip the switch. Sales, restocks and alerts will then evolve day by day, and you can stop it again from the banner at the top.
+
 ## Quick start (Docker)
 
 One command brings up the app and the AI forecast service, with demo data seeded automatically on first run:

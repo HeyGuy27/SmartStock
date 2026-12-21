@@ -3,6 +3,8 @@
     "loadingData": "טוען נתונים חיים מהשרת...",
     "aiForecastUnavailable": "תחזית ה-AI אינה זמינה: {{error}}",
     "simulationRunning": "סימולציית חנות פועלת — יום: {{date}}",
+    "simulationStopped": "סימולציית החנות עצורה, אז הנתונים קפואים. הפעל אותה בהגדרות כדי לראות מכירות, חידושי מלאי והתראות מתפתחים.",
+    "openSettings": "פתח הגדרות",
     "stop": "עצור"
   },
   "sidebar": {
