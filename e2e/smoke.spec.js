@@ -28,7 +28,11 @@ test('inventory lists seeded products, search filters, and a product opens its i
 
   const row = page.getByRole('row').filter({ hasText: 'Bluetooth Speaker Z' });
   await expect(row).toBeVisible();
-  await row.click();
+  // Click the product name, not the row center: the row's middle cells hold
+  // stopPropagation buttons (stock stepper / actions), so a center click can
+  // land on one of those instead of opening the insight modal, depending on
+  // viewport width.
+  await row.getByText('Bluetooth Speaker Z', { exact: true }).click();
 
   // Product insight modal opens. E2E runs without the AI service, so accept either the
   // loaded detail or the modal's graceful "could not load forecast" state.
