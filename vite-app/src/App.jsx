@@ -38,7 +38,7 @@ function App() {
   const [activeCategoryFilter, setActiveCategoryFilter] = useState('All Categories');
   const [simulationStatus, setSimulationStatus] = useState(null);
   const isDemoMode = !!simulationStatus?.is_running;
-  const [currency, setCurrency] = useState(() => localStorage.getItem('currency') || 'USD');
+  const [currency, setCurrency] = useState(() => localStorage.getItem('currency') || 'ILS');
   const [chartMode, setChartMode] = useState('units');
   const [chartPeriod, setChartPeriod] = useState('weekly');
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'system');
