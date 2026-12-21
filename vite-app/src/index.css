@@ -27,3 +27,12 @@
   background: #cbd5e1;
   border-radius: 10px;
 }
+/* RTL (Hebrew): Inter has no Hebrew glyphs — fall through to system Hebrew-capable fonts.
+   Charts stay LTR internally (time/axes flow left-to-right); their labels still translate.
+   This also covers chart surfaces not wrapped in dir="ltr" (Atlas chat, product modal). */
+html[dir="rtl"] body {
+  font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+}
+.recharts-wrapper {
+  direction: ltr;
+}

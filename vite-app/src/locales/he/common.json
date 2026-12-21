@@ -17,6 +17,7 @@
       "atlas": "Atlas",
       "admin": "ניהול",
       "products": "מוצרים",
+      "salesDesk": "דלפק מכירות",
       "categories": "קטגוריות",
       "stockCounts": "ספירות מלאי",
       "promotions": "מבצעים",
@@ -50,7 +51,8 @@
     "accountSettings": "הגדרות חשבון",
     "logout": "התנתקות",
     "profileAlt": "תמונת פרופיל",
-    "guest": "אורח"
+    "guest": "אורח",
+    "languageLabel": "שפה"
   },
   "errorBoundary": {
     "title": "משהו השתבש.",

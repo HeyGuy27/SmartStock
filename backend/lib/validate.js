@@ -55,6 +55,16 @@ export function validateStringArray(value, field, { required = false, maxItems =
   return null;
 }
 
+export function validateEnum(value, field, allowed, { required = false } = {}) {
+  if (value === undefined || value === null || value === '') {
+    return required ? `${field} is required` : null;
+  }
+  if (typeof value !== 'string' || !allowed.includes(value)) {
+    return `${field} must be one of: ${allowed.join(', ')}`;
+  }
+  return null;
+}
+
 // Runs validators in order, returns first error.
 export function firstError(...errors) {
   return errors.find(Boolean) || null;

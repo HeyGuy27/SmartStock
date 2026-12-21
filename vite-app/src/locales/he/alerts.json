@@ -54,7 +54,54 @@
   },
   "clearConfirm": {
     "title": "לנקות את כל ההתראות?",
-    "message": "פעולה זו מוחקת לצמיתות את כל התראות חריגות המכירות והכיווץ. אזהרות מלאי נמוך ומלאי מת מבוססות על נתוני מלאי חיים ואינן מושפעות מכך.",
+    "message": "פעולה זו מוחקת לצמיתות את כל התראות חריגות המכירות והכיווץ הפעילות. התראות שטופלו והיסטוריית הטיפול בהן נשמרות. אזהרות מלאי נמוך ומלאי מת מבוססות על נתוני מלאי חיים ואינן מושפעות מכך.",
     "confirmLabel": "ניקוי הכול"
+  },
+  "tabs": {
+    "active": "פעילות",
+    "history": "היסטוריית טיפול"
+  },
+  "handling": {
+    "statuses": {
+      "open": "פתוחה",
+      "acknowledged": "אושרה",
+      "investigating": "בבדיקה",
+      "resolved": "טופלה"
+    },
+    "actions": {
+      "acknowledge": "אישור קבלה",
+      "investigate": "בדיקה",
+      "resolve": "סיום טיפול",
+      "reopen": "פתיחה מחדש",
+      "cancel": "ביטול",
+      "confirmResolve": "סיום טיפול בהתראה",
+      "handling": "טיפול"
+    },
+    "reasons": {
+      "damaged": "נזק",
+      "theft_suspected": "חשד לגניבה",
+      "counting_error": "טעות ספירה",
+      "supplier_shortfall": "חוסר מהספק",
+      "other": "אחר"
+    },
+    "resolveTitle": "סיום טיפול בהתראה",
+    "reasonLabel": "סיבת סיום הטיפול",
+    "noteLabel": "הערה",
+    "notePlaceholder": "פרטים נוספים (לא חובה)…",
+    "noteRequiredForOther": "יש להוסיף הערה כאשר הסיבה היא אחר.",
+    "updatedBy": "{{status}} על ידי {{name}} · {{at}}",
+    "resolvedBy": "טופלה על ידי {{name}}",
+    "historyEmptyTitle": "אין עדיין התראות שטופלו",
+    "historyEmptySubtitle": "התראות שיסתיים הטיפול בהן יופיעו כאן יחד עם הסיבה.",
+    "historyTable": {
+      "reason": "סיבה",
+      "note": "הערה",
+      "resolvedBy": "טופלה על ידי",
+      "resolvedAt": "מועד סיום הטיפול"
+    },
+    "errors": {
+      "updateFailed": "עדכון ההתראה נכשל: {{error}}",
+      "historyFailed": "טעינת ההתראות שטופלו נכשלה: {{error}}"
+    }
   }
 }

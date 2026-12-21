@@ -1,4 +1,5 @@
 DROP TABLE IF EXISTS assistant_audit_log;
+DROP TABLE IF EXISTS alert_handling_history;
 DROP TABLE IF EXISTS alerts;
 DROP TABLE IF EXISTS stock_baselines;
 DROP TABLE IF EXISTS activity_logs;
@@ -132,18 +133,48 @@ CREATE TABLE simulation_state (
 -- Anomaly (unusual sales spike/drop) and shrinkage (unexplained stock loss) alerts.
 -- UNIQUE(sku_id, type, created_at) makes detector re-runs (e.g. the manual debug endpoint) idempotent.
 CREATE TABLE alerts (
-  id           INTEGER PRIMARY KEY AUTOINCREMENT,
-  type         TEXT NOT NULL,
-  severity     TEXT NOT NULL DEFAULT 'medium',
-  sku_id       TEXT NOT NULL REFERENCES products(id),
-  message      TEXT NOT NULL,
-  detail       TEXT,
-  created_at   TEXT NOT NULL,
-  is_read      INTEGER NOT NULL DEFAULT 0,
+  id                     INTEGER PRIMARY KEY AUTOINCREMENT,
+  type                   TEXT NOT NULL,
+  severity               TEXT NOT NULL DEFAULT 'medium',
+  sku_id                 TEXT NOT NULL REFERENCES products(id),
+  message                TEXT NOT NULL,
+  detail                 TEXT,
+  created_at             TEXT NOT NULL,
+  is_read                INTEGER NOT NULL DEFAULT 0,
+  -- Handling workflow (see backend/lib/alertHandling.js): open -> acknowledged /
+  -- investigating -> resolved (with a resolution reason). Resolved alerts leave the
+  -- active list but stay queryable via GET /api/alerts/history.
+  handling_status        TEXT NOT NULL DEFAULT 'open'
+                           CHECK (handling_status IN ('open', 'acknowledged', 'investigating', 'resolved')),
+  status_updated_by_id   INTEGER,
+  status_updated_by_name TEXT,
+  status_updated_at      TEXT,
+  resolution_reason      TEXT
+                           CHECK (resolution_reason IS NULL OR resolution_reason IN
+                             ('damaged', 'theft_suspected', 'counting_error', 'supplier_shortfall', 'other')),
+  resolution_note        TEXT,
+  resolved_by_id         INTEGER,
+  resolved_by_name       TEXT,
+  resolved_at            TEXT,
   UNIQUE(sku_id, type, created_at)
 );
 CREATE INDEX idx_alerts_created_at ON alerts(created_at);
 CREATE INDEX idx_alerts_unread ON alerts(is_read);
+CREATE INDEX idx_alerts_handling_status ON alerts(handling_status);
+
+-- Append-only audit trail of every alert handling transition (who/when/reason/note).
+CREATE TABLE alert_handling_history (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  alert_id    INTEGER NOT NULL REFERENCES alerts(id) ON DELETE CASCADE,
+  from_status TEXT NOT NULL,
+  to_status   TEXT NOT NULL,
+  reason      TEXT,
+  note        TEXT,
+  user_id     INTEGER,
+  user_name   TEXT,
+  created_at  TEXT NOT NULL
+);
+CREATE INDEX idx_alert_handling_history_alert ON alert_handling_history(alert_id, id);
 
 -- Per-product ground-truth stock snapshot used to reconcile expected vs. actual stock going
 -- forward, so shrinkage detection has a non-circular baseline (see backend/lib/shrinkageDetection.js).

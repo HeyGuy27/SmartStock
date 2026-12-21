@@ -303,7 +303,7 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
                     title={t('page.promoteTooltip')}
                     className="bg-[#f97316] hover:bg-[#ea580c] text-white font-bold px-5 py-3 rounded-xl transition-colors shadow-sm cursor-pointer"
                   >
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight className="w-4 h-4 rtl:-scale-x-100" />
                   </button>
                 </div>
               </div>

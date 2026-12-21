@@ -135,7 +135,7 @@ const Dashboard = ({
 
   //(UI Helper)
   const renderLimitSelector = () => (
-    <div className="flex bg-slate-100 dark:bg-slate-700/50 p-1 rounded-xl border border-slate-200 dark:border-slate-600 scale-90 origin-right">
+    <div className="flex bg-slate-100 dark:bg-slate-700/50 p-1 rounded-xl border border-slate-200 dark:border-slate-600 scale-90 origin-right rtl:origin-left">
       {[3, 5, 10, 'All'].map((val) => {
         const isSelected = val === 'All' ? visibleCount > 10 : visibleCount === val;
         return (
@@ -247,7 +247,7 @@ const Dashboard = ({
                 <h3 className="text-3xl font-bold mb-2">{stat.value}</h3>
                 <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full">{stat.change} {t('kpi.vsLastMonth')}</span>
               </div>
-              <stat.icon className="absolute right-[-10px] bottom-[-10px] w-24 h-24 text-white/10 group-hover:rotate-12 transition-transform" />
+              <stat.icon className="absolute end-[-10px] bottom-[-10px] w-24 h-24 text-white/10 group-hover:rotate-12 transition-transform" />
             </div>
           ))}
         </div>
@@ -278,7 +278,7 @@ const Dashboard = ({
                 )}
               </div>
             </div>
-            <div style={{ height: '320px', width: '100%' }}>
+            <div dir="ltr" style={{ height: '320px', width: '100%' }}>
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={salesDemandData}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
@@ -304,7 +304,7 @@ const Dashboard = ({
 
           <div className="bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100 dark:border-slate-700">
             <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-6">{t('chart.categories')}</h3>
-            <div style={{ height: '220px' }}>
+            <div dir="ltr" style={{ height: '220px' }}>
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie data={categoryData} innerRadius={70} outerRadius={90} paddingAngle={8} dataKey="value" isAnimationActive={false}>
@@ -339,7 +339,7 @@ const Dashboard = ({
                 <button
                   key={i}
                   onClick={() => setInsightSku(item.sku)}
-                  className="w-full flex items-center justify-between group hover:bg-slate-50 dark:hover:bg-slate-700/50 p-2 rounded-2xl transition-all text-left cursor-pointer"
+                  className="w-full flex items-center justify-between group hover:bg-slate-50 dark:hover:bg-slate-700/50 p-2 rounded-2xl transition-all text-start cursor-pointer"
                 >
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 bg-slate-50 dark:bg-slate-700 rounded-2xl flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">{item.img}</div>
@@ -348,7 +348,7 @@ const Dashboard = ({
                       <p className="text-xs text-slate-400 dark:text-slate-500 font-mono">{item.sku}</p>
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="text-end">
                     <p className="text-green-500 font-bold text-sm">{item.growth}</p>
                     <p className="text-[10px] text-slate-300 uppercase font-black tracking-widest">{t('topSelling.trend')}</p>
                   </div>
@@ -370,7 +370,7 @@ const Dashboard = ({
                 <button
                   key={i}
                   onClick={() => setInsightSku(item.id)}
-                  className="w-full flex flex-col gap-3 p-3 rounded-2xl border border-slate-50 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors text-left group cursor-pointer"
+                  className="w-full flex flex-col gap-3 p-3 rounded-2xl border border-slate-50 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors text-start group cursor-pointer"
                 >
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 bg-white dark:bg-slate-700 rounded-xl flex items-center justify-center text-2xl shadow-sm">{item.img}</div>
@@ -400,7 +400,7 @@ const Dashboard = ({
                 <button
                   key={i}
                   onClick={() => setInsightSku(item.id)}
-                  className="w-full flex items-center justify-between p-2 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors text-left group cursor-pointer"
+                  className="w-full flex items-center justify-between p-2 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors text-start group cursor-pointer"
                 >
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 bg-red-50 dark:bg-red-900/20 rounded-2xl flex items-center justify-center text-3xl">{item.img}</div>
@@ -436,7 +436,7 @@ const Dashboard = ({
                 <button
                   key={item.sku}
                   onClick={() => setInsightSku(item.sku)}
-                  className="w-full flex items-center justify-between group hover:bg-slate-50 dark:hover:bg-slate-700/50 p-2 rounded-2xl transition-all text-left cursor-pointer"
+                  className="w-full flex items-center justify-between group hover:bg-slate-50 dark:hover:bg-slate-700/50 p-2 rounded-2xl transition-all text-start cursor-pointer"
                 >
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 bg-green-50 dark:bg-green-900/20 rounded-2xl flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">{item.img}</div>
@@ -463,7 +463,7 @@ const Dashboard = ({
                 <button
                   key={item.sku}
                   onClick={() => setInsightSku(item.sku)}
-                  className="w-full flex items-center justify-between group hover:bg-slate-50 dark:hover:bg-slate-700/50 p-2 rounded-2xl transition-all text-left cursor-pointer"
+                  className="w-full flex items-center justify-between group hover:bg-slate-50 dark:hover:bg-slate-700/50 p-2 rounded-2xl transition-all text-start cursor-pointer"
                 >
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 bg-red-50 dark:bg-red-900/20 rounded-2xl flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">{item.img}</div>
@@ -507,7 +507,7 @@ const Dashboard = ({
                         <Clock size={14} /> {t('purchaseOrderModal.expectedArrival', { days: po.leadTime })}
                       </p>
                     </div>
-                    <div className="text-right">
+                    <div className="text-end">
                       <p className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-1">{t('purchaseOrderModal.totalOrderCost')}</p>
                       <p className="text-lg font-black text-[#1e3a8a] dark:text-blue-400">{formatMoney(po.totalCost)}</p>
                     </div>

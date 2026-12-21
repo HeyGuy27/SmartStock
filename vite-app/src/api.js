@@ -133,6 +133,17 @@ export function markAllAlertsRead() {
   return apiFetch('/alerts/read-all', { method: 'PATCH' });
 }
 
+// Alert handling workflow: status is open|acknowledged|investigating|resolved; resolving
+// requires payload.reason (damaged|theft_suspected|counting_error|supplier_shortfall|other),
+// and reason 'other' requires payload.note.
+export function updateAlertStatus(id, payload) {
+  return apiFetch(`/alerts/${id}/status`, { method: 'PATCH', body: JSON.stringify(payload) });
+}
+
+export function getAlertHistory(limit = 100) {
+  return apiFetch(`/alerts/history?limit=${limit}`);
+}
+
 export function getActivityLogsForSku(sku, limit = 8) {
   return apiFetch(`/activity-logs?sku=${encodeURIComponent(sku)}&limit=${limit}`);
 }

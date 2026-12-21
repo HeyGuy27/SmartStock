@@ -340,13 +340,13 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                   <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">{t('overview.table.title')}</h3>
                 </div>
                 <div className="overflow-y-auto overflow-x-auto max-h-[420px]">
-                  <table className="w-full text-left min-w-[700px]">
+                  <table className="w-full text-start min-w-[700px]">
                     <thead className="bg-slate-50 dark:bg-slate-900 sticky top-0 z-10">
                       <tr>
                         <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('shared.product')}</th>
                         <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">{t('shared.sold')}</th>
-                        <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('shared.revenue')}</th>
-                        <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('shared.margin')}</th>
+                        <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-end">{t('shared.revenue')}</th>
+                        <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-end">{t('shared.margin')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">
@@ -366,8 +366,8 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                             </div>
                           </td>
                           <td className="px-4 py-5 text-center font-bold text-slate-600 dark:text-slate-300">{item.sold}</td>
-                          <td className="px-4 py-5 text-right font-black text-[#1e3a8a] dark:text-blue-300">{formatMoney(item.revenue)}</td>
-                          <td className="px-8 py-5 text-right">
+                          <td className="px-4 py-5 text-end font-black text-[#1e3a8a] dark:text-blue-300">{formatMoney(item.revenue)}</td>
+                          <td className="px-8 py-5 text-end">
                             <span className={`inline-block px-3 py-1 rounded-lg text-sm font-black ${item.margin > 30 ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300' : 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300'}`}>
                               {item.margin}%
                             </span>
@@ -421,7 +421,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                       <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full">{formatPct(stat.change)} {t('periods.kpis.vsPrevious')}</span>
                     )}
                   </div>
-                  <stat.icon className="absolute right-[-10px] bottom-[-10px] w-24 h-24 text-white/10 group-hover:rotate-12 transition-transform" />
+                  <stat.icon className="absolute end-[-10px] bottom-[-10px] w-24 h-24 text-white/10 group-hover:rotate-12 transition-transform" />
                 </div>
               ))}
             </div>
@@ -444,16 +444,16 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                 <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">{t('periods.table.title')}</h3>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-left min-w-[900px]">
+                <table className="w-full text-start min-w-[900px]">
                   <thead className="bg-slate-50/50 dark:bg-slate-900/50">
                     <tr>
                       <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('periods.table.period')}</th>
-                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('shared.revenue')}</th>
-                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('periods.table.purchase')}</th>
-                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('periods.table.profit')}</th>
-                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('periods.table.units')}</th>
-                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('periods.table.returns')}</th>
-                      <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('periods.table.vsPrevious')}</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-end">{t('shared.revenue')}</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-end">{t('periods.table.purchase')}</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-end">{t('periods.table.profit')}</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-end">{t('periods.table.units')}</th>
+                      <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-end">{t('periods.table.returns')}</th>
+                      <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-end">{t('periods.table.vsPrevious')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">
@@ -463,12 +463,12 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                           <p className="font-bold text-slate-800 dark:text-slate-200 text-sm">{p.label}</p>
                           <p className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">{p.start} → {p.end}</p>
                         </td>
-                        <td className="px-4 py-5 text-right font-black text-[#1e3a8a] dark:text-blue-300">{formatMoney(p.revenue)}</td>
-                        <td className="px-4 py-5 text-right font-bold text-blue-500 dark:text-blue-400">{formatMoney(p.purchase)}</td>
-                        <td className="px-4 py-5 text-right font-black text-teal-600 dark:text-teal-400">{formatMoney(p.profit)}</td>
-                        <td className="px-4 py-5 text-right font-bold text-slate-600 dark:text-slate-300">{p.units.toLocaleString()}</td>
-                        <td className="px-4 py-5 text-right font-bold text-slate-500 dark:text-slate-400">{formatMoney(p.returns)}</td>
-                        <td className="px-8 py-5 text-right">
+                        <td className="px-4 py-5 text-end font-black text-[#1e3a8a] dark:text-blue-300">{formatMoney(p.revenue)}</td>
+                        <td className="px-4 py-5 text-end font-bold text-blue-500 dark:text-blue-400">{formatMoney(p.purchase)}</td>
+                        <td className="px-4 py-5 text-end font-black text-teal-600 dark:text-teal-400">{formatMoney(p.profit)}</td>
+                        <td className="px-4 py-5 text-end font-bold text-slate-600 dark:text-slate-300">{p.units.toLocaleString()}</td>
+                        <td className="px-4 py-5 text-end font-bold text-slate-500 dark:text-slate-400">{formatMoney(p.returns)}</td>
+                        <td className="px-8 py-5 text-end">
                           <span className={`inline-flex items-center gap-1 justify-end font-black text-sm ${trendColor(p.pctChangeRevenue)}`}>
                             <TrendIcon pct={p.pctChangeRevenue} /> {formatPct(p.pctChangeRevenue)}
                           </span>
@@ -530,7 +530,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                 <p className="text-slate-400 dark:text-slate-500 text-sm mt-1">{t('rotation.table.subtitle')}</p>
               </div>
               <div className="overflow-y-auto overflow-x-auto max-h-[420px]">
-                <table className="w-full text-left min-w-[900px]">
+                <table className="w-full text-start min-w-[900px]">
                   <thead className="bg-slate-50 dark:bg-slate-900 sticky top-0 z-10">
                     <tr>
                       <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{t('shared.product')}</th>
@@ -538,7 +538,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                       <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">{t('rotation.table.avgInventory')}</th>
                       <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">{t('rotation.table.turnover')}</th>
                       <th className="px-4 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-center">{t('rotation.table.dsi')}</th>
-                      <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-right">{t('rotation.table.status')}</th>
+                      <th className="px-8 py-5 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest text-end">{t('rotation.table.status')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">
@@ -561,7 +561,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                         <td className="px-4 py-5 text-center font-bold text-slate-600 dark:text-slate-300">{item.avgInventory}</td>
                         <td className="px-4 py-5 text-center font-black text-[#1e3a8a] dark:text-blue-300">{item.turnoverRatio != null ? `${item.turnoverRatio}×` : '—'}</td>
                         <td className="px-4 py-5 text-center font-bold text-slate-600 dark:text-slate-300">{item.dsi != null ? `${item.dsi}d` : '—'}</td>
-                        <td className="px-8 py-5 text-right">
+                        <td className="px-8 py-5 text-end">
                           <span className={`inline-block px-3 py-1 rounded-lg text-sm font-black capitalize ${TIER_COLORS[item.tier]}`}>
                             {item.tier}
                           </span>

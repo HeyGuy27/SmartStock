@@ -100,8 +100,24 @@ export default function ProductInsightModal({ sku, alertContext, onClose }) {
 
   if (!sku) return null;
 
-  const trendInfo = data ? TREND_STYLES[data.trend] || TREND_STYLES.stable : null;
+  // AI-down (or no-sales-history) responses carry forecastAvailable: false and null
+  // trend/pctChange — stock data and the static-fallback recommendation still render, with a
+  // note explaining the degraded state instead of a forecast. A fallback recommendation on an
+  // otherwise AI-up response gets its own note. Older responses without the flag count as
+  // forecast-available.
+  const forecastUnavailable = data?.forecastAvailable === false;
+  const fallbackNoteKey = !data
+    ? null
+    : forecastUnavailable
+      ? (data.forecastUnavailableReason === 'no_sales_data'
+        ? 'productInsight.noSalesForecastNote'
+        : 'productInsight.forecastUnavailableNote')
+      : data.recommendation?.usedFallback
+        ? 'productInsight.recommendationFallbackNote'
+        : null;
+  const trendInfo = data?.trend ? TREND_STYLES[data.trend] || TREND_STYLES.stable : null;
   const TrendIcon = trendInfo?.icon;
+  const hasChartData = data?.chart?.some((point) => point.actual !== null || point.predicted !== null);
   const alertInfo = describeAlert(alertContext, t);
   const AlertIcon = alertInfo?.Icon;
 
@@ -160,22 +176,32 @@ export default function ProductInsightModal({ sku, alertContext, onClose }) {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-900/50 rounded-xl p-4">
-                <div className="flex items-center gap-2">
-                  <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold ${trendInfo.badge}`}>
-                    <TrendIcon size={14} /> {t(trendInfo.labelKey)}
-                  </span>
-                  <span className="text-sm font-bold text-slate-600 dark:text-slate-300">
-                    {data.pctChange > 0 ? '+' : ''}{data.pctChange}%
-                  </span>
+              {fallbackNoteKey && (
+                <div className={`flex items-start gap-3 rounded-xl border px-4 py-3 ${SEVERITY_BANNER.low}`}>
+                  <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+                  <p className="text-sm">{t(fallbackNoteKey)}</p>
                 </div>
-                {data.daysOfStockLeft !== null && (
-                  <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 font-semibold">
-                    <Clock size={13} /> {t('productInsight.daysOfStockLeft', { days: data.daysOfStockLeft })}
-                  </span>
-                )}
-              </div>
+              )}
 
+              {trendInfo && data.pctChange !== null && (
+                <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-900/50 rounded-xl p-4">
+                  <div className="flex items-center gap-2">
+                    <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold ${trendInfo.badge}`}>
+                      <TrendIcon size={14} /> {t(trendInfo.labelKey)}
+                    </span>
+                    <span className="text-sm font-bold text-slate-600 dark:text-slate-300">
+                      {data.pctChange > 0 ? '+' : ''}{data.pctChange}%
+                    </span>
+                  </div>
+                  {data.daysOfStockLeft !== null && (
+                    <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 font-semibold">
+                      <Clock size={13} /> {t('productInsight.daysOfStockLeft', { days: data.daysOfStockLeft })}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {hasChartData && (
               <div style={{ height: '160px', width: '100%' }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={data.chart}>
@@ -187,13 +213,16 @@ export default function ProductInsightModal({ sku, alertContext, onClose }) {
                       contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.1)', fontSize: '12px' }}
                     />
                     <Area type="monotone" dataKey="actual" stroke="#3b82f6" strokeWidth={3} fill="rgba(59, 130, 246, 0.05)" isAnimationActive={false} />
-                    <Area type="monotone" dataKey="predicted" stroke="#f97316" strokeWidth={2} strokeDasharray="8 8" fill="transparent" isAnimationActive={false} />
+                    {!forecastUnavailable && (
+                      <Area type="monotone" dataKey="predicted" stroke="#f97316" strokeWidth={2} strokeDasharray="8 8" fill="transparent" isAnimationActive={false} />
+                    )}
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
+              )}
 
               <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800/40 rounded-xl p-4">
-                <p className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 mb-1">{t('productInsight.aiRecommendationLabel')}</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 mb-1">{t(data.recommendation.usedFallback ? 'productInsight.fallbackRecommendationLabel' : 'productInsight.aiRecommendationLabel')}</p>
                 <p className="text-sm text-slate-700 dark:text-slate-200">{data.recommendation.message}</p>
                 {data.recommendation.explanation?.summary && (
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 pt-2 border-t border-blue-100 dark:border-blue-800/40">

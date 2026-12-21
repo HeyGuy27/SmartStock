@@ -1,0 +1,46 @@
+{
+  "header": {
+    "title": "דלפק מכירות",
+    "subtitle": "רישום מכירה או החזרה אמיתית מול המלאי החי.",
+    "searchPlaceholder": "חיפוש מוצרים..."
+  },
+  "mode": {
+    "sell": "רישום מכירה",
+    "return": "רישום החזרה"
+  },
+  "form": {
+    "productLabel": "מוצר",
+    "productPlaceholder": "חיפוש לפי שם או מק״ט...",
+    "scanQr": "סריקת QR",
+    "stockLabel": "{{count}} במלאי",
+    "currentStock": "במלאי",
+    "quantityLabel": "כמות",
+    "priceOverrideLabel": "מחיר ליחידה (דריסה אופציונלית)",
+    "priceOverrideHint": "השאר ריק כדי להשתמש במחיר הנוכחי (או במחיר המבצע הפעיל, אם קיים).",
+    "conditionLabel": "מצב המוצר",
+    "resellable": "ניתן למכירה חוזרת",
+    "broken": "פגום",
+    "brokenHint": "החזרות פגומות אינן חוזרות למלאי — במקום זאת יתבקש החזר מהספק.",
+    "recordSale": "רישום מכירה",
+    "recordReturn": "רישום החזרה",
+    "submitting": "רושם..."
+  },
+  "errors": {
+    "quantityRequired": "הזן כמות תקינה.",
+    "insufficientStock": "רק {{stock}} יחידות במלאי."
+  },
+  "success": {
+    "sale": "נרשמה מכירה של {{count}} יחידות של {{name}}.",
+    "return": "נרשמה החזרה של {{count}} יחידות של {{name}}."
+  },
+  "recent": {
+    "title": "עסקאות אחרונות",
+    "description": "מכירות והחזרות שנרשמו כאן ועל ידי סימולטור החנות.",
+    "empty": "עדיין לא נרשמו מכירות או החזרות."
+  },
+  "scan": {
+    "modalTitle": "סריקת מוצר",
+    "modalHint": "כוון את המצלמה לקוד ה-QR של המוצר כדי לבחור אותו.",
+    "unrecognized": "קוד לא מזוהה: {{code}}"
+  }
+}

@@ -8,7 +8,7 @@ import Header from '../components/Header';
 import ProductInsightModal from '../components/ProductInsightModal';
 import ConfirmModal from '../components/ConfirmModal';
 import SortableTh from '../components/SortableTh';
-import { getAlerts } from '../api';
+import { getAlerts, updateAlertStatus, getAlertHistory } from '../api';
 import { useAuth } from '../AuthContext';
 
 const TYPE_META = {
@@ -26,6 +26,15 @@ const SEVERITY_BADGE = {
 };
 
 const SEVERITY_RANK = { low: 1, medium: 2, high: 3 };
+
+const HANDLING_BADGE = {
+  open: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
+  acknowledged: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+  investigating: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400',
+  resolved: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
+};
+
+const RESOLUTION_REASONS = ['damaged', 'theft_suspected', 'counting_error', 'supplier_shortfall', 'other'];
 const STATUS_RANK = (row) => (row.isClientOnly ? 2 : row.is_read ? 1 : 0);
 
 export default function Alerts({ inventoryData = [], deadStockDays = 90 }) {
@@ -42,14 +51,37 @@ export default function Alerts({ inventoryData = [], deadStockDays = 90 }) {
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
   const [sortBy, setSortBy] = useState('date');
   const [sortDir, setSortDir] = useState('desc');
+  const [tab, setTab] = useState('active');
+  const [historyRows, setHistoryRows] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const [busyId, setBusyId] = useState(null);
+  const [resolveTarget, setResolveTarget] = useState(null);
+  const [resolveReason, setResolveReason] = useState('damaged');
+  const [resolveNote, setResolveNote] = useState('');
+  const [resolveError, setResolveError] = useState('');
+
+  const loadActive = () => getAlerts(false, 300).then(setServerRows);
 
   useEffect(() => {
     setLoading(true);
-    getAlerts(false, 300)
-      .then(setServerRows)
+    loadActive()
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
+
+  const loadHistory = () => {
+    setHistoryLoading(true);
+    return getAlertHistory(200)
+      .then(setHistoryRows)
+      .catch((err) => setActionError(t('handling.errors.historyFailed', { error: err.message })))
+      .finally(() => setHistoryLoading(false));
+  };
+
+  useEffect(() => {
+    if (tab === 'history') loadHistory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
 
   const productBySku = useMemo(
     () => new Map(inventoryData.map((item) => [item.id, item])),
@@ -157,6 +189,49 @@ export default function Alerts({ inventoryData = [], deadStockDays = 90 }) {
     setIsClearConfirmOpen(false);
   };
 
+  // Handling workflow (server alerts only — low/dead-stock rows are client-only).
+  const applyStatus = async (row, payload) => {
+    setBusyId(row.id);
+    setActionError('');
+    try {
+      const updated = await updateAlertStatus(row.id, payload);
+      if (updated.handling_status === 'resolved') {
+        setServerRows((prev) => prev.filter((r) => r.id !== row.id));
+      } else {
+        setServerRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, ...updated } : r)));
+        setHistoryRows((prev) => prev.filter((r) => r.id !== row.id));
+      }
+      return { updated };
+    } catch (err) {
+      const message = t('handling.errors.updateFailed', { error: err.message });
+      setActionError(message);
+      return { error: message };
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const openResolve = (row) => {
+    setResolveTarget(row);
+    setResolveReason('damaged');
+    setResolveNote('');
+    setResolveError('');
+  };
+
+  const submitResolve = async () => {
+    if (resolveReason === 'other' && !resolveNote.trim()) {
+      setResolveError(t('handling.noteRequiredForOther'));
+      return;
+    }
+    const { updated, error } = await applyStatus(resolveTarget, {
+      status: 'resolved',
+      reason: resolveReason,
+      note: resolveNote.trim() || undefined,
+    });
+    if (updated) setResolveTarget(null);
+    else setResolveError(error);
+  };
+
   const cards = [
     { label: t('cards.totalAlerts'), value: summary.total, color: 'bg-slate-800', icon: Bell },
     { label: t('cards.unread'), value: summary.unread, color: 'bg-blue-600', icon: Bell },
@@ -209,6 +284,95 @@ export default function Alerts({ inventoryData = [], deadStockDays = 90 }) {
           ))}
         </div>
 
+        {/* Active / resolved-history tabs */}
+        <div className="flex gap-2 mb-6">
+          {['active', 'history'].map((key) => (
+            <button
+              key={key}
+              onClick={() => setTab(key)}
+              className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors ${tab === key
+                ? 'bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900'
+                : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}`}
+            >
+              {t(`tabs.${key}`)}
+            </button>
+          ))}
+        </div>
+
+        {actionError && (
+          <p className="text-sm text-red-600 dark:text-red-400 mb-4">{actionError}</p>
+        )}
+
+        {tab === 'history' ? (
+          <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
+            <div className="overflow-x-auto w-full">
+              <table className="w-full text-left min-w-[900px]">
+                <thead className="bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700 text-[11px] font-black text-slate-400 uppercase tracking-[0.15em]">
+                  <tr>
+                    <th className="px-6 py-4">{t('table.product')}</th>
+                    <th className="px-6 py-4">{t('table.message')}</th>
+                    <th className="px-6 py-4">{t('handling.historyTable.reason')}</th>
+                    <th className="px-6 py-4">{t('handling.historyTable.note')}</th>
+                    <th className="px-6 py-4">{t('handling.historyTable.resolvedBy')}</th>
+                    <th className="px-6 py-4">{t('handling.historyTable.resolvedAt')}</th>
+                    <th className="px-6 py-4">{t('handling.actions.handling')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">
+                  {historyLoading && (
+                    <tr><td colSpan="7" className="px-6 py-16 text-center text-sm text-slate-400 dark:text-slate-500">{t('table.loading')}</td></tr>
+                  )}
+                  {!historyLoading && historyRows.length === 0 && (
+                    <tr>
+                      <td colSpan="7" className="px-6 py-16 text-center">
+                        <div className="flex flex-col items-center justify-center">
+                          <CheckCircle2 className="w-10 h-10 text-green-500 mb-3" />
+                          <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-1">{t('handling.historyEmptyTitle')}</h3>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">{t('handling.historyEmptySubtitle')}</p>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                  {!historyLoading && historyRows.map((row) => {
+                    const product = productBySku.get(row.sku_id);
+                    return (
+                      <tr key={row.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-700/20 transition-colors">
+                        <td className="px-6 py-5">
+                          <div className="flex items-center gap-3">
+                            <span className="text-xl">{product?.img || '📦'}</span>
+                            <div>
+                              <p className="text-sm font-bold text-slate-800 dark:text-slate-200 leading-none mb-1">{product?.name || row.sku_id}</p>
+                              <p className="text-[10px] font-mono text-slate-400 dark:text-slate-500 uppercase">{row.sku_id}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-5 text-sm text-slate-600 dark:text-slate-300 max-w-md">{row.message}</td>
+                        <td className="px-6 py-5">
+                          <span className={`px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider ${HANDLING_BADGE.resolved}`}>
+                            {t(`handling.reasons.${row.resolution_reason}`, { defaultValue: row.resolution_reason || '—' })}
+                          </span>
+                        </td>
+                        <td className="px-6 py-5 text-sm text-slate-600 dark:text-slate-300 max-w-xs">{row.resolution_note || '—'}</td>
+                        <td className="px-6 py-5 text-sm text-slate-600 dark:text-slate-300">{row.resolved_by_name || '—'}</td>
+                        <td className="px-6 py-5 text-sm text-slate-500 dark:text-slate-400">{row.resolved_at || '—'}</td>
+                        <td className="px-6 py-5">
+                          <button
+                            disabled={busyId === row.id}
+                            onClick={async () => { const { updated } = await applyStatus(row, { status: 'open' }); if (updated) loadActive().catch(() => {}); }}
+                            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 disabled:opacity-50 transition-colors whitespace-nowrap"
+                          >
+                            {t('handling.actions.reopen')}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : (
+        <>
         {/* Filters */}
         <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 mb-8 flex flex-wrap gap-4">
           <div className="relative flex-1 md:max-w-xs">
@@ -258,15 +422,16 @@ export default function Alerts({ inventoryData = [], deadStockDays = 90 }) {
                   <SortableTh label={t('table.severity')} sortKey="severity" activeSort={sortBy} activeDir={sortDir} onSort={handleSort} className="px-6 py-4" />
                   <SortableTh label={t('table.date')} sortKey="date" activeSort={sortBy} activeDir={sortDir} onSort={handleSort} className="px-6 py-4" />
                   <SortableTh label={t('table.status')} sortKey="status" activeSort={sortBy} activeDir={sortDir} onSort={handleSort} className="px-6 py-4" />
+                  <th className="px-6 py-4">{t('handling.actions.handling')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">
                 {loading && (
-                  <tr><td colSpan="6" className="px-6 py-16 text-center text-sm text-slate-400 dark:text-slate-500">{t('table.loading')}</td></tr>
+                  <tr><td colSpan="7" className="px-6 py-16 text-center text-sm text-slate-400 dark:text-slate-500">{t('table.loading')}</td></tr>
                 )}
                 {!loading && sortedRows.length === 0 && (
                   <tr>
-                    <td colSpan="6" className="px-6 py-16 text-center">
+                    <td colSpan="7" className="px-6 py-16 text-center">
                       <div className="flex flex-col items-center justify-center">
                         <CheckCircle2 className="w-10 h-10 text-green-500 mb-3" />
                         <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-1">{t('table.emptyTitle')}</h3>
@@ -311,12 +476,59 @@ export default function Alerts({ inventoryData = [], deadStockDays = 90 }) {
                       <td className="px-6 py-5">
                         {row.isClientOnly ? (
                           <span className="text-xs font-bold text-slate-400 dark:text-slate-500">—</span>
-                        ) : row.is_read ? (
-                          <span className="text-xs font-bold text-slate-400 dark:text-slate-500">{t('table.statusRead')}</span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-black text-blue-600 dark:text-blue-400">
-                            <span className="w-1.5 h-1.5 bg-blue-500 rounded-full"></span> {t('table.statusNew')}
-                          </span>
+                          <div className="flex flex-col items-start gap-1">
+                            <span className={`px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider ${HANDLING_BADGE[row.handling_status] || HANDLING_BADGE.open}`}>
+                              {t(`handling.statuses.${row.handling_status || 'open'}`)}
+                            </span>
+                            {!row.is_read && (
+                              <span className="inline-flex items-center gap-1.5 text-xs font-black text-blue-600 dark:text-blue-400">
+                                <span className="w-1.5 h-1.5 bg-blue-500 rounded-full"></span> {t('table.statusNew')}
+                              </span>
+                            )}
+                            {row.status_updated_by_name && (
+                              <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                                {t('handling.updatedBy', {
+                                  status: t(`handling.statuses.${row.handling_status || 'open'}`),
+                                  name: row.status_updated_by_name,
+                                  at: row.status_updated_at || '',
+                                })}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-6 py-5" onClick={(e) => e.stopPropagation()}>
+                        {row.isClientOnly ? (
+                          <span className="text-xs font-bold text-slate-400 dark:text-slate-500">—</span>
+                        ) : (
+                          <div className="flex flex-wrap gap-1.5">
+                            {row.handling_status !== 'acknowledged' && (
+                              <button
+                                disabled={busyId === row.id}
+                                onClick={() => applyStatus(row, { status: 'acknowledged' })}
+                                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 hover:bg-amber-200 dark:hover:bg-amber-900/50 disabled:opacity-50 transition-colors whitespace-nowrap"
+                              >
+                                {t('handling.actions.acknowledge')}
+                              </button>
+                            )}
+                            {row.handling_status !== 'investigating' && (
+                              <button
+                                disabled={busyId === row.id}
+                                onClick={() => applyStatus(row, { status: 'investigating' })}
+                                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 hover:bg-orange-200 dark:hover:bg-orange-900/50 disabled:opacity-50 transition-colors whitespace-nowrap"
+                              >
+                                {t('handling.actions.investigate')}
+                              </button>
+                            )}
+                            <button
+                              disabled={busyId === row.id}
+                              onClick={() => openResolve(row)}
+                              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 hover:bg-green-200 dark:hover:bg-green-900/50 disabled:opacity-50 transition-colors whitespace-nowrap"
+                            >
+                              {t('handling.actions.resolve')}
+                            </button>
+                          </div>
                         )}
                       </td>
                     </tr>
@@ -326,7 +538,59 @@ export default function Alerts({ inventoryData = [], deadStockDays = 90 }) {
             </table>
           </div>
         </div>
+        </>
+        )}
       </div>
+
+      {resolveTarget && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-sm shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="p-6">
+              <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-2">{t('handling.resolveTitle')}</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">{resolveTarget.message}</p>
+              <label className="block text-xs font-black uppercase tracking-wider text-slate-400 mb-1.5">
+                {t('handling.reasonLabel')}
+              </label>
+              <select
+                value={resolveReason}
+                onChange={(e) => setResolveReason(e.target.value)}
+                className="w-full px-4 py-2.5 mb-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-bold text-slate-700 dark:text-slate-300"
+              >
+                {RESOLUTION_REASONS.map((reason) => (
+                  <option key={reason} value={reason}>{t(`handling.reasons.${reason}`)}</option>
+                ))}
+              </select>
+              <label className="block text-xs font-black uppercase tracking-wider text-slate-400 mb-1.5">
+                {t('handling.noteLabel')}{resolveReason === 'other' ? ' *' : ''}
+              </label>
+              <textarea
+                value={resolveNote}
+                onChange={(e) => setResolveNote(e.target.value)}
+                placeholder={t('handling.notePlaceholder')}
+                maxLength={500}
+                rows={3}
+                className="w-full px-4 py-2.5 mb-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500/20 outline-none"
+              />
+              {resolveError && <p className="text-sm text-red-600 dark:text-red-400 mb-2">{resolveError}</p>}
+              <div className="flex gap-3 mt-4">
+                <button
+                  onClick={() => setResolveTarget(null)}
+                  className="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                >
+                  {t('handling.actions.cancel')}
+                </button>
+                <button
+                  onClick={submitResolve}
+                  disabled={busyId === resolveTarget.id}
+                  className="flex-1 bg-green-600 text-white px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-green-700 disabled:opacity-60 transition-colors shadow-sm cursor-pointer"
+                >
+                  {t('handling.actions.confirmResolve')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <ProductInsightModal
         sku={insightSku}

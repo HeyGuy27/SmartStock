@@ -36,7 +36,7 @@ export default function StockDecreaseReasonModal({ open, itemName, quantity, onC
             <button
               type="button"
               onClick={() => setReason('correction')}
-              className={`w-full flex items-center gap-3 p-3 rounded-lg border-2 text-left transition-colors ${reason === 'correction' ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' : 'border-slate-200 dark:border-slate-700'}`}
+              className={`w-full flex items-center gap-3 p-3 rounded-lg border-2 text-start transition-colors ${reason === 'correction' ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' : 'border-slate-200 dark:border-slate-700'}`}
             >
               <ClipboardCheck size={20} className="text-blue-600 dark:text-blue-400 shrink-0" />
               <div>
@@ -47,7 +47,7 @@ export default function StockDecreaseReasonModal({ open, itemName, quantity, onC
             <button
               type="button"
               onClick={() => setReason('missing')}
-              className={`w-full flex items-center gap-3 p-3 rounded-lg border-2 text-left transition-colors ${reason === 'missing' ? 'border-red-500 bg-red-50 dark:bg-red-900/20' : 'border-slate-200 dark:border-slate-700'}`}
+              className={`w-full flex items-center gap-3 p-3 rounded-lg border-2 text-start transition-colors ${reason === 'missing' ? 'border-red-500 bg-red-50 dark:bg-red-900/20' : 'border-slate-200 dark:border-slate-700'}`}
             >
               <ShieldAlert size={20} className="text-red-600 dark:text-red-400 shrink-0" />
               <div>

@@ -34,10 +34,15 @@ test('inventory lists seeded products, search filters, and a product opens its i
   // viewport width.
   await row.getByText('Bluetooth Speaker Z', { exact: true }).click();
 
-  // Product insight modal opens. E2E runs without the AI service, so accept either the
-  // loaded detail or the modal's graceful "could not load forecast" state.
-  await expect(page.getByRole('heading', { name: /Product Insight|Bluetooth Speaker Z/ })).toBeVisible();
-  await expect(page.getByText(/Current Stock|Could not load forecast/)).toBeVisible();
+  // Product insight modal opens. E2E runs without the AI service, so this exercises the
+  // AI-down fallback: the modal must still show the product's stock data, a clear
+  // forecast-unavailable note, and the standard (static-fallback) restock recommendation —
+  // not an error in place of the product detail.
+  await expect(page.getByRole('heading', { name: /Bluetooth Speaker Z/ })).toBeVisible();
+  await expect(page.getByText('Current Stock', { exact: true })).toBeVisible();
+  await expect(page.getByText(/AI forecast is unavailable right now/)).toBeVisible();
+  await expect(page.getByText('Standard Restock Recommendation', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Could not load/)).toHaveCount(0);
 });
 
 test('sales report (forecast) page loads without the AI service', async ({ page }) => {

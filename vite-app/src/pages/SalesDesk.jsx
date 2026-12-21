@@ -151,13 +151,13 @@ export default function SalesDesk({ inventoryData, activityLogs = [], onMutated 
               <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 block">{t('form.productLabel')}</label>
               <div className="flex gap-2">
                 <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={16} />
+                  <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={16} />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => { setSearchQuery(e.target.value); setSelectedSku(null); }}
                     placeholder={t('form.productPlaceholder')}
-                    className="w-full pl-9 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-sm rounded-lg py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+                    className="w-full ps-9 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-sm rounded-lg py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
                   />
                 </div>
                 <button
@@ -176,7 +176,7 @@ export default function SalesDesk({ inventoryData, activityLogs = [], onMutated 
                       key={p.id}
                       type="button"
                       onClick={() => handleSelectProduct(p)}
-                      className="w-full flex items-center gap-3 p-2.5 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors text-left cursor-pointer"
+                      className="w-full flex items-center gap-3 p-2.5 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors text-start cursor-pointer"
                     >
                       <span className="text-xl">{p.img}</span>
                       <div className="flex-1">
@@ -196,7 +196,7 @@ export default function SalesDesk({ inventoryData, activityLogs = [], onMutated 
                   <p className="font-bold text-slate-800 dark:text-slate-200">{selectedProduct.name}</p>
                   <p className="text-xs text-slate-400 dark:text-slate-500 font-mono">{selectedProduct.id}</p>
                 </div>
-                <div className="text-right">
+                <div className="text-end">
                   <p className="text-xs text-slate-400 dark:text-slate-500 uppercase font-bold">{t('form.currentStock')}</p>
                   <p className="text-lg font-black text-slate-800 dark:text-slate-200">{selectedProduct.stock}</p>
                 </div>

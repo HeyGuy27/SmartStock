@@ -100,13 +100,13 @@ const ActivityLogs = ({ activityLogs, onClearLogs }) => {
           </div>
           <div className="flex items-center gap-4 w-full md:w-auto">
             <div className="relative flex-1 md:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
               <input
                 type="text"
                 placeholder={t('actions.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500/20 outline-none transition-colors"
+                className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 ps-10 pe-4 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500/20 outline-none transition-colors"
               />
             </div>
             <button
@@ -135,22 +135,22 @@ const ActivityLogs = ({ activityLogs, onClearLogs }) => {
             <Calendar className="w-4 h-4" /> {t('filters.last24Hours')}
           </button>
           <div className="relative">
-            <Users className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-4 h-4 pointer-events-none" />
+            <Users className="absolute start-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-4 h-4 pointer-events-none" />
             <select
               value={userFilter}
               onChange={(e) => setUserFilter(e.target.value)}
-              className="pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors appearance-none focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+              className="ps-9 pe-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors appearance-none focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
             >
               <option value="All Users">{t('filters.allUsers')}</option>
               {uniqueUsers.map(u => <option key={u} value={u}>{u}</option>)}
             </select>
           </div>
           <div className="relative">
-            <Zap className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-4 h-4 pointer-events-none" />
+            <Zap className="absolute start-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-4 h-4 pointer-events-none" />
             <select
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
-              className="pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors appearance-none focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
+              className="ps-9 pe-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors appearance-none focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20"
             >
               <option value="All Action Types">{t('filters.allActionTypes')}</option>
               {uniqueActions.map(a => <option key={a} value={a}>{a}</option>)}
@@ -161,7 +161,7 @@ const ActivityLogs = ({ activityLogs, onClearLogs }) => {
         {/* Logs Table */}
         <div className="bg-white dark:bg-slate-800 rounded-[32px] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden transition-colors duration-300">
           <div className="overflow-x-auto w-full">
-            <table className="w-full text-left min-w-[1000px]">
+            <table className="w-full text-start min-w-[1000px]">
               <thead className="bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700">
                 <tr>
                   {[

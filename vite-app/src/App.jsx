@@ -42,13 +42,9 @@ function App() {
   const [chartMode, setChartMode] = useState('units');
   const [chartPeriod, setChartPeriod] = useState('weekly');
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'system');
-  // Hebrew mode is hidden per instructor guidance (2026-07-11) — the full i18n/Atlas dual-model
-  // implementation is untouched, just not reachable from the UI. Hardcoded to 'en' (ignoring any
-  // stale 'he' left in localStorage from earlier testing) rather than reading localStorage, so
-  // there's no way to end up back in Hebrew mode without deliberately re-enabling this. To restore:
-  // revert this line to `useState(() => localStorage.getItem('language') || 'en')`, restore the
-  // 'LANGUAGE' case below, and restore the Hebrew <option> in Settings.jsx.
-  const [language, setLanguage] = useState('en');
+  // Hebrew + RTL exposed 2026-12-21 (was hidden 2026-07-11 per instructor guidance).
+  // Default stays English; only an explicit toggle / Settings / Atlas choice persists 'he'.
+  const [language, setLanguage] = useState(() => (localStorage.getItem('language') === 'he' ? 'he' : 'en'));
   const { t } = useTranslation('common');
   const [appSettings, setAppSettings] = useState({ deadStockDays: 90, defaultThreshold: 20, restockBufferPct: 10, exchangeRateUsdToIls: null });
   const [dynamicSalesData, setDynamicSalesData] = useState([]);
@@ -201,7 +197,8 @@ function App() {
 
   useEffect(() => {
     i18n.changeLanguage(language);
-    document.documentElement.lang = language; // no `dir` change — LTR layout stays fixed
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === 'he' ? 'rtl' : 'ltr';
     localStorage.setItem('language', language);
     // Best-effort: start loading the language-appropriate Atlas model in the background so it's
     // warm by the time the user actually asks it something (see local-ai/Atlas_Instructions.md's
@@ -250,7 +247,7 @@ function App() {
       case 'NAVIGATE': if (currentPage !== action.payload) setCurrentPage(action.payload); break;
       case 'THEME': setTheme(action.payload); break;
       case 'CURRENCY': setCurrency(action.payload); break;
-      case 'LANGUAGE': break; // Hebrew mode hidden — see the `language` state comment above
+      case 'LANGUAGE': if (action.payload === 'he' || action.payload === 'en') setLanguage(action.payload); break;
       case 'EXPORT': window.print(); break;
       default: console.warn('Unknown action', action.type);
     }
@@ -266,10 +263,10 @@ function App() {
   const atlasAppState = { theme, currency, exchangeRateUsdToIls: appSettings.exchangeRateUsdToIls, isDemoMode, activePage: currentPage, chartMode, role: currentUser?.role };
   const atlasPageChat = useAtlasChat({ inventoryData, activityLogs, appState: atlasAppState, handleAction: handleAtlasAction, deadStockDays: appSettings.deadStockDays });
 
-  if (!authToken) return <Login onLogin={handleLogin} />;
+  if (!authToken) return <Login onLogin={handleLogin} language={language} setLanguage={setLanguage} />;
 
   return (
-    <AuthContext.Provider value={{ currentUser, setCurrentUser, onLogout: handleLogout, inventoryData, setCurrentPage, deadStockDays: appSettings.deadStockDays, serverAlerts, onMarkAlertRead: handleMarkAlertRead, onClearAllAlerts: handleClearAllAlerts, onMarkAllAlertsRead: handleMarkAllAlertsRead, isSidebarOpen, onToggleSidebar: () => setIsSidebarOpen(v => !v), onCloseSidebar: () => setIsSidebarOpen(false) }}>
+    <AuthContext.Provider value={{ currentUser, setCurrentUser, onLogout: handleLogout, inventoryData, setCurrentPage, deadStockDays: appSettings.deadStockDays, serverAlerts, onMarkAlertRead: handleMarkAlertRead, onClearAllAlerts: handleClearAllAlerts, onMarkAllAlertsRead: handleMarkAllAlertsRead, isSidebarOpen, onToggleSidebar: () => setIsSidebarOpen(v => !v), onCloseSidebar: () => setIsSidebarOpen(false), language, setLanguage }}>
     <div className={`${theme === 'dark' ? 'dark' : ''} flex h-dvh bg-[#F3F4F6] dark:bg-slate-900 overflow-hidden font-sans transition-colors relative`}>
       <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} currentUser={currentUser} onLogout={handleLogout} isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
       <div className="flex-1 h-full overflow-y-auto">

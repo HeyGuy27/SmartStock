@@ -32,12 +32,12 @@ const Sidebar = ({ currentPage, setCurrentPage, currentUser, onLogout, isOpen, o
         />
       )}
       <div
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 h-full flex flex-col p-6 transition-transform duration-300 lg:transition-colors lg:duration-300 transform ${isOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:static lg:z-auto`}
+        className={`fixed inset-y-0 start-0 z-50 w-64 bg-white dark:bg-slate-900 border-e border-slate-200 dark:border-slate-800 h-full flex flex-col p-6 transition-transform duration-300 lg:transition-colors lg:duration-300 transform ${isOpen ? 'translate-x-0' : 'max-lg:-translate-x-full max-lg:rtl:translate-x-full'} lg:translate-x-0 lg:static lg:z-auto`}
       >
         <div className="flex items-center justify-between mb-10">
           <button
             onClick={() => goTo('dashboard')}
-            className="flex items-center gap-2 text-left hover:opacity-80 transition-opacity cursor-pointer"
+            className="flex items-center gap-2 text-start hover:opacity-80 transition-opacity cursor-pointer"
           >
             <div className="bg-orange-500 p-1.5 rounded-lg"><Package className="text-white w-5 h-5" /></div>
             <span className="text-xl font-bold text-slate-800 dark:text-white">SmartStock</span>
@@ -84,7 +84,7 @@ const Sidebar = ({ currentPage, setCurrentPage, currentUser, onLogout, isOpen, o
             title={t('sidebar.logout')}
             className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors shrink-0 cursor-pointer"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-4 h-4 rtl:-scale-x-100" />
           </button>
         </div>
       </div>

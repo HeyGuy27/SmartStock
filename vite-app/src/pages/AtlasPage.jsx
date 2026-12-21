@@ -57,7 +57,7 @@ const ShortcutCard = ({ card, highlighted, onPick }) => {
   const Icon = card.icon;
   return (
     <div
-      className={`text-left p-6 rounded-2xl border transition-colors ${
+      className={`text-start p-6 rounded-2xl border transition-colors ${
         highlighted
           ? 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800'
           : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'
@@ -75,7 +75,7 @@ const ShortcutCard = ({ card, highlighted, onPick }) => {
           <button
             key={example.query}
             onClick={() => onPick(t(example.labelKey))}
-            className="text-left text-sm text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 bg-slate-50 dark:bg-slate-900/50 hover:bg-blue-50 dark:hover:bg-blue-900/20 px-4 py-3 rounded-xl transition-colors"
+            className="text-start text-sm text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 bg-slate-50 dark:bg-slate-900/50 hover:bg-blue-50 dark:hover:bg-blue-900/20 px-4 py-3 rounded-xl transition-colors"
           >
             {t(example.labelKey)}
           </button>
@@ -124,13 +124,13 @@ const AtlasPage = ({ atlas }) => {
                 onClick={() => setForceHero(true)}
                 className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
-                <ArrowLeft className="w-3.5 h-3.5" /> {t('page.back')}
+                <ArrowLeft className="w-3.5 h-3.5 rtl:-scale-x-100" /> {t('page.back')}
               </button>
             )}
             {hasUserEngaged && (
               <button
                 onClick={resetConversation}
-                className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors mr-1"
+                className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors me-1"
               >
                 <Plus className="w-3.5 h-3.5" /> {t('page.newChat')}
               </button>
