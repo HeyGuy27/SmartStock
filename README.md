@@ -39,22 +39,22 @@ The [`render.yaml`](render.yaml) Blueprint creates two free Docker web services 
 ## Screenshots
 
 ### Landing
-![SmartStock landing page](docs/screenshots/landing.svg)
+![SmartStock landing page](docs/screenshots/landing.png)
 
 ### Dashboard
-![SmartStock dashboard](docs/screenshots/dashboard.svg)
+![SmartStock dashboard](docs/screenshots/dashboard.png)
 
 ### Products & inventory
-![SmartStock products](docs/screenshots/products.svg)
+![SmartStock products](docs/screenshots/products.png)
 
 ### Atlas assistant
-![Atlas assistant](docs/screenshots/atlas.svg)
+![Atlas assistant](docs/screenshots/atlas.png)
 
 ### AI demand insight
-![AI demand insight](docs/screenshots/ai-insight.svg)
+![AI demand insight](docs/screenshots/ai-insight.png)
 
 ### Purchase orders
-![SmartStock purchase orders](docs/screenshots/purchase-orders.svg)
+![SmartStock purchase orders](docs/screenshots/purchase-orders.png)
 
 _Screenshots use simulation data._
 
