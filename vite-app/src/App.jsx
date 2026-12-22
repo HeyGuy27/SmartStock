@@ -255,7 +255,7 @@ function App() {
 
   return (
     <AuthContext.Provider value={{ currentUser, setCurrentUser, onLogout: handleLogout, inventoryData, setCurrentPage, deadStockDays: appSettings.deadStockDays, serverAlerts, onMarkAlertRead: handleMarkAlertRead, onClearAllAlerts: handleClearAllAlerts, onMarkAllAlertsRead: handleMarkAllAlertsRead, isSidebarOpen, onToggleSidebar: () => setIsSidebarOpen(v => !v), onCloseSidebar: () => setIsSidebarOpen(false), language, setLanguage }}>
-    <div className={`${theme === 'dark' ? 'dark' : ''} flex h-dvh bg-[#ECEEF5] dark:bg-slate-900 overflow-hidden font-sans transition-colors relative`}>
+    <div className={`${(theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) ? 'dark' : ''} flex h-dvh bg-[#ECEEF5] dark:bg-slate-900 overflow-hidden font-sans transition-colors relative`}>
       <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} currentUser={currentUser} onLogout={handleLogout} isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
       <div className="flex-1 h-full overflow-y-auto">
         {isLoadingData && (
@@ -313,6 +313,8 @@ function App() {
             />
           )}
         </ErrorBoundary>
+        {/* Clearance so page bottom rows scroll above the floating Atlas button (QA 2026-12-22) */}
+        <div aria-hidden="true" className="h-24 shrink-0" />
       </div>
       <AtlasChat inventoryData={inventoryData} activityLogs={activityLogs} appState={atlasAppState} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} />
     </div>

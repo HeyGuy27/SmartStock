@@ -14,6 +14,7 @@ import { formatMoney as sharedFormatMoney, convertToDisplayCurrency } from '../u
 import { hexFor } from '../utils/categoryColors';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../AuthContext';
+import useModalDismiss from '../hooks/useModalDismiss';
 
 const Dashboard = ({
   inventoryData,
@@ -33,6 +34,7 @@ const Dashboard = ({
   serverAlerts = []
 }) => {
   const { t } = useTranslation('dashboard');
+  useModalDismiss(() => setPurchaseOrderResult(null), true);
   const { currentUser } = useAuth();
   const [purchaseOrderResult, setPurchaseOrderResult] = React.useState(null);
 
@@ -486,7 +488,7 @@ const Dashboard = ({
       {/* Purchase order placed by the restock button — a real order now, received
           (and only then added to stock) on the Purchase Orders page. */}
       {purchaseOrderResult && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div onMouseDown={(e) => { if (e.target === e.currentTarget) setPurchaseOrderResult(null); }} className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
             <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50">
               <h3 className="ss-heading flex items-center gap-2">

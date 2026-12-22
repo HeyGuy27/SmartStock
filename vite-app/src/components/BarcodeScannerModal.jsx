@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Camera, ScanLine } from 'lucide-react';
 import jsQR from 'jsqr';
+import useModalDismiss from '../hooks/useModalDismiss';
 
 const SCAN_COOLDOWN_MS = 1500;
 
@@ -9,6 +10,7 @@ const SCAN_COOLDOWN_MS = 1500;
 // frames continuously so a "scan to tally" flow (see InventoryCounting.jsx) can keep the camera
 // open across many consecutive scans, matching how a real handheld scanner is used during a count.
 export default function BarcodeScannerModal({ open, onScan, onClose, feedback, feedbackIsError, title, hint }) {
+  const onBackdropMouseDown = useModalDismiss(onClose, open);
   const { t } = useTranslation('modals');
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -77,7 +79,7 @@ export default function BarcodeScannerModal({ open, onScan, onClose, feedback, f
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div onMouseDown={onBackdropMouseDown} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-md shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
         <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-700">
           <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">

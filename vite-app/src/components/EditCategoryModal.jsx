@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { X, Pencil, XCircle } from 'lucide-react';
 import { COLOR_TOKENS, ICON_MAP } from '../utils/categoryColors';
 import { updateCategory, moveProductsToCategory } from '../api';
+import useModalDismiss from '../hooks/useModalDismiss';
 
 // Lets a category's icon/color be changed after creation, and its current members be removed
 // (moved to Uncategorized) one at a time — the two things AddCategoryModal/MoveProductsModal
 // don't cover, since those only handle creating a category and adding products *into* one.
 export default function EditCategoryModal({ open, category, products, onClose, onSaved }) {
+  const onBackdropMouseDown = useModalDismiss(onClose, open);
   const { t } = useTranslation('modals');
   const [icon, setIcon] = useState('tag');
   const [color, setColor] = useState('blue');
@@ -56,7 +58,7 @@ export default function EditCategoryModal({ open, category, products, onClose, o
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div onMouseDown={onBackdropMouseDown} className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
         <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-700">
           <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">

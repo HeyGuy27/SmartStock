@@ -45,8 +45,30 @@ function withTimeout(promise, timeoutMs) {
   ]);
 }
 
-router.get('/status', (req, res) => {
-  res.json({ llmAvailable: !ASSISTANT_DISABLED });
+// Honest status (QA 2026-12-22): llmAvailable must reflect a real reachability
+// check of the assistant service, not just configuration — the public demo
+// reported true while answering through the keyword fallback. Cached briefly
+// so UI polls don't hammer the service; a failed/slow check means fallback.
+let statusCache = { at: 0, llmAvailable: false };
+router.get('/status', async (req, res) => {
+  if (ASSISTANT_DISABLED) return res.json({ llmAvailable: false });
+  if (Date.now() - statusCache.at < 15000) {
+    return res.json({ llmAvailable: statusCache.llmAvailable });
+  }
+  let llmAvailable = false;
+  try {
+    const health = await withTimeout(
+      fetch(`${ASSISTANT_SERVICE_URL}/health`, {
+        headers: ASSISTANT_SHARED_SECRET ? { 'X-Assistant-Secret': ASSISTANT_SHARED_SECRET } : {},
+      }),
+      2500
+    );
+    llmAvailable = health.ok;
+  } catch {
+    llmAvailable = false;
+  }
+  statusCache = { at: Date.now(), llmAvailable };
+  res.json({ llmAvailable });
 });
 
 function findPromotionId(sku, status) {

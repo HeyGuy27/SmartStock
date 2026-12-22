@@ -70,4 +70,12 @@ app.get(/^\/(?!api\/).*/, (req, res) => {
   res.sendFile(path.join(frontendDist, 'index.html'));
 });
 
+// Last-resort error handler: clean JSON, never a stack trace to the client.
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error(err);
+  if (res.headersSent) return;
+  res.status(err.status || 500).json({ error: 'Internal server error' });
+});
+
 export default app;

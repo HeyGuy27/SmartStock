@@ -6,8 +6,10 @@ import {
   Monitor, ShieldCheck, Trash2, AlertTriangle
 } from 'lucide-react';
 import Header from '../components/Header';
+import useModalDismiss from '../hooks/useModalDismiss';
 
 const ActivityLogs = ({ activityLogs, onClearLogs }) => {
+  useModalDismiss(() => setIsClearConfirmOpen(false), true);
   const { t } = useTranslation('activityLogs');
   const [searchQuery, setSearchQuery] = useState('');
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
@@ -241,7 +243,7 @@ const ActivityLogs = ({ activityLogs, onClearLogs }) => {
 
       {/* Clear Logs Confirmation Modal */}
       {isClearConfirmOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div onMouseDown={(e) => { if (e.target === e.currentTarget) setIsClearConfirmOpen(false); }} className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-sm shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
             <div className="p-6 text-center">
               <div className="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-red-600 dark:text-red-400 mx-auto mb-4">

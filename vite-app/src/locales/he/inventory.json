@@ -79,7 +79,7 @@
       "category": "קטגוריה",
       "categoryPlaceholder": "בחירת קטגוריה...",
       "supplier": "ספק",
-      "supplierPlaceholder": "חיפוש ספק... (עדיין לא נתמך על ידי השרת)",
+      "supplierPlaceholder": "שם הספק",
       "initialStock": "מלאי התחלתי",
       "initialStockPlaceholder": "0",
       "minThreshold": "סף מינימום",

@@ -5,6 +5,27 @@ import { AI_SERVICE_URL, aiHeaders } from '../lib/aiClient.js';
 
 const router = Router();
 
+// Real reachability for UI badges (QA 2026-12-22): Categories claimed
+// "AI Forecasting Active" even with the AI service down. Cached briefly.
+let statusCache = { at: 0, available: false };
+router.get('/status', async (req, res) => {
+  if (Date.now() - statusCache.at < 15000) {
+    return res.json({ available: statusCache.available });
+  }
+  let available = false;
+  try {
+    const health = await fetch(`${AI_SERVICE_URL}/health`, {
+      headers: aiHeaders(),
+      signal: AbortSignal.timeout(2500),
+    });
+    available = health.ok;
+  } catch {
+    available = false;
+  }
+  statusCache = { at: Date.now(), available };
+  res.json({ available });
+});
+
 // Turns the previously fully-manual retrain process (run train_model.py, then manually restart
 // the AI service) into one click. The training + hot-swap of the in-memory model both happen
 // inside ai-service itself (see its POST /retrain) — this route is just an admin-gated proxy to

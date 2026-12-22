@@ -33,6 +33,7 @@
     "kpis": {
       "allTime": "All-Time",
       "netRevenue": "Net Revenue",
+      "netRevenueAllTime": "Net Revenue (all time)",
       "avgOrderValue": "Avg Order Value",
       "topPerformer": "Top Performer",
       "topMarginCategory": "Top Margin Category",

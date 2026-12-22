@@ -9,6 +9,8 @@ import Header from '../components/Header';
 import Toggle from '../components/Toggle';
 import { useAuth } from '../AuthContext';
 import { apiFetch } from '../api';
+import UserAvatar from '../components/UserAvatar';
+import useModalDismiss from '../hooks/useModalDismiss';
 
 const SPEED_PRESETS = [
   { key: 'slow', tickIntervalMs: 10000 },
@@ -127,7 +129,7 @@ export default function Settings({ currency, setCurrency, theme, setTheme, langu
                 <div className="flex items-center gap-8 mb-10 pb-10 border-b border-slate-100 dark:border-slate-700">
                   <div className="relative group">
                     <div className="w-24 h-24 rounded-full bg-slate-100 dark:bg-slate-700 border-4 border-white dark:border-slate-900 shadow-xl overflow-hidden shrink-0">
-                      <img src={avatarPreview || `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?.name || 'Guest'}`} alt={currentUser?.name || 'Guest'} className="w-full h-full object-cover" />
+                      <UserAvatar name={currentUser?.name} src={avatarPreview} textClassName="text-2xl" />
                     </div>
                     <button
                       onClick={() => fileInputRef.current?.click()}
@@ -440,6 +442,7 @@ export default function Settings({ currency, setCurrency, theme, setTheme, langu
 }
 
 function ChangePasswordModal({ onClose }) {
+  const onBackdropMouseDown = useModalDismiss(onClose, true);
   const { t } = useTranslation('settings');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -471,7 +474,7 @@ function ChangePasswordModal({ onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div onMouseDown={onBackdropMouseDown} className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-sm shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
         <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-700">
           <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">

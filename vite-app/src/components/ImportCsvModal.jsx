@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Upload, FileDown, X, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { importInventoryCsv } from '../api';
+import useModalDismiss from '../hooks/useModalDismiss';
 
 const TEMPLATE_CSV = [
   'sku,name,category,price,stock,threshold,hebrewName',
@@ -13,6 +14,7 @@ const TEMPLATE_CSV = [
 // the per-row result (created / updated / errors). Valid rows are applied even when some
 // rows fail — the error list tells the user exactly which rows to fix and re-import.
 export default function ImportCsvModal({ open, onClose, onImported }) {
+  const onBackdropMouseDown = useModalDismiss(onClose, open);
   const { t } = useTranslation('inventory');
   const [csvText, setCsvText] = useState('');
   const [fileName, setFileName] = useState('');
@@ -75,7 +77,7 @@ export default function ImportCsvModal({ open, onClose, onImported }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div onMouseDown={onBackdropMouseDown} className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200 max-h-[90dvh] flex flex-col">
         <div className="flex items-center justify-between px-6 pt-5">
           <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">

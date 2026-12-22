@@ -31,6 +31,10 @@ router.post('/login', (req, res) => {
   }
   loginRateLimiter.recordSuccess(key);
 
+  if (!process.env.JWT_SECRET) {
+    console.error('JWT_SECRET is not set — refusing to issue tokens. Set it in the environment (see .env.example).');
+    return res.status(503).json({ error: 'Server is not configured for sign-in. Please contact the administrator.' });
+  }
   const token = jwt.sign(
     { id: user.id, email: user.email, name: user.name, role: user.role },
     process.env.JWT_SECRET,

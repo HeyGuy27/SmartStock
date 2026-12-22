@@ -18,6 +18,7 @@ router.get('/category-stats', (req, res) => {
     GROUP BY p.category
   `).all();
 
+  const period = db.prepare('SELECT MIN(date) as start, MAX(date) as end FROM sales').get();
   const categoryStats = rows.map(r => {
     const profit = r.revenue - r.cost;
     const margin = r.revenue > 0 ? (profit / r.revenue) * 100 : 0;
@@ -55,7 +56,7 @@ router.get('/category-stats', (req, res) => {
     };
   });
 
-  res.json({ categoryStats, topProfitability });
+  res.json({ categoryStats, topProfitability, period });
 });
 
 // Real AI-driven headline for the Overview tab's "AI Insight" bar — was previously just a

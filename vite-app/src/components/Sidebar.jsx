@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { LayoutDashboard, User, Package, Tag, Percent, History, FileText, Settings, LogOut, Bell, ClipboardList, Bot, ShoppingCart, X, PackageCheck } from 'lucide-react';
 import { categoryBadgeClasses } from '../utils/categoryColors';
+import UserAvatar from './UserAvatar';
 
 const Sidebar = ({ currentPage, setCurrentPage, currentUser, onLogout, isOpen, onClose }) => {
   const { t } = useTranslation('common');
@@ -71,7 +72,7 @@ const Sidebar = ({ currentPage, setCurrentPage, currentUser, onLogout, isOpen, o
         {/* Persistent User Profile */}
         <div className="mt-auto pt-4 border-t border-[#dde0ee] dark:border-slate-800 px-1 flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden shrink-0">
-            <img src={currentUser?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?.name || 'Guest'}`} alt={t('sidebar.profileAlt')} className="w-full h-full object-cover" />
+            <UserAvatar name={currentUser?.name} src={currentUser?.avatar} textClassName="text-sm" />
           </div>
           <div className="flex flex-col overflow-hidden flex-1">
             <span className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{currentUser?.name || t('sidebar.guest')}</span>

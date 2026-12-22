@@ -12,6 +12,7 @@ import ConfirmModal from '../components/ConfirmModal';
 import { updateAppSettings, getUsers, deleteUser, retrainAiModel } from '../api';
 import { categoryBadgeClasses } from '../utils/categoryColors';
 import { useAuth } from '../AuthContext';
+import UserAvatar from '../components/UserAvatar';
 
 const mockIntegrations = [
   { id: 1, name: 'Shopify Store', type: 'E-commerce', status: 'Connected', lastSync: '5 mins ago', icon: '🛍️' },
@@ -187,7 +188,7 @@ const Admin = ({ appSettings, setAppSettings }) => {
                         <td className="px-8 py-5">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 border-2 border-white dark:border-slate-800 shadow-sm overflow-hidden">
-                              <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.name}`} alt={user.name} />
+                              <UserAvatar name={user.name} src={user.avatar} textClassName="text-sm" />
                             </div>
                             <div>
                               <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{user.name}</p>

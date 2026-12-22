@@ -5,8 +5,10 @@ import { getProductSalesHistory } from '../api';
 import InfoTooltip from './InfoTooltip';
 import RevenueProfitBarChart from './RevenueProfitBarChart';
 import { formatMoney as sharedFormatMoney } from '../utils/formatMoney';
+import useModalDismiss from '../hooks/useModalDismiss';
 
 export default function ProductSalesModal({ sku, currency, exchangeRateUsdToIls, onClose }) {
+  const onBackdropMouseDown = useModalDismiss(onClose, true);
   const { t } = useTranslation('modals');
   const [data, setData] = React.useState(null);
   const [error, setError] = React.useState('');
@@ -28,7 +30,7 @@ export default function ProductSalesModal({ sku, currency, exchangeRateUsdToIls,
   if (!sku) return null;
 
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div onMouseDown={onBackdropMouseDown} className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
         <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50">
           <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">

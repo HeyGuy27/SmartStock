@@ -2,18 +2,9 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, UserPlus, ShieldCheck, Wrench } from 'lucide-react';
 import { createUser } from '../api';
+import useModalDismiss from '../hooks/useModalDismiss';
 
 export default function AddUserModal({ open, onClose, onCreated }) {
-  const { t } = useTranslation('modals');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [role, setRole] = useState('worker');
-  const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-
-  if (!open) return null;
-
   const reset = () => {
     setName('');
     setEmail('');
@@ -26,6 +17,17 @@ export default function AddUserModal({ open, onClose, onCreated }) {
     reset();
     onClose();
   };
+  const onBackdropMouseDown = useModalDismiss(handleClose, open);
+  const { t } = useTranslation('modals');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState('worker');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  if (!open) return null;
+
 
   const handleSubmit = async () => {
     const trimmedName = name.trim();
@@ -57,7 +59,7 @@ export default function AddUserModal({ open, onClose, onCreated }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div onMouseDown={onBackdropMouseDown} className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
         <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-700">
           <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">

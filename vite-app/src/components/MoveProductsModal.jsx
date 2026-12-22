@@ -3,11 +3,18 @@ import { useTranslation } from 'react-i18next';
 import { X, PackageSearch } from 'lucide-react';
 import ProductMultiSelect from './ProductMultiSelect';
 import { moveProductsToCategory } from '../api';
+import useModalDismiss from '../hooks/useModalDismiss';
 
 // Bulk-assign existing products into an already-existing category — usable at any time, not just
 // when a category is first created (that flow reuses the same underlying endpoint, just bundled
 // into POST /categories instead of a separate call).
 export default function MoveProductsModal({ open, targetCategory, products, onClose, onMoved }) {
+  const handleClose = () => {
+    setSelectedIds([]);
+    setError('');
+    onClose();
+  };
+  const onBackdropMouseDown = useModalDismiss(handleClose, open);
   const { t } = useTranslation('modals');
   const [selectedIds, setSelectedIds] = useState([]);
   const [error, setError] = useState('');
@@ -20,11 +27,6 @@ export default function MoveProductsModal({ open, targetCategory, products, onCl
 
   if (!open) return null;
 
-  const handleClose = () => {
-    setSelectedIds([]);
-    setError('');
-    onClose();
-  };
 
   const handleSubmit = async () => {
     if (selectedIds.length === 0) {
@@ -46,7 +48,7 @@ export default function MoveProductsModal({ open, targetCategory, products, onCl
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div onMouseDown={onBackdropMouseDown} className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
         <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-700">
           <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
