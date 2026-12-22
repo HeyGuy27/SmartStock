@@ -18,6 +18,7 @@ import enSettings from './locales/en/settings.json';
 import enAtlas from './locales/en/atlas.json';
 import enSalesDesk from './locales/en/salesDesk.json';
 import enPurchaseOrders from './locales/en/purchaseOrders.json';
+import enLanding from './locales/en/landing.json';
 
 import heCommon from './locales/he/common.json';
 import heCharts from './locales/he/charts.json';
@@ -36,6 +37,7 @@ import heSettings from './locales/he/settings.json';
 import heAtlas from './locales/he/atlas.json';
 import heSalesDesk from './locales/he/salesDesk.json';
 import hePurchaseOrders from './locales/he/purchaseOrders.json';
+import heLanding from './locales/he/landing.json';
 
 // Static/bundled resources — the app is small-medium and single-build, so this avoids any
 // async-loading/flash-of-untranslated-content complexity an http-backend would add for no benefit.
@@ -47,14 +49,14 @@ const resources = {
     inventory: enInventory, reports: enReports, categories: enCategories, admin: enAdmin,
     alerts: enAlerts, activityLogs: enActivityLogs, inventoryCounting: enInventoryCounting,
     promotions: enPromotions, login: enLogin, settings: enSettings, atlas: enAtlas,
-    salesDesk: enSalesDesk, purchaseOrders: enPurchaseOrders,
+    salesDesk: enSalesDesk, purchaseOrders: enPurchaseOrders, landing: enLanding,
   },
   he: {
     common: heCommon, charts: heCharts, modals: heModals, dashboard: heDashboard,
     inventory: heInventory, reports: heReports, categories: heCategories, admin: heAdmin,
     alerts: heAlerts, activityLogs: heActivityLogs, inventoryCounting: heInventoryCounting,
     promotions: hePromotions, login: heLogin, settings: heSettings, atlas: heAtlas,
-    salesDesk: heSalesDesk, purchaseOrders: hePurchaseOrders,
+    salesDesk: heSalesDesk, purchaseOrders: hePurchaseOrders, landing: heLanding,
   },
 };
 

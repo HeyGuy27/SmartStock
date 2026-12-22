@@ -10,6 +10,8 @@ _Originally built as a final project with [yalior](https://github.com/yalior)._
 
 Demo login: `admin@smartstock.com` / `smartstock123`. The store simulation starts stopped, so the data is frozen until you turn it on: after logging in, open **Settings → Store Simulation** and flip the switch. Sales, restocks and alerts will then evolve day by day, and you can stop it again from the banner at the top.
 
+> **First load can take about a minute.** The demo runs on Render's free tier, which sleeps after idle; the landing and login screens say so too. XGBoost forecasting runs live in the demo. Atlas's local LLM does not run there (privacy + no GPU on the free tier), so the demo assistant answers with its keyword fallback and says so honestly; the full Atlas runs locally with Ollama.
+
 ## Quick start (Docker)
 
 One command brings up the app and the AI forecast service, with demo data seeded automatically on first run:
@@ -36,14 +38,23 @@ The [`render.yaml`](render.yaml) Blueprint creates two free Docker web services 
 
 ## Screenshots
 
+### Landing
+![SmartStock landing page](docs/screenshots/landing.png)
+
 ### Dashboard
 ![SmartStock dashboard](docs/screenshots/dashboard.png)
+
+### Products & inventory
+![SmartStock products](docs/screenshots/products.png)
 
 ### Atlas assistant
 ![Atlas assistant](docs/screenshots/atlas.png)
 
 ### AI demand insight
 ![AI demand insight](docs/screenshots/ai-insight.png)
+
+### Purchase orders
+![SmartStock purchase orders](docs/screenshots/purchase-orders.png)
 
 _Screenshots use simulation data._
 
@@ -54,9 +65,12 @@ _Screenshots use simulation data._
 - **AI-driven restocking & purchase orders** — recommended reorder quantities are sized from the forecasted demand over each product's lead time (not a flat rule), with a safe static fallback if the AI service is unavailable. Restock buttons place a real purchase order (ordered → received/cancelled); stock only increases when the order is received, logged as an explained movement so shrinkage detection treats it as replenishment. Duplicate open orders are allowed but flagged with a warning.
 - **Automated anomaly & shrinkage detection** — statistical (z-score) detection of unusual sales spikes/drops, and a ledger-based stock-reconciliation algorithm that catches unexplained inventory loss.
 - **Live store simulator** — a background engine that advances the store day-by-day, generating realistic sales, triggering restocks, and running the detection algorithms automatically, so the app has a constantly-evolving dataset to demo against.
-- **Atlas — AI assistant (agent)** — a natural-language assistant with real tool-calling: it can look up inventory, pull forecasts, and take actions (create promotions, trigger restocks) — any action that mutates data requires explicit user confirmation before it executes.
+- **Atlas — AI assistant (agent)** — a natural-language assistant with real tool-calling: it can look up inventory, pull forecasts, and take actions (create promotions, trigger restocks) — any action that mutates data requires explicit user confirmation before it executes, and every executed action is written to an audit log with safe undo.
 - **Auth & roles** — JWT + bcrypt login with `admin`/`worker` roles enforced on both the backend (route middleware) and frontend (UI gating).
-- **Dashboards & reporting** — real-time KPIs, financial reports, activity logs, CSV export.
+- **CSV import & export** — bulk-import products by SKU with per-row error reporting and partial success; export round-trips back into import.
+- **Shrinkage handling workflow** — alerts move through acknowledged → investigating → resolved (a reason is required to resolve), with who/when history and reopen.
+- **Hebrew/English, RTL, dark & light** — full i18n with a visible EN | עב toggle, mirrored RTL layout, and dark/light themes across the app including the landing and login screens.
+- **Dashboards & reporting** — real-time KPIs, financial reports with explicit date ranges, activity logs.
 - **Live currency conversion** — USD→ILS rate pulled from a public exchange-rate API, cached and refreshed daily.
 - **Deployed to AWS** — EC2 + Cloudflare Tunnel (see `AWS_DEPLOYMENT.md` / `AWS_NAVIGATION.md`).
 
@@ -80,7 +94,7 @@ flowchart LR
     App -.->|"optional, host.docker.internal:8100"| Assistant["assistant-service on the host<br/>FastAPI + Ollama (Atlas)"]
 ```
 
-- **`vite-app/`** — React 19 + Vite frontend. 13 pages (Dashboard, Inventory, Sales Desk, Categories, Promotions, Reports, Alerts, Activity Logs, Inventory Counting, Admin, Settings, Atlas, Login), Tailwind CSS 4, Recharts, i18next (Hebrew/English).
+- **`vite-app/`** — React 19 + Vite frontend. a landing page plus 14 screens (Dashboard, Inventory, Sales Desk, Purchase Orders, Categories, Promotions, Reports, Alerts, Activity Logs, Inventory Counting, Admin, Settings, Atlas, Login), Tailwind CSS 4, Recharts, i18next (Hebrew/English).
 - **`backend/`** — Node.js + Express REST API, `better-sqlite3` database, JWT/bcrypt auth, role-based middleware, the store simulator (`simulation.js`), and the algorithm library (`lib/`: demand forecast client, restock recommendation, anomaly detection, shrinkage detection, lead time, exchange rate).
 - **`ai_traning/ai-service/`** — Python FastAPI microservice serving the trained XGBoost model (`/predict`) and an admin-triggered retrain endpoint (`/retrain`) that retrains on live data straight from the database.
 - **`local-ai/assistant-service/`** — Python FastAPI microservice fronting Ollama for Atlas. Routes between two local LLMs by language: `qwen2.5:14b-instruct` for English, `DictaLM-3.0` for Hebrew (Qwen and Mistral were both tested and tested poorly on Hebrew).
@@ -116,7 +130,8 @@ The model's MAE is ~6% below the best baseline, and it wins in every category an
 - **AI/ML:** Python, FastAPI, XGBoost, scikit-learn, pandas
 - **AI Assistant:** Ollama (local LLMs — Qwen 2.5 14B / DictaLM 3.0), FastAPI
 - **Database:** SQLite
-- **Deployment:** AWS EC2, Cloudflare Tunnel
+- **Deployment:** Render (live demo, two Docker services), Docker Compose; AWS EC2 + Cloudflare Tunnel documented in `AWS_DEPLOYMENT.md`
+- **Tests & CI:** 85 backend tests, 6 Playwright E2E tests, frontend build, Docker build and Python compile check in GitHub Actions on every PR
 
 ## Project structure
 
