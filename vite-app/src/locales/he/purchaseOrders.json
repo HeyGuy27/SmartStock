@@ -1,0 +1,60 @@
+{
+  "actions": {
+    "cancelOrder": "ביטול הזמנה",
+    "cancelling": "מבטל…",
+    "receive": "קבלת הזמנה",
+    "receiving": "מקבל…"
+  },
+  "confirmCancel": {
+    "confirm": "ביטול ההזמנה",
+    "keep": "השארת ההזמנה",
+    "message": "ההזמנה תסומן כמבוטלת ולא יתווסף מלאי. לא ניתן לבטל פעולה זו.",
+    "title": "לבטל את הזמנת הרכש #{{id}}?"
+  },
+  "create": {
+    "addLine": "הוספת פריט",
+    "cancel": "ביטול",
+    "duplicateWarning": "שימו לב: {{skus}} כבר נמצא בהזמנת רכש פתוחה. ההזמנה בוצעה בכל זאת — בטלו אחת מהן אם זו טעות.",
+    "note": "הערה (אופציונלי)",
+    "notePlaceholder": "למשל: הזמנה שבועית מהספק",
+    "placing": "מבצע הזמנה…",
+    "product": "מוצר",
+    "quantity": "כמות",
+    "removeLine": "הסרת פריט",
+    "selectProduct": "בחרו מוצר…",
+    "stockHint": "{{stock}} במלאי · סף {{threshold}}",
+    "submit": "ביצוע הזמנה",
+    "title": "יצירת הזמנת רכש"
+  },
+  "filter": {
+    "all": "הכול",
+    "cancelled": "בוטל",
+    "ordered": "הוזמן",
+    "received": "התקבל"
+  },
+  "list": {
+    "createdBy": "הוזמן על ידי {{name}} · {{date}}",
+    "empty": "אין עדיין הזמנות רכש. צרו אחת למעלה, או השתמשו בכפתור חידוש המלאי בלוח הבקרה / בעמוד המוצרים.",
+    "emptyFiltered": "אין הזמנות רכש במצב {{status}}.",
+    "lineQty": "× {{qty}}",
+    "loading": "טוען הזמנות רכש…",
+    "orderNumber": "הזמנה #{{id}}",
+    "receivedAt": "התקבל {{date}}",
+    "totalCost": "סה״כ {{amount}}",
+    "totalUnits_one": "יחידה {{count}}",
+    "totalUnits_other": "{{count}} יחידות"
+  },
+  "newOrder": "הזמנת רכש חדשה",
+  "notice": {
+    "cancelled": "הזמנת רכש #{{id}} בוטלה.",
+    "created": "הזמנת רכש #{{id}} בוצעה.",
+    "received": "הזמנת רכש #{{id}} התקבלה — המלאי עודכן."
+  },
+  "status": {
+    "cancelled": "בוטל",
+    "ordered": "הוזמן",
+    "received": "התקבל"
+  },
+  "subtitle": "מזמינים מלאי מראש — המלאי גדל רק כאשר ההזמנה מתקבלת.",
+  "title": "הזמנות רכש"
+}

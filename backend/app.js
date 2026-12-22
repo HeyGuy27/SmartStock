@@ -22,6 +22,7 @@ import categoriesRouter from './routes/categories.js';
 import assistantRouter from './routes/assistant.js';
 import usersRouter from './routes/users.js';
 import aiRouter from './routes/ai.js';
+import purchaseOrdersRouter from './routes/purchaseOrders.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
 import { securityHeaders } from './middleware/security.js';
 
@@ -56,6 +57,7 @@ app.use('/api/categories', requireAuth, categoriesRouter);
 app.use('/api/assistant', requireAuth, assistantRouter);
 app.use('/api/users', requireAuth, requireRole('admin'), usersRouter);
 app.use('/api/ai', requireAuth, aiRouter);
+app.use('/api/purchase-orders', requireAuth, purchaseOrdersRouter);
 
 // Serves the built frontend (vite-app/dist) from this same Express process/origin — the frontend's
 // api.js only ever calls relative `/api/...` paths, so production needs frontend+backend co-located

@@ -46,7 +46,7 @@
     "rowTitle": "צפייה בתובנת ביקוש מבוססת AI",
     "thresholdAbbr": "סף: {{threshold}}",
     "actionsCell": {
-      "quickRestock": "חידוש מלאי חכם ומהיר (בכמות שנקבעה ע״י AI)",
+      "quickRestock": "הזמנת חידוש מלאי חכם (הזמנת רכש בכמות שנקבעה ע״י AI)",
       "viewQrCode": "צפייה בקוד לסריקה",
       "editProduct": "עריכת מוצר",
       "deleteProduct": "מחיקת מוצר"
@@ -124,5 +124,9 @@
     "readError": "לא ניתן לקרוא את הקובץ שנבחר.",
     "resultSummary": "הסתיים: {{created}} נוצרו, {{updated}} עודכנו, {{failed}} נכשלו.",
     "rowError": "שורה {{row}} ({{sku}}): {{error}}"
+  },
+  "restockOrder": {
+    "placed": "הזמנת רכש #{{id}} בוצעה עבור {{qty}} יחידות — המלאי יגדל כשהיא תתקבל.",
+    "duplicateWarning": "שימו לב: {{skus}} כבר נמצא בהזמנת רכש פתוחה."
   }
 }

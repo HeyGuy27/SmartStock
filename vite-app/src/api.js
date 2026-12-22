@@ -227,6 +227,25 @@ export function importInventoryCsv(csv) {
   return apiFetch('/inventory/import', { method: 'POST', body: JSON.stringify({ csv }) });
 }
 
+// Purchase orders: stock only moves on receive (backend logs an explained
+// 'Restock' movement per item). Create may return warning.duplicateOpenSkus when a
+// SKU is already on another open order — allowed, but the UI surfaces it.
+export function getPurchaseOrders(status = null) {
+  return apiFetch(`/purchase-orders${status ? `?status=${encodeURIComponent(status)}` : ''}`);
+}
+
+export function createPurchaseOrder(payload) {
+  return apiFetch('/purchase-orders', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function receivePurchaseOrder(id) {
+  return apiFetch(`/purchase-orders/${id}/receive`, { method: 'POST' });
+}
+
+export function cancelPurchaseOrder(id) {
+  return apiFetch(`/purchase-orders/${id}/cancel`, { method: 'POST' });
+}
+
 export function getCategories() {
   return apiFetch('/categories');
 }
@@ -294,6 +313,7 @@ const ACTION_COLORS = {
   'Product Removed': 'bg-red-100 text-red-700',
   'New Sale': 'bg-green-100 text-green-700',
   'Stock Count': 'bg-slate-100 text-slate-700',
+  'Purchase Order': 'bg-indigo-100 text-indigo-700',
 };
 
 export function actionColorFor(action) {
