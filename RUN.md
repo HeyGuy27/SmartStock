@@ -10,7 +10,7 @@ All paths below are relative to this repo's root (`final_ui/SmartStock/`).
 
 ```bash
 # 1. AI forecast service
-cd ai_traning/ai-service
+cd ai_training/ai-service
 pip install -r requirements.txt
 
 # 2. Backend
@@ -31,7 +31,7 @@ npm install
 
 ```bash
 # Terminal 1 — AI forecast microservice (port 8000)
-cd ai_traning/ai-service
+cd ai_training/ai-service
 python -m uvicorn main:app --port 8000
 
 # Terminal 2 — Express backend (port 4000)

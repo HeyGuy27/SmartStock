@@ -31,12 +31,12 @@ WORKDIR /app
 # Preserve the repo-relative layout the code assumes:
 #   backend/app.js        -> ../vite-app/dist
 #   backend/db/seed.js    -> ../../vite-app/src/data.js
-#                         -> ../../ai_traning/smartstock_historical_data.csv
+#                         -> ../../ai_training/smartstock_historical_data.csv
 COPY backend/ ./backend/
 COPY --from=backend-deps /build/backend/node_modules ./backend/node_modules
 COPY --from=frontend /build/vite-app/dist ./vite-app/dist
 COPY vite-app/src/data.js ./vite-app/src/data.js
-COPY ai_traning/smartstock_historical_data.csv ./ai_traning/smartstock_historical_data.csv
+COPY ai_training/smartstock_historical_data.csv ./ai_training/smartstock_historical_data.csv
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 # /data holds the SQLite database on a named volume. Creating it here, owned by the

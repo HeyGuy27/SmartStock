@@ -96,14 +96,14 @@ flowchart LR
 
 - **`vite-app/`** — React 19 + Vite frontend. a landing page plus 14 screens (Dashboard, Inventory, Sales Desk, Purchase Orders, Categories, Promotions, Reports, Alerts, Activity Logs, Inventory Counting, Admin, Settings, Atlas, Login), Tailwind CSS 4, Recharts, i18next (Hebrew/English).
 - **`backend/`** — Node.js + Express REST API, `better-sqlite3` database, JWT/bcrypt auth, role-based middleware, the store simulator (`simulation.js`), and the algorithm library (`lib/`: demand forecast client, restock recommendation, anomaly detection, shrinkage detection, lead time, exchange rate).
-- **`ai_traning/ai-service/`** — Python FastAPI microservice serving the trained XGBoost model (`/predict`) and an admin-triggered retrain endpoint (`/retrain`) that retrains on live data straight from the database.
+- **`ai_training/ai-service/`** — Python FastAPI microservice serving the trained XGBoost model (`/predict`) and an admin-triggered retrain endpoint (`/retrain`) that retrains on live data straight from the database.
 - **`local-ai/assistant-service/`** — Python FastAPI microservice fronting Ollama for Atlas. Routes between two local LLMs by language: `qwen2.5:14b-instruct` for English, `DictaLM-3.0` for Hebrew (Qwen and Mistral were both tested and tested poorly on Hebrew).
 
 ## The algorithms
 
 | Algorithm | Where | What it does |
 |---|---|---|
-| Demand forecasting | `ai_traning/`, `backend/lib/demandForecast.js` | XGBoost model predicting per-product demand, holiday- and weekday-aware |
+| Demand forecasting | `ai_training/`, `backend/lib/demandForecast.js` | XGBoost model predicting per-product demand, holiday- and weekday-aware |
 | Restock sizing | `backend/lib/restockRecommendation.js` | `recommendedQty = (threshold + forecasted demand over lead time × safety buffer) − current stock`, with a static fallback if the AI service times out |
 | Anomaly detection | `backend/lib/anomalyDetection.js` | Rolling 28-day mean/stdev per product; flags any day where sales are ≥2.5σ from the norm |
 | Shrinkage detection | `backend/lib/shrinkageDetection.js`, `stockReconstruction.js` | Reconstructs expected stock from the sales/returns/restock ledger and diffs it against actual stock to catch unexplained loss |
@@ -112,7 +112,7 @@ The AI model isn't trained once and frozen — `ai-service`'s `/retrain` endpoin
 
 ### Model performance
 
-Measured against simple baselines on a time-based split (train first 80%, test last 20% = 10,545 rows, Jan–May 2026), plus a 3-fold walk-forward backtest. Full methodology and caveats in [`docs/model-evaluation.md`](docs/model-evaluation.md); reproduce with `python ai_traning/evaluate_model.py`.
+Measured against simple baselines on a time-based split (train first 80%, test last 20% = 10,545 rows, Jan–May 2026), plus a 3-fold walk-forward backtest. Full methodology and caveats in [`docs/model-evaluation.md`](docs/model-evaluation.md); reproduce with `python ai_training/evaluate_model.py`.
 
 | Method | MAE | RMSE | WAPE |
 | --- | ---: | ---: | ---: |
@@ -139,7 +139,7 @@ The model's MAE is ~6% below the best baseline, and it wins in every category an
 SmartStock/
 ├── vite-app/           React frontend
 ├── backend/             Express API + SQLite DB + simulator + algorithms
-├── ai_traning/           Model training + FastAPI forecast service
+├── ai_training/           Model training + FastAPI forecast service
 ├── local-ai/             Atlas assistant service (Ollama-backed)
 ├── RUN.md                How to run all services locally
 ├── AWS_DEPLOYMENT.md      How the AWS deployment was built
@@ -154,7 +154,7 @@ Full step-by-step instructions (including the optional Atlas/Ollama setup) are i
 
 ```bash
 # 1. AI forecast service
-cd ai_traning/ai-service && pip install -r requirements.txt && python -m uvicorn main:app --port 8000
+cd ai_training/ai-service && pip install -r requirements.txt && python -m uvicorn main:app --port 8000
 
 # 2. Backend
 cd backend && cp .env.example .env && npm install && npm run seed && npm run dev

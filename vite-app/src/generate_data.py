@@ -6,8 +6,8 @@ import os
 from datetime import datetime, timedelta
 import json
 
-# jewish_holidays.py lives in ai_traning/, a sibling of this file's parent directory.
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'ai_traning'))
+# jewish_holidays.py lives in ai_training/, a sibling of this file's parent directory.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'ai_training'))
 from jewish_holidays import demand_multiplier
 
 # 1. Load the Data
@@ -127,7 +127,7 @@ for current_date in date_range:
             expected_sales *= 1.3
 
         # Add Seasonality: Passover/Rosh Hashanah/Hanukkah pre-holiday spikes + a sharper
-        # Black Friday/Cyber Monday window (see ai_traning/jewish_holidays.py for the exact
+        # Black Friday/Cyber Monday window (see ai_training/jewish_holidays.py for the exact
         # windows/multipliers) — replaces the old flat "any day in Nov/Dec" +50% rule.
         expected_sales *= holiday_multiplier
 

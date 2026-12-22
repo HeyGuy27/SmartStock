@@ -120,7 +120,7 @@ plus the substantial work that happened outside that original scope.
 The project grew well past this original 6-phase plan. Summary of what actually shipped:
 
 - **Real AI demand forecasting** — XGBoost regression model + a Python FastAPI microservice
-  (`ai_traning/ai-service/`), genuinely wired into the Dashboard's forecast chart, a per-product
+  (`ai_training/ai-service/`), genuinely wired into the Dashboard's forecast chart, a per-product
   AI insight modal, and a rising/declining trend classifier. Retrains directly from the live
   database so simulated sales actually improve the model over time.
 - **Live store simulator** — accelerated "game time" engine (`backend/simulation.js`) that
@@ -273,11 +273,11 @@ service, since the model loads once at process startup with no hot-reload). Buil
 research found the simulator can generate a month of data in under 2 minutes at default speed, so
 a fixed "every N simulated days" trigger risked near-constant retraining without careful tuning.
 
-- [x] **`ai_traning/train_model.py` refactored** into an importable `train_and_save()` function
+- [x] **`ai_training/train_model.py` refactored** into an importable `train_and_save()` function
   (DB read → feature engineering → `XGBRegressor` fit → save model + encoders, all paths anchored
   to the script's own directory rather than the caller's cwd) — the `if __name__ == '__main__':`
   block still works unchanged as a standalone CLI script.
-- [x] **`ai_traning/ai-service/main.py` gained `POST /retrain`** — a plain `def`, not `async def`,
+- [x] **`ai_training/ai-service/main.py` gained `POST /retrain`** — a plain `def`, not `async def`,
   so FastAPI/Starlette runs it in a threadpool automatically and it doesn't block `/predict` for
   the ~20 seconds a retrain takes. Calls `train_and_save()` then hot-swaps the module-level
   `model`/`encoders`/`sku_index`/`cat_index` globals in place via a new
@@ -529,7 +529,7 @@ The Categories page was previously pure display — exactly 3 hardcoded categori
 - [x] **AI-forecast staleness surfaced honestly, not hidden** — see the "No automatic AI model
   retraining" known-gap above. Adding a category (or moving products into one the model hasn't
   seen) shows a "Forecasts pending model retrain" badge on that category's card, computed
-  server-side by reading `ai_traning/encoders.json`'s trained category list. The AI service
+  server-side by reading `ai_training/encoders.json`'s trained category list. The AI service
   (`ai-service/main.py`) also now logs a warning server-side whenever it silently falls back to
   index 0 for an unseen category or SKU, instead of that fallback being completely invisible.
   Confirmed via testing: adding/removing categories never crashes forecasting — it only makes
@@ -656,7 +656,7 @@ for anyone needing to explain or extend this later.
   entirely on-machine (no external API, no per-request cost, consistent with how the rest of the
   project already avoids third-party service dependencies). New service:
   `local-ai/assistant-service` (FastAPI, port 8100) — kept in its own top-level folder, deliberately
-  separate from `backend/`/`ai_traning/`, so it reads as "local-machine-only, do not deploy" at a
+  separate from `backend/`/`ai_training/`, so it reads as "local-machine-only, do not deploy" at a
   glance. Started on the 7B model, upgraded to 14B after verifying VRAM headroom (`nvidia-smi`/
   `ollama ps`: ~9.5GB loaded, ~12.3GB/16.3GB used total, 100% GPU, no CPU spillover).
 - [x] **Can now actually control the website, not just suggest** — via tool-calling, Atlas can

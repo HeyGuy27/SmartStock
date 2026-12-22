@@ -8,7 +8,7 @@ import { requireRole } from '../middleware/auth.js';
 
 const router = Router();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const encodersPath = path.join(__dirname, '../../ai_traning/encoders.json');
+const encodersPath = path.join(__dirname, '../../ai_training/encoders.json');
 
 function logActivity({ user, action, item, sku, change, reason }) {
   db.prepare(`

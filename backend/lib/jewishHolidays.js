@@ -1,5 +1,5 @@
 // Shared Jewish-holiday + Black Friday/Cyber Monday demand-window logic for the live store
-// simulator. Mirrors ai_traning/jewish_holidays.py exactly (same windows/multipliers) so the
+// simulator. Mirrors ai_training/jewish_holidays.py exactly (same windows/multipliers) so the
 // live simulator and the AI model's training-data generation stay consistent — both use a
 // genuine Hebrew<->Gregorian calendar library rather than a hardcoded date table, so this stays
 // correct for any year, including the simulator's far-future dates.

@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-# jewish_holidays.py and train_model.py both live one level up, in ai_traning/.
+# jewish_holidays.py and train_model.py both live one level up, in ai_training/.
 sys.path.insert(0, os.path.join(BASE_DIR, ".."))
 from jewish_holidays import holiday_flags
 import train_model

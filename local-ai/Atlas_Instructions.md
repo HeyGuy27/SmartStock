@@ -31,7 +31,7 @@ per-request cost. This keeps that same property: a free, open-weight model, run 
 own machine via [Ollama](https://ollama.com), using your GPU. See the "Deploying to the cloud"
 section below for what changes about this once the site itself moves off your PC.
 
-**Why a separate top-level folder, not inside `backend/` or `ai_traning/`?** So it reads as
+**Why a separate top-level folder, not inside `backend/` or `ai_training/`?** So it reads as
 "local-machine-only, don't deploy this" at a glance. Nothing here is meant to run on whatever
 server ends up hosting the actual website.
 
@@ -208,7 +208,7 @@ cd local-ai/assistant-service
 pip install -r requirements.txt
 
 # Every time — 4 terminals total now:
-# Terminal 1: ai_traning/ai-service   (forecasting, port 8000)  — unchanged
+# Terminal 1: ai_training/ai-service   (forecasting, port 8000)  — unchanged
 # Terminal 2: backend                 (Express, port 4000)      — unchanged
 # Terminal 3: vite-app                (React, port 5173)        — unchanged
 # Terminal 4 (new):

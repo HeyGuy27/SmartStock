@@ -163,7 +163,7 @@ npm install && npm run build   # output: vite-app/dist, served by Step 1's Expre
 Each service gets its own virtual environment:
 
 ```bash
-cd ~/SmartStock/ai_traning/ai-service && python3 -m venv venv && venv/bin/pip install -r requirements.txt
+cd ~/SmartStock/ai_training/ai-service && python3 -m venv venv && venv/bin/pip install -r requirements.txt
 cd ~/SmartStock/local-ai/assistant-service && python3 -m venv venv && venv/bin/pip install -r requirements.txt
 ```
 
@@ -176,7 +176,7 @@ deliberately never runs on AWS at all (see below).
 Three services, each `Type=simple`, `Restart=on-failure`, `RestartSec=5`:
 
 - **`smartstock-backend`** — `node server.js` in `backend/`, port 4000.
-- **`smartstock-ai`** — `uvicorn main:app --host 127.0.0.1 --port 8000` in `ai_traning/ai-service/`.
+- **`smartstock-ai`** — `uvicorn main:app --host 127.0.0.1 --port 8000` in `ai_training/ai-service/`.
 - **`smartstock-assistant`** — created but later **stopped and disabled** (see below).
 
 Bound to `127.0.0.1` on the Python services as defense-in-depth on top of the security group

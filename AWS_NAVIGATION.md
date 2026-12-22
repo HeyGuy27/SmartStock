@@ -156,7 +156,7 @@ ssh -i ~/.ssh/smartstock-ec2-key.pem ubuntu@<PUBLIC_IP> "cd ~/SmartStock && git 
 # Then, only for whichever side actually changed:
 ssh ... "cd ~/SmartStock/backend && npm install && sudo systemctl restart smartstock-backend"
 ssh ... "cd ~/SmartStock/vite-app && npm install && npm run build && sudo systemctl restart smartstock-backend"
-ssh ... "cd ~/SmartStock/ai_traning/ai-service && venv/bin/pip install -r requirements.txt && sudo systemctl restart smartstock-ai"
+ssh ... "cd ~/SmartStock/ai_training/ai-service && venv/bin/pip install -r requirements.txt && sudo systemctl restart smartstock-ai"
 ```
 
 `npm install`/`pip install` only need re-running when `package.json`/`requirements.txt` actually
