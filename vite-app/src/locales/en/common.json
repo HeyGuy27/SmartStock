@@ -19,6 +19,7 @@
       "atlas": "Atlas",
       "admin": "Admin",
       "products": "Products",
+      "purchaseOrders": "Purchase Orders",
       "salesDesk": "Sales Desk",
       "categories": "Categories",
       "stockCounts": "Stock Counts",

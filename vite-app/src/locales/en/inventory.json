@@ -46,7 +46,7 @@
     "rowTitle": "View AI demand insight",
     "thresholdAbbr": "TH: {{threshold}}",
     "actionsCell": {
-      "quickRestock": "Smart Quick Restock (AI-sized)",
+      "quickRestock": "Order smart restock (AI-sized purchase order)",
       "viewQrCode": "View Scannable Code",
       "editProduct": "Edit Product",
       "deleteProduct": "Delete Product"
@@ -124,5 +124,9 @@
     "readError": "Could not read the selected file.",
     "resultSummary": "Done: {{created}} created, {{updated}} updated, {{failed}} failed.",
     "rowError": "Row {{row}} ({{sku}}): {{error}}"
+  },
+  "restockOrder": {
+    "placed": "Purchase order #{{id}} placed for {{qty}} units — stock increases when it is received.",
+    "duplicateWarning": "Heads up: {{skus}} already on an open purchase order."
   }
 }

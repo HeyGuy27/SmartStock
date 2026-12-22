@@ -9,7 +9,7 @@
     "optimalLevels": "Optimal Levels",
     "actionRequired": "Action required: {{count}} items below threshold.",
     "allOptimal": "All stocks are optimal.",
-    "restockNow": "Restock Now",
+    "restockNow": "Order Restock",
     "shrinkageDetected": "Shrinkage Detected",
     "shrinkageWarning_one": "{{count}} product showing unexplained inventory loss.",
     "shrinkageWarning_other": "{{count}} products showing unexplained inventory loss.",
@@ -67,11 +67,14 @@
     "noneDeclining": "No products trending down right now."
   },
   "purchaseOrderModal": {
-    "title": "Generated Purchase Orders",
-    "expectedArrival": "Expected arrival in {{days}} days",
+    "title": "Purchase Order Placed",
+    "orderNumber": "Order #{{id}}",
+    "stockOnReceive": "Stock will increase when this order is received on the Purchase Orders page.",
+    "duplicateWarning": "Heads up: {{skus}} already on an open purchase order.",
     "totalOrderCost": "Total Order Cost",
     "orderedItems": "Ordered Items",
     "unitsOrdered": "{{count}} units",
-    "closeAndProceed": "Close & Proceed"
+    "viewOrders": "View Purchase Orders",
+    "closeAndProceed": "Close"
   }
 }

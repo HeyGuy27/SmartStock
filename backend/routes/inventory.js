@@ -11,6 +11,7 @@ import {
 import { requireRole } from '../middleware/auth.js';
 import { validateBodyObject, validateString, validateNumber, firstError } from '../lib/validate.js';
 import { parseCsv } from '../lib/csv.js';
+import { createPurchaseOrder } from '../lib/purchaseOrders.js';
 
 const MAX_STOCK = 1_000_000;
 const MAX_PRICE = 10_000_000;
@@ -336,11 +337,25 @@ router.patch('/:id', (req, res) => {
   res.json(result);
 });
 
+// Restock mode: default (no body / mode 'instant') adds stock immediately — Atlas's
+// trigger_restock tool and the simulator depend on that. The UI instead sends
+// { mode: 'purchase-order' } so the AI-sized quantity becomes a real purchase order
+// and stock only moves when that order is received (see lib/purchaseOrders.js).
+function parseRestockMode(req, res) {
+  const mode = req.body?.mode;
+  if (mode === undefined || mode === null || mode === 'instant') return 'instant';
+  if (mode === 'purchase-order') return 'purchase-order';
+  res.status(400).json({ error: "mode must be 'instant' or 'purchase-order'" });
+  return null;
+}
+
 // AI-driven single-product restock: sizes the reorder to cover predicted demand over the
 // product's lead time (see backend/lib/restockRecommendation.js), replacing the old flat
 // threshold+5+10% formula that used to live client-side in Inventory.jsx.
 router.post('/:id/restock', async (req, res) => {
   const { id } = req.params;
+  const mode = parseRestockMode(req, res);
+  if (!mode) return;
   const product = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
   if (!product) return res.status(404).json({ error: `Product ${id} not found` });
 
@@ -350,6 +365,15 @@ router.post('/:id/restock', async (req, res) => {
     : fallbackRecommendation(product);
 
   const restockAmount = Math.max(1, rec.recommendedQty);
+  const restockMeta = { recommendedQty: restockAmount, leadTimeDays: rec.leadTimeDays, usedFallback: rec.usedFallback, explanation: rec.explanation ?? null };
+
+  if (mode === 'purchase-order') {
+    const { order, warning } = createPurchaseOrder(
+      { items: [{ sku: id, qty: restockAmount }], note: 'Smart restock recommendation' },
+      req.user,
+    );
+    return res.status(201).json({ ...product, restockMeta, purchaseOrder: order, warning });
+  }
   const newStock = product.stock + restockAmount;
   db.prepare('UPDATE products SET stock = ? WHERE id = ?').run(newStock, id);
 
@@ -362,43 +386,61 @@ router.post('/:id/restock', async (req, res) => {
   });
 
   const updated = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
-  res.json({
-    ...updated,
-    restockMeta: { recommendedQty: restockAmount, leadTimeDays: rec.leadTimeDays, usedFallback: rec.usedFallback, explanation: rec.explanation ?? null },
-  });
+  res.json({ ...updated, restockMeta });
 });
 
 // AI-driven bulk restock: one batched AI call across every below-threshold product (not one
 // call per product), then a single fast synchronous transaction applies all the results —
 // replaces the old per-item flat formula that used to live client-side in App.jsx.
 router.post('/restock-all', requireRole('admin'), async (req, res) => {
+  const mode = parseRestockMode(req, res);
+  if (!mode) return;
   const products = db.prepare('SELECT * FROM products WHERE stock < threshold').all();
-  if (products.length === 0) return res.json([]);
+  if (products.length === 0) {
+    return mode === 'purchase-order'
+      ? res.json({ purchaseOrder: null, items: [], warning: null })
+      : res.json([]);
+  }
 
   const referenceDate = getReferenceDate();
   const recMap = referenceDate
     ? await getRecommendedRestockQtyBatch(products, referenceDate)
     : new Map(products.map((p) => [p.id, fallbackRecommendation(p)]));
 
-  const results = [];
+  const results = products.map((p) => {
+    const rec = recMap.get(p.id);
+    const restockAmount = Math.max(1, rec.recommendedQty);
+    return {
+      id: p.id,
+      name: p.name,
+      category: p.category,
+      img: p.img,
+      price: p.price,
+      orderQty: restockAmount,
+      leadTimeDays: rec.leadTimeDays,
+      usedFallback: rec.usedFallback,
+      explanation: rec.explanation ?? null,
+      // In purchase-order mode stock has not moved yet, so newStock stays current.
+      newStock: mode === 'purchase-order' ? p.stock : p.stock + restockAmount,
+    };
+  });
+
+  if (mode === 'purchase-order') {
+    // One PO for the whole restock run (there is no supplier entity to split by —
+    // the old client-side supplier grouping was cosmetic).
+    const { order, warning } = createPurchaseOrder(
+      {
+        items: results.map((r) => ({ sku: r.id, qty: r.orderQty })),
+        note: 'Smart restock recommendation (all low-stock products)',
+      },
+      req.user,
+    );
+    return res.status(201).json({ purchaseOrder: order, items: results, warning });
+  }
+
   const applyRestocks = db.transaction(() => {
-    for (const p of products) {
-      const rec = recMap.get(p.id);
-      const restockAmount = Math.max(1, rec.recommendedQty);
-      const newStock = p.stock + restockAmount;
-      db.prepare('UPDATE products SET stock = ? WHERE id = ?').run(newStock, p.id);
-      results.push({
-        id: p.id,
-        name: p.name,
-        category: p.category,
-        img: p.img,
-        price: p.price,
-        orderQty: restockAmount,
-        leadTimeDays: rec.leadTimeDays,
-        usedFallback: rec.usedFallback,
-        explanation: rec.explanation ?? null,
-        newStock,
-      });
+    for (const r of results) {
+      db.prepare('UPDATE products SET stock = ? WHERE id = ?').run(r.newStock, r.id);
     }
   });
   applyRestocks();
@@ -410,9 +452,9 @@ router.post('/restock-all', requireRole('admin'), async (req, res) => {
   res.json(results);
 });
 
-// Six tables carry a real FK to products(id): sales, returns (transitively also
-// pending_refund_decisions via returns.id), pending_returns, alerts, promotions, and
-// stock_baselines — the last of which every product has, created at product-creation time. SQLite
+// Seven tables carry a real FK to products(id): sales, returns (transitively also
+// pending_refund_decisions via returns.id), pending_returns, alerts, promotions,
+// purchase_order_items, and stock_baselines — the last of which every product has, created at product-creation time. SQLite
 // enforces these immediately (foreign_keys = ON, no ON DELETE CASCADE — adding that would need a
 // full table rebuild on a live populated DB, which this codebase's migrations deliberately avoid),
 // so a naive `DELETE FROM products` fails for essentially every product. This is a deliberate
@@ -425,6 +467,7 @@ const deleteProductCascade = db.transaction((skuId) => {
   db.prepare('DELETE FROM sales WHERE sku_id = ?').run(skuId);
   db.prepare('DELETE FROM alerts WHERE sku_id = ?').run(skuId);
   db.prepare('DELETE FROM promotions WHERE sku_id = ?').run(skuId);
+  db.prepare('DELETE FROM purchase_order_items WHERE sku = ?').run(skuId);
   db.prepare('DELETE FROM stock_baselines WHERE sku_id = ?').run(skuId);
   db.prepare('DELETE FROM products WHERE id = ?').run(skuId);
 });

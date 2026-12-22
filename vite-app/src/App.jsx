@@ -15,6 +15,7 @@ import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 import Alerts from './pages/Alerts';
 import AtlasPage from './pages/AtlasPage';
+import PurchaseOrders from './pages/PurchaseOrders';
 import ErrorBoundary from './components/ErrorBoundary';
 import AtlasChat from './components/AtlasChat';
 import useAtlasChat from './hooks/useAtlasChat';
@@ -56,7 +57,7 @@ function App() {
   // Blocks Atlas's own NAVIGATE action (and anything else calling setCurrentPage) from sending a
   // worker to a page their role can't see — Sidebar already hides the links, but this closes the
   // one path that bypasses Sidebar clicks entirely.
-  const WORKER_ALLOWED_PAGES = ['dashboard', 'products', 'salesDesk', 'counting', 'alerts'];
+  const WORKER_ALLOWED_PAGES = ['dashboard', 'products', 'salesDesk', 'purchaseOrders', 'counting', 'alerts'];
   const setCurrentPage = (page) => {
     if (currentUser?.role === 'worker' && !WORKER_ALLOWED_PAGES.includes(page)) return;
     setCurrentPageRaw(page);
@@ -208,38 +209,25 @@ function App() {
   }, [language, authToken]);
 
   // AI-driven global restock: the server sizes every below-threshold product's reorder from
-  // the forecasting model in one batched call (see backend/lib/restockRecommendation.js), so
-  // this is now async — no more optimistic client-side formula.
+  // the forecasting model in one batched call (see backend/lib/restockRecommendation.js).
+  // The UI asks for a purchase order ({ mode: 'purchase-order' }) instead of an instant
+  // stock add, so inventory only moves when the order is received on the Purchase Orders
+  // page. The instant endpoint behavior is unchanged for Atlas/simulator callers, which
+  // don't send a mode. Returns { purchaseOrder, items, warning } for the Dashboard modal,
+  // or false when there is nothing to order / the call failed.
   const handleGlobalRestock = async () => {
-    let restocked;
+    let result;
     try {
-      restocked = await apiFetch('/inventory/restock-all', { method: 'POST' });
+      result = await apiFetch('/inventory/restock-all', {
+        method: 'POST',
+        body: JSON.stringify({ mode: 'purchase-order' }),
+      });
     } catch {
       return false;
     }
-    if (!restocked || restocked.length === 0) return false;
-
-    setInventoryData(prev => prev.map(item => {
-      const match = restocked.find(r => r.id === item.id);
-      return match ? { ...item, stock: match.newStock } : item;
-    }));
-
-    // Group by supplier (cosmetic only — lead time itself now comes from the server's single
-    // shared source of truth in backend/lib/leadTime.js, not a separate client-side guess).
-    const poMap = {};
-    restocked.forEach(item => {
-      const supplierName = item.category === 'Electronics' ? 'TechCorp' : (item.category === 'Lifestyles' ? 'HomeEssentials' : 'StyleBrand Inc.');
-      if (!poMap[supplierName]) {
-        poMap[supplierName] = { supplierName, leadTime: item.leadTimeDays, totalCost: 0, items: [] };
-      }
-      const cost = item.price * 0.65; // using the 65% cost simulation
-      poMap[supplierName].items.push(item);
-      poMap[supplierName].totalCost += item.orderQty * cost;
-    });
-
+    if (!result?.purchaseOrder || !result.items?.length) return false;
     refreshActivityLogs();
-
-    return Object.values(poMap);
+    return result;
   };
 
   const handleAtlasAction = (action) => {
@@ -305,6 +293,7 @@ function App() {
           {currentPage === 'dashboard' && <Dashboard inventoryData={inventoryData} salesDemandData={dynamicSalesData} setCurrentPage={setCurrentPage} handleGlobalRestock={handleGlobalRestock} isDemoMode={isDemoMode} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} chartMode={chartMode} setChartMode={setChartMode} chartPeriod={chartPeriod} setChartPeriod={setChartPeriod} isForecastLoading={isForecastLoading} handleAction={handleAtlasAction} deadStockDays={appSettings.deadStockDays} serverAlerts={serverAlerts} />}
           {currentPage === 'atlas' && <AtlasPage atlas={atlasPageChat} />}
           {currentPage === 'products' && <Inventory inventoryData={inventoryData} setInventoryData={setInventoryData} activeCategoryFilter={activeCategoryFilter} setActiveCategoryFilter={setActiveCategoryFilter} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} onMutated={refreshActivityLogs} recentSales={recentSales} activityLogs={activityLogs} defaultThreshold={appSettings.defaultThreshold} />}
+          {currentPage === 'purchaseOrders' && <PurchaseOrders inventoryData={inventoryData} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} onMutated={refreshInventoryAndLogs} />}
           {currentPage === 'salesDesk' && <SalesDesk inventoryData={inventoryData} activityLogs={activityLogs} onMutated={refreshInventoryAndLogs} />}
           {currentPage === 'promotions' && <Promotions inventoryData={inventoryData} setCurrentPage={setCurrentPage} currency={currency} exchangeRateUsdToIls={appSettings.exchangeRateUsdToIls} onMutated={refreshInventoryAndLogs} />}
           {currentPage === 'counting' && <InventoryCounting inventoryData={inventoryData} onMutated={refreshInventoryAndLogs} />}

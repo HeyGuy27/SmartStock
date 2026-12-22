@@ -67,3 +67,24 @@ test('session persists across reload and logout returns to login', async ({ page
   await page.getByTitle('Log out').click();
   await expect(page.getByPlaceholder('Email Address')).toBeVisible();
 });
+
+test('purchase order can be created manually and received from the Purchase Orders page', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Purchase Orders' }).click();
+  await expect(page.getByRole('heading', { name: 'Purchase Orders' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'New Purchase Order' }).click();
+  // First seeded product in the picker; quantity 5.
+  const picker = page.locator('select').first();
+  const firstSku = await picker.locator('option').nth(1).getAttribute('value');
+  await picker.selectOption(firstSku);
+  await page.locator('input[type="number"]').first().fill('5');
+  await page.getByRole('button', { name: 'Place order' }).click();
+
+  await expect(page.getByText(/Purchase order #\d+ placed/)).toBeVisible();
+  await expect(page.getByText('Ordered', { exact: true }).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Receive', exact: true }).first().click();
+  await expect(page.getByText(/received — stock updated/)).toBeVisible();
+  await expect(page.getByText('Received', { exact: true }).first()).toBeVisible();
+});

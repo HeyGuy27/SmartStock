@@ -1,0 +1,60 @@
+{
+  "actions": {
+    "cancelOrder": "Cancel order",
+    "cancelling": "Cancelling…",
+    "receive": "Receive",
+    "receiving": "Receiving…"
+  },
+  "confirmCancel": {
+    "confirm": "Cancel order",
+    "keep": "Keep order",
+    "message": "The order will be marked cancelled and no stock will be added. This cannot be undone.",
+    "title": "Cancel purchase order #{{id}}?"
+  },
+  "create": {
+    "addLine": "Add item",
+    "cancel": "Cancel",
+    "duplicateWarning": "Heads up: {{skus}} already on an open purchase order. This order was still placed — cancel one of them if it was a mistake.",
+    "note": "Note (optional)",
+    "notePlaceholder": "e.g. Weekly supplier order",
+    "placing": "Placing…",
+    "product": "Product",
+    "quantity": "Quantity",
+    "removeLine": "Remove item",
+    "selectProduct": "Select a product…",
+    "stockHint": "{{stock}} in stock · threshold {{threshold}}",
+    "submit": "Place order",
+    "title": "Create purchase order"
+  },
+  "filter": {
+    "all": "All",
+    "cancelled": "Cancelled",
+    "ordered": "Ordered",
+    "received": "Received"
+  },
+  "list": {
+    "createdBy": "Placed by {{name}} · {{date}}",
+    "empty": "No purchase orders yet. Place one above, or use a restock button on the Dashboard / Products page.",
+    "emptyFiltered": "No {{status}} purchase orders.",
+    "lineQty": "× {{qty}}",
+    "loading": "Loading purchase orders…",
+    "orderNumber": "Order #{{id}}",
+    "receivedAt": "Received {{date}}",
+    "totalCost": "Total {{amount}}",
+    "totalUnits_one": "{{count}} unit",
+    "totalUnits_other": "{{count}} units"
+  },
+  "newOrder": "New Purchase Order",
+  "notice": {
+    "cancelled": "Purchase order #{{id}} cancelled.",
+    "created": "Purchase order #{{id}} placed.",
+    "received": "Purchase order #{{id}} received — stock updated."
+  },
+  "status": {
+    "cancelled": "Cancelled",
+    "ordered": "Ordered",
+    "received": "Received"
+  },
+  "subtitle": "Order stock ahead of time — inventory only increases when an order is received.",
+  "title": "Purchase Orders"
+}

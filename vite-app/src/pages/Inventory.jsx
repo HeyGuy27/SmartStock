@@ -63,6 +63,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
   const [restockPendingIds, setRestockPendingIds] = useState(() => new Set()); // item IDs awaiting the AI-driven restock response
   const [searchQuery, setSearchQuery] = useState('');
   const [actionError, setActionError] = useState('');
+  const [actionNotice, setActionNotice] = useState('');
   const [isSavingProduct, setIsSavingProduct] = useState(false);
   const [newProduct, setNewProduct] = useState({ name: '', hebrewName: '', sku: '', category: '', stock: '', threshold: String(defaultThreshold), price: '' });
   const [insightSku, setInsightSku] = useState(null);
@@ -181,13 +182,25 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
 
   // AI-driven restock: the server sizes the reorder from the forecasting model (see
   // backend/lib/restockRecommendation.js), so the quantity isn't known until it responds —
-  // no more optimistic update, just a pending state while the AI round-trip is in flight.
+  // no optimistic update, just a pending state while the AI round-trip is in flight.
+  // The UI orders a purchase order ({ mode: 'purchase-order' }) instead of adding stock
+  // instantly; stock moves when the order is received on the Purchase Orders page. The
+  // instant behavior remains for Atlas/simulator callers that send no mode.
   const handleQuickRestock = async (id) => {
     setActionError('');
+    setActionNotice('');
     setRestockPendingIds(prev => new Set(prev).add(id));
     try {
-      const updated = await apiFetch(`/inventory/${id}/restock`, { method: 'POST' });
-      setInventoryData(prevData => prevData.map(i => (i.id === id ? mapProductFromApi(updated) : i)));
+      const result = await apiFetch(`/inventory/${id}/restock`, {
+        method: 'POST',
+        body: JSON.stringify({ mode: 'purchase-order' }),
+      });
+      const warning = result.warning?.duplicateOpenSkus?.length > 0
+        ? ` ${t('restockOrder.duplicateWarning', { skus: result.warning.duplicateOpenSkus.join(', ') })}`
+        : '';
+      setActionNotice(
+        t('restockOrder.placed', { id: result.purchaseOrder.id, qty: result.restockMeta.recommendedQty }) + warning,
+      );
       onMutated?.();
       setRestockSuccess(id);
       setTimeout(() => setRestockSuccess(null), 2000);
@@ -300,6 +313,12 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
           <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-200 text-sm font-semibold px-6 py-2 text-center flex items-center justify-between">
             <span>{actionError}</span>
             <button onClick={() => setActionError('')} className="text-red-400 hover:text-red-600 font-bold px-2">×</button>
+          </div>
+        )}
+        {actionNotice && (
+          <div className="bg-[#e5f6ee] dark:bg-emerald-900/30 text-[#146c43] dark:text-emerald-200 text-sm font-semibold px-6 py-2 text-center flex items-center justify-between">
+            <span>{actionNotice}</span>
+            <button onClick={() => setActionNotice('')} className="font-bold px-2 cursor-pointer">×</button>
           </div>
         )}
 

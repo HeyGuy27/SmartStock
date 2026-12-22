@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { LayoutDashboard, User, Package, Tag, Percent, History, FileText, Settings, LogOut, Bell, ClipboardList, Bot, ShoppingCart, X } from 'lucide-react';
+import { LayoutDashboard, User, Package, Tag, Percent, History, FileText, Settings, LogOut, Bell, ClipboardList, Bot, ShoppingCart, X, PackageCheck } from 'lucide-react';
 import { categoryBadgeClasses } from '../utils/categoryColors';
 
 const Sidebar = ({ currentPage, setCurrentPage, currentUser, onLogout, isOpen, onClose }) => {
@@ -9,7 +9,7 @@ const Sidebar = ({ currentPage, setCurrentPage, currentUser, onLogout, isOpen, o
   // only (default-deny — an unrecognized/missing role never sees a roles-restricted item).
   const menu = [
     { group: 'MAIN', items: [{ id: 'dashboard', labelKey: 'sidebar.nav.dashboard', icon: LayoutDashboard }, { id: 'atlas', labelKey: 'sidebar.nav.atlas', icon: Bot, roles: ['admin'] }, { id: 'admin', labelKey: 'sidebar.nav.admin', icon: User, roles: ['admin'] }] },
-    { group: 'INVENTORY', items: [{ id: 'products', labelKey: 'sidebar.nav.products', icon: Package }, { id: 'salesDesk', labelKey: 'sidebar.nav.salesDesk', icon: ShoppingCart }, { id: 'categories', labelKey: 'sidebar.nav.categories', icon: Tag, roles: ['admin'] }, { id: 'counting', labelKey: 'sidebar.nav.stockCounts', icon: ClipboardList }] },
+    { group: 'INVENTORY', items: [{ id: 'products', labelKey: 'sidebar.nav.products', icon: Package }, { id: 'salesDesk', labelKey: 'sidebar.nav.salesDesk', icon: ShoppingCart }, { id: 'purchaseOrders', labelKey: 'sidebar.nav.purchaseOrders', icon: PackageCheck }, { id: 'categories', labelKey: 'sidebar.nav.categories', icon: Tag, roles: ['admin'] }, { id: 'counting', labelKey: 'sidebar.nav.stockCounts', icon: ClipboardList }] },
     { group: 'MARKETING', items: [{ id: 'promotions', labelKey: 'sidebar.nav.promotions', icon: Percent, roles: ['admin'] }] },
     { group: 'REPORTS', items: [{ id: 'alerts', labelKey: 'sidebar.nav.alerts', icon: Bell }, { id: 'logs', labelKey: 'sidebar.nav.activityLogs', icon: History, roles: ['admin'] }, { id: 'reports', labelKey: 'sidebar.nav.salesReport', icon: FileText, roles: ['admin'] }, { id: 'settings', labelKey: 'sidebar.nav.settings', icon: Settings, roles: ['admin'] }] },
   ];

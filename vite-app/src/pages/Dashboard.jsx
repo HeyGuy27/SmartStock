@@ -34,7 +34,7 @@ const Dashboard = ({
 }) => {
   const { t } = useTranslation('dashboard');
   const { currentUser } = useAuth();
-  const [purchaseOrders, setPurchaseOrders] = React.useState(null);
+  const [purchaseOrderResult, setPurchaseOrderResult] = React.useState(null);
 
   // State
   const [visibleCount, setVisibleCount] = React.useState(3);
@@ -92,9 +92,11 @@ const Dashboard = ({
   }, [isDemoMode, refreshSummaryAndTrend]);
 
   const handleRestockClick = async () => {
-    const pos = await handleGlobalRestock();
-    if (pos && pos.length > 0) {
-      setPurchaseOrders(pos);
+    // Creates one real purchase order (stock moves on receive); the modal below
+    // shows that order, including any duplicate-open-order warning.
+    const result = await handleGlobalRestock();
+    if (result?.purchaseOrder) {
+      setPurchaseOrderResult(result);
     }
   };
 
@@ -481,8 +483,9 @@ const Dashboard = ({
         </div>
       </div>
 
-      {/* Generated Purchase Orders Modal */}
-      {purchaseOrders && (
+      {/* Purchase order placed by the restock button — a real order now, received
+          (and only then added to stock) on the Purchase Orders page. */}
+      {purchaseOrderResult && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
             <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50">
@@ -490,50 +493,62 @@ const Dashboard = ({
                 <Package className="text-[#4f5bff] dark:text-indigo-300" size={20} /> {t('purchaseOrderModal.title')}
               </h3>
               <button
-                onClick={() => setPurchaseOrders(null)}
-                className="p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-colors"
+                onClick={() => setPurchaseOrderResult(null)}
+                className="p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-colors cursor-pointer"
               >
                 <X size={20} />
               </button>
             </div>
             <div className="p-6 max-h-[70vh] overflow-y-auto space-y-3">
-              {purchaseOrders.map((po, idx) => (
-                <div key={idx} className="bg-slate-50 dark:bg-slate-900/50 rounded-xl p-5 border border-slate-200 dark:border-slate-700">
-                  <div className="flex justify-between items-center mb-4 pb-4 border-b border-slate-200 dark:border-slate-700">
-                    <div>
-                      <h4 className="font-bold text-slate-800 dark:text-slate-200">{po.supplierName}</h4>
-                      <p className="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-1">
-                        <Clock size={14} /> {t('purchaseOrderModal.expectedArrival', { days: po.leadTime })}
-                      </p>
-                    </div>
-                    <div className="text-end">
-                      <p className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-1">{t('purchaseOrderModal.totalOrderCost')}</p>
-                      <p className="text-lg font-black text-[#4f5bff] dark:text-indigo-300">{formatMoney(po.totalCost)}</p>
-                    </div>
+              <div className="bg-slate-50 dark:bg-slate-900/50 rounded-xl p-5 border border-slate-200 dark:border-slate-700">
+                <div className="flex justify-between items-center mb-4 pb-4 border-b border-slate-200 dark:border-slate-700">
+                  <div>
+                    <h4 className="font-bold text-slate-800 dark:text-slate-200">
+                      {t('purchaseOrderModal.orderNumber', { id: purchaseOrderResult.purchaseOrder.id })}
+                    </h4>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-1">
+                      <Clock size={14} /> {t('purchaseOrderModal.stockOnReceive')}
+                    </p>
                   </div>
-                  <div className="space-y-3">
-                    <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">{t('purchaseOrderModal.orderedItems')}</p>
-                    {po.items.map((item, i) => (
-                      <div key={i} className="flex justify-between items-center text-sm">
-                        <div className="flex items-center gap-3">
-                          <span className="text-lg">{item.img}</span>
-                          <span className="font-medium text-slate-700 dark:text-slate-300">{item.name}</span>
-                        </div>
-                        <span className="font-bold text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-800 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
-                          {t('purchaseOrderModal.unitsOrdered', { count: item.orderQty })}
-                        </span>
-                      </div>
-                    ))}
+                  <div className="text-end shrink-0">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-1">{t('purchaseOrderModal.totalOrderCost')}</p>
+                    <p className="text-lg font-black text-[#4f5bff] dark:text-indigo-300">{formatMoney(purchaseOrderResult.purchaseOrder.total_cost)}</p>
                   </div>
                 </div>
-              ))}
+                {purchaseOrderResult.warning?.duplicateOpenSkus?.length > 0 && (
+                  <p className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#8a6d1a] dark:text-amber-200 bg-[#fdf6e3] dark:bg-amber-900/20 border border-[#f0e3bb] dark:border-amber-800/40 rounded-[9px] px-3 py-2">
+                    <AlertTriangle size={15} className="shrink-0" />
+                    {t('purchaseOrderModal.duplicateWarning', { skus: purchaseOrderResult.warning.duplicateOpenSkus.join(', ') })}
+                  </p>
+                )}
+                <div className="space-y-3">
+                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">{t('purchaseOrderModal.orderedItems')}</p>
+                  {purchaseOrderResult.items.map((item) => (
+                    <div key={item.id} className="flex justify-between items-center text-sm">
+                      <div className="flex items-center gap-3">
+                        <span className="text-lg">{item.img}</span>
+                        <span className="font-medium text-slate-700 dark:text-slate-300">{item.name}</span>
+                      </div>
+                      <span className="font-bold text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-800 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+                        {t('purchaseOrderModal.unitsOrdered', { count: item.orderQty })}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
-            <div className="p-5 border-t border-slate-100 dark:border-slate-700 flex justify-end bg-slate-50 dark:bg-slate-900/50">
+            <div className="p-5 border-t border-slate-100 dark:border-slate-700 flex flex-wrap justify-end gap-3 bg-slate-50 dark:bg-slate-900/50">
               <button
-                onClick={() => setPurchaseOrders(null)}
-                className="ss-btn-primary px-6 py-2.5 text-sm"
+                onClick={() => setPurchaseOrderResult(null)}
+                className="ss-btn-ghost px-6 py-2.5 text-sm"
               >
                 {t('purchaseOrderModal.closeAndProceed')}
+              </button>
+              <button
+                onClick={() => { setPurchaseOrderResult(null); setCurrentPage('purchaseOrders'); }}
+                className="ss-btn-primary px-6 py-2.5 text-sm"
+              >
+                {t('purchaseOrderModal.viewOrders')}
               </button>
             </div>
           </div>

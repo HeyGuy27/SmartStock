@@ -49,9 +49,9 @@ _Screenshots use simulation data._
 
 ## What it does
 
-- **Inventory & sales management** — products, categories, stock counts, returns, promotions, rotation, all backed by a real relational schema (13 tables).
+- **Inventory & sales management** — products, categories, stock counts, returns, promotions, rotation, all backed by a real relational schema (15 tables).
 - **AI demand forecasting** — an XGBoost model trained on historical + live sales data predicts future demand per product, factoring in weekday effects and Jewish holidays.
-- **AI-driven restocking** — recommended reorder quantities are sized from the forecasted demand over each product's lead time (not a flat rule), with a safe static fallback if the AI service is unavailable.
+- **AI-driven restocking & purchase orders** — recommended reorder quantities are sized from the forecasted demand over each product's lead time (not a flat rule), with a safe static fallback if the AI service is unavailable. Restock buttons place a real purchase order (ordered → received/cancelled); stock only increases when the order is received, logged as an explained movement so shrinkage detection treats it as replenishment. Duplicate open orders are allowed but flagged with a warning.
 - **Automated anomaly & shrinkage detection** — statistical (z-score) detection of unusual sales spikes/drops, and a ledger-based stock-reconciliation algorithm that catches unexplained inventory loss.
 - **Live store simulator** — a background engine that advances the store day-by-day, generating realistic sales, triggering restocks, and running the detection algorithms automatically, so the app has a constantly-evolving dataset to demo against.
 - **Atlas — AI assistant (agent)** — a natural-language assistant with real tool-calling: it can look up inventory, pull forecasts, and take actions (create promotions, trigger restocks) — any action that mutates data requires explicit user confirmation before it executes.

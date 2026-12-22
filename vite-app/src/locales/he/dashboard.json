@@ -9,7 +9,7 @@
     "optimalLevels": "רמות מלאי תקינות",
     "actionRequired": "נדרשת פעולה: {{count}} פריטים מתחת לסף המלאי.",
     "allOptimal": "כל המלאי ברמה תקינה.",
-    "restockNow": "חדש מלאי עכשיו",
+    "restockNow": "הזמנת חידוש מלאי",
     "shrinkageDetected": "זוהתה התכווצות מלאי",
     "shrinkageWarning_one": "{{count}} מוצר מציג אובדן מלאי בלתי מוסבר.",
     "shrinkageWarning_other": "{{count}} מוצרים מציגים אובדן מלאי בלתי מוסבר.",
@@ -67,11 +67,14 @@
     "noneDeclining": "אין כרגע מוצרים במגמת ירידה."
   },
   "purchaseOrderModal": {
-    "title": "הזמנות רכש שנוצרו",
-    "expectedArrival": "הגעה צפויה תוך {{days}} ימים",
+    "title": "הזמנת הרכש בוצעה",
+    "orderNumber": "הזמנה #{{id}}",
+    "stockOnReceive": "המלאי יגדל כאשר ההזמנה תתקבל בעמוד הזמנות הרכש.",
+    "duplicateWarning": "שימו לב: {{skus}} כבר נמצא בהזמנת רכש פתוחה.",
     "totalOrderCost": "עלות ההזמנה הכוללת",
     "orderedItems": "פריטים שהוזמנו",
     "unitsOrdered": "{{count}} יחידות",
-    "closeAndProceed": "סגור והמשך"
+    "viewOrders": "צפייה בהזמנות הרכש",
+    "closeAndProceed": "סגירה"
   }
 }

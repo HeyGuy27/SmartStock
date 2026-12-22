@@ -1,3 +1,5 @@
+DROP TABLE IF EXISTS purchase_order_items;
+DROP TABLE IF EXISTS purchase_orders;
 DROP TABLE IF EXISTS assistant_audit_log;
 DROP TABLE IF EXISTS alert_handling_history;
 DROP TABLE IF EXISTS alerts;
@@ -218,3 +220,30 @@ CREATE TABLE assistant_audit_log (
   undone_by   TEXT
 );
 CREATE INDEX idx_assistant_audit_created ON assistant_audit_log(created_at DESC);
+
+-- Purchase orders: ordered -> received/cancelled replenishment lifecycle
+-- (see backend/lib/purchaseOrders.js). Receiving adds stock and logs a 'Restock'
+-- activity movement per item, so shrinkage reconstruction treats the delivery as
+-- explained. unit_cost snapshots the product cost at order time when not supplied.
+CREATE TABLE purchase_orders (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  status          TEXT NOT NULL DEFAULT 'ordered'
+                    CHECK (status IN ('ordered', 'received', 'cancelled')),
+  created_by      INTEGER,
+  created_by_name TEXT,
+  created_at      TEXT NOT NULL,
+  received_at     TEXT,
+  note            TEXT
+);
+CREATE INDEX idx_purchase_orders_status ON purchase_orders(status, id DESC);
+
+CREATE TABLE purchase_order_items (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  po_id     INTEGER NOT NULL REFERENCES purchase_orders(id) ON DELETE CASCADE,
+  sku       TEXT NOT NULL REFERENCES products(id),
+  qty       INTEGER NOT NULL CHECK (qty > 0),
+  unit_cost REAL,
+  UNIQUE(po_id, sku)
+);
+CREATE INDEX idx_purchase_order_items_po ON purchase_order_items(po_id);
+CREATE INDEX idx_purchase_order_items_sku ON purchase_order_items(sku);
