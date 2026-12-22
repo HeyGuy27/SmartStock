@@ -55,7 +55,7 @@ jobs:
         with:
           python-version: "3.12"
       # Syntax-check every Python service without installing heavy ML deps.
-      - run: python -m compileall -q ai_traning local-ai
+      - run: python -m compileall -q ai_training local-ai
 
   docker-build:
     name: Docker build
