@@ -57,6 +57,8 @@ test('Atlas page loads without Ollama', async ({ page }) => {
   await page.getByRole('button', { name: 'Atlas', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Your Atlas for inventory' })).toBeVisible();
   await expect(page.getByPlaceholder(/Ask Atlas/)).toBeVisible();
+  // No local LLM in this deployment, and the page must say so honestly.
+  await expect(page.getByText(/Demo mode: Atlas's local LLM isn't running here/)).toBeVisible();
 });
 
 test('session persists across reload and logout returns to login', async ({ page }) => {

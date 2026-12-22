@@ -36,8 +36,10 @@ services:
           name: smartstock-ai
           type: web
           envVarKey: AI_SHARED_SECRET
-      # ASSISTANT_SERVICE_URL intentionally unset: Atlas/Ollama does not run
-      # on Render, so the assistant falls back to its keyword matcher.
+      # Atlas/Ollama does not run on Render: 'disabled' makes the assistant use its
+      # keyword fallback and lets the UI show an honest demo-mode note about it.
+      - key: ASSISTANT_SERVICE_URL
+        value: disabled
 
   - type: web
     name: smartstock-ai

@@ -8,7 +8,13 @@ import { recordAssistantAction, listAssistantActions, undoAssistantAction } from
 
 const router = Router();
 
-const ASSISTANT_SERVICE_URL = process.env.ASSISTANT_SERVICE_URL || 'http://localhost:8100';
+// 'disabled' is how the public demo declares it has no local LLM (see render.yaml): Atlas then
+// answers through the keyword fallback, and the UI shows an honest demo-mode note instead of
+// letting visitors discover the limitation by getting weak answers.
+const ASSISTANT_DISABLED = process.env.ASSISTANT_SERVICE_URL === 'disabled';
+const ASSISTANT_SERVICE_URL = ASSISTANT_DISABLED
+  ? null
+  : (process.env.ASSISTANT_SERVICE_URL || 'http://localhost:8100');
 // Sent as X-Assistant-Secret on every call to assistant-service. Empty locally (matches that
 // service's own default — no header enforced), set to a real value once assistant-service is
 // reachable via a public Cloudflare Tunnel URL rather than true localhost, so a leaked tunnel URL
@@ -38,6 +44,10 @@ function withTimeout(promise, timeoutMs) {
     new Promise((_, reject) => setTimeout(() => reject(new Error('Assistant service timed out')), timeoutMs)),
   ]);
 }
+
+router.get('/status', (req, res) => {
+  res.json({ llmAvailable: !ASSISTANT_DISABLED });
+});
 
 function findPromotionId(sku, status) {
   const row = db.prepare(`
@@ -466,6 +476,9 @@ router.post('/query', async (req, res) => {
   const currentDate = db.prepare('SELECT * FROM simulation_state WHERE id = 1').get()?.current_date
     || new Date().toISOString().slice(0, 10);
 
+  if (ASSISTANT_DISABLED) {
+    return res.json({ fallback: true, error: 'Local LLM assistant is disabled in this deployment' });
+  }
   let assistantRes;
   try {
     const response = await withTimeout(
@@ -581,6 +594,7 @@ router.post('/query', async (req, res) => {
 // failure here (assistant-service down, timeout) must never surface as an error to the caller —
 // this is a pure best-effort optimization, not a real feature the language switch depends on.
 router.post('/warm-up', async (req, res) => {
+  if (ASSISTANT_DISABLED) return res.json({ status: 'ok' });
   const { lang } = req.body;
   try {
     await withTimeout(

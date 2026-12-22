@@ -137,5 +137,9 @@
     "title": "Recent Atlas actions",
     "undone": "undone",
     "undo": "Undo"
+  },
+  "demoNote": {
+    "title": "Demo mode: Atlas's local LLM isn't running here",
+    "body": "Atlas is designed to run a local model via Ollama, so a store's business data never leaves its own computer. This public demo has no local model, so a lightweight keyword fallback answers instead. The XGBoost demand-forecasting service is live. Run SmartStock locally to use the full Atlas agent, including actions with audit log and undo."
   }
 }

@@ -176,6 +176,12 @@ export function deletePromotion(id) {
 // history is a short list of { role: 'user'|'assistant', content } turns for conversation memory.
 // lang picks which Ollama model handles this request (see Atlas_Instructions.md's "Hebrew query
 // understanding" section) — omit/leave as 'en' for the default model, unchanged behavior.
+// Whether the local-LLM Atlas is configured in this deployment. The public demo runs with it
+// disabled (no Ollama on Render), and the Atlas page explains that instead of hiding it.
+export function getAssistantStatus() {
+  return apiFetch('/assistant/status');
+}
+
 export function queryAssistant(message, history = [], lang = 'en') {
   return apiFetch('/assistant/query', { method: 'POST', body: JSON.stringify({ message, history, lang }) });
 }

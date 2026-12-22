@@ -98,3 +98,14 @@ describe('Atlas audit log + undo', () => {
     expect((await request(app).get('/api/assistant/audit')).status).toBe(401);
   });
 });
+
+
+describe('Atlas status', () => {
+  it('reports whether the local LLM assistant is configured', async () => {
+    const token = signToken('admin');
+    const res = await request(app).get('/api/assistant/status')
+      .set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(typeof res.body.llmAvailable).toBe('boolean');
+  });
+});

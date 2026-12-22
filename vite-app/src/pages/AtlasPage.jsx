@@ -1,11 +1,12 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Package, TrendingUp, DollarSign, ShieldAlert, Plus, ArrowLeft } from 'lucide-react';
+import { Package, TrendingUp, DollarSign, ShieldAlert, Plus, ArrowLeft, Info } from 'lucide-react';
 import Header from '../components/Header';
 import AtlasMessageList from '../components/atlas/AtlasMessageList';
 import AtlasInputBar from '../components/atlas/AtlasInputBar';
 import RecentAtlasActions from '../components/atlas/RecentAtlasActions';
 import ProductInsightModal from '../components/ProductInsightModal';
+import { getAssistantStatus } from '../api';
 
 // Broad shortcut categories regrouping the 6 existing preset actions (see useAtlasChat's
 // processQuery) into 4 buckets that make sense for inventory management, in place of the generic
@@ -104,6 +105,14 @@ const AtlasPage = ({ atlas }) => {
   // send handler) so it clears on every path a message can be sent from the hero — button click,
   // Enter key, etc. — without having to intercept each one individually.
   const [forceHero, setForceHero] = useState(false);
+  // Public demo runs without the local LLM (no Ollama on Render). Say so plainly at the top of
+  // the page instead of letting visitors judge Atlas by its keyword fallback.
+  const [llmAvailable, setLlmAvailable] = useState(true);
+  useEffect(() => {
+    getAssistantStatus()
+      .then((status) => setLlmAvailable(status.llmAvailable !== false))
+      .catch(() => {});
+  }, []);
   useEffect(() => { setForceHero(false); }, [messages.length]);
   const showHero = !hasUserEngaged || forceHero;
 
@@ -154,6 +163,17 @@ const AtlasPage = ({ atlas }) => {
           </div>
         </div>
       </div>
+      {!llmAvailable && (
+        <div className="border-b border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20">
+          <div className="flex items-start gap-3 px-6 py-3 max-w-[1075px] mx-auto">
+            <Info className="w-5 h-5 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <div className="text-sm">
+              <p className="font-semibold text-amber-800 dark:text-amber-200">{t('demoNote.title')}</p>
+              <p className="text-amber-700 dark:text-amber-300">{t('demoNote.body')}</p>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="flex-1 overflow-auto font-sans">
         {showHero ? (
           <div className="flex flex-col items-center justify-start min-h-full px-6 pt-12 pb-12">
