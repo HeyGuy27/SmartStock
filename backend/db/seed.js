@@ -7,7 +7,7 @@ import { initialInventory } from '../../vite-app/src/data.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf-8');
-const csvPath = path.join(__dirname, '../../ai_traning/smartstock_historical_data.csv');
+const csvPath = path.join(__dirname, '../../ai_training/smartstock_historical_data.csv');
 
 console.log('--- Seeding SmartStock database ---');
 

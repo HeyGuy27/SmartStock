@@ -1,6 +1,6 @@
 # SmartStock AI forecast service (FastAPI + XGBoost).
 # Build context is the repo root: the service imports jewish_holidays.py and
-# train_model.py from ai_traning/, one level above ai-service/.
+# train_model.py from ai_training/, one level above ai-service/.
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
@@ -9,28 +9,28 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-COPY ai_traning/ai-service/requirements.txt ./ai_traning/ai-service/requirements.txt
-RUN pip install --no-cache-dir -r ai_traning/ai-service/requirements.txt
+COPY ai_training/ai-service/requirements.txt ./ai_training/ai-service/requirements.txt
+RUN pip install --no-cache-dir -r ai_training/ai-service/requirements.txt
 
 # Only what the service needs at runtime. The layout is preserved because
 # ai-service/main.py resolves the model/encoders relative to its own directory,
 # and train_model.py resolves the live DB as ../backend/db/smartstock.db
 # (docker-compose mounts the shared data volume at /app/backend/db for /retrain).
-COPY ai_traning/ai-service/main.py ./ai_traning/ai-service/main.py
-COPY ai_traning/jewish_holidays.py ai_traning/train_model.py \
-     ai_traning/smartstock_xgb_model.json ai_traning/encoders.json \
-     ./ai_traning/
+COPY ai_training/ai-service/main.py ./ai_training/ai-service/main.py
+COPY ai_training/jewish_holidays.py ai_training/train_model.py \
+     ai_training/smartstock_xgb_model.json ai_training/encoders.json \
+     ./ai_training/
 
 # Non-root user, uid 1000 to match the app image's `node` user: both containers
 # share the SQLite volume, and /retrain needs write access to its WAL files.
-# /app/ai_traning must also be writable: /retrain rewrites the model and encoders
+# /app/ai_training must also be writable: /retrain rewrites the model and encoders
 # in place (they reset to the image versions when the container is recreated).
 RUN useradd --create-home --uid 1000 appuser \
  && mkdir -p /app/backend/db \
  && chown -R appuser:appuser /app
 USER appuser
 
-WORKDIR /app/ai_traning/ai-service
+WORKDIR /app/ai_training/ai-service
 EXPOSE 8000
 # PORT is set by hosts like Render (default 10000 there); Compose/local keep 8000.
 HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=5 \

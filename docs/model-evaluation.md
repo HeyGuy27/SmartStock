@@ -4,12 +4,12 @@
 there was no way to tell whether the model actually beats "same as last week".
 This document records a reproducible evaluation of the demand-forecast model
 against three baselines a planner could use without any ML. The script is
-[`ai_traning/evaluate_model.py`](../ai_traning/evaluate_model.py); running it
+[`ai_training/evaluate_model.py`](../ai_training/evaluate_model.py); running it
 reproduces every number below.
 
 ## Data
 
-- Source: `ai_traning/smartstock_historical_data.csv` — 54,825 rows,
+- Source: `ai_training/smartstock_historical_data.csv` — 54,825 rows,
   2024-05-20 to 2026-05-20, 75 SKUs in 3 categories (Accessories,
   Electronics, Lifestyles; 25 SKUs each), mean 1.57 units/day/SKU (calibrated to a single retail store:
   ~118 units/day across 75 SKUs).
@@ -131,7 +131,7 @@ cherry-picked.
 ## Reproduce
 
 ```bash
-cd ai_traning
+cd ai_training
 pip install -r ai-service/requirements.txt   # pandas, numpy, xgboost, scikit-learn, pyluach
 python evaluate_model.py
 ```

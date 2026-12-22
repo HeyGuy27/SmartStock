@@ -1,6 +1,6 @@
 """
 Thin wrapper over Ollama's /api/chat endpoint. No SDK, no external LLM library — plain `requests`,
-same "keep the dependency list tiny" spirit as ai_traning/ai-service's requirements.txt.
+same "keep the dependency list tiny" spirit as ai_training/ai-service's requirements.txt.
 
 Swapping models later is a one-line env var change (OLLAMA_MODEL), not a code change.
 
