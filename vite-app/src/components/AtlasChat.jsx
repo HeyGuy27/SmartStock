@@ -50,10 +50,10 @@ const AtlasChat = ({ inventoryData, activityLogs, appState, handleAction, deadSt
     <>
       {!isOpen && (
         <Draggable key={i18n.language} nodeRef={draggableIconRef} bounds="parent" defaultPosition={{ x: isRtl ? 20 : -20, y: -20 }}>
-          <div ref={draggableIconRef} className={`${showOnMobile ? '' : 'hidden lg:block'} fixed bottom-0 end-0 z-50 p-4 cursor-move`}>
+          <div ref={draggableIconRef} className={`${showOnMobile ? '' : 'hidden lg:block'} fixed bottom-0 end-0 z-50 p-4 cursor-move pointer-events-none`}>
             <button
               onClick={() => setIsOpen(true)}
-              className="bg-white dark:bg-slate-800 text-[#232633] dark:text-slate-100 ps-3 pe-4 py-2.5 rounded-full border border-[#e4e6f2] dark:border-slate-700 shadow-[0_8px_24px_rgba(45,50,100,0.14)] hover:bg-[#f8f9fd] dark:hover:bg-slate-700 transition-colors flex items-center gap-2 relative group cursor-pointer"
+              className="pointer-events-auto bg-white dark:bg-slate-800 text-[#232633] dark:text-slate-100 ps-3 pe-4 py-2.5 rounded-full border border-[#e4e6f2] dark:border-slate-700 shadow-[0_8px_24px_rgba(45,50,100,0.14)] hover:bg-[#f8f9fd] dark:hover:bg-slate-700 transition-colors flex items-center gap-2 relative group cursor-pointer"
             >
               <span className="w-6 h-6 rounded-full grid place-items-center shrink-0" style={{ background: 'conic-gradient(from 210deg, #4f5bff, #b9bdf5, #4f5bff)' }}><Bot size={14} className="text-white" /></span><span className="text-sm font-semibold">Atlas</span>
               {hasDeadStock ? (

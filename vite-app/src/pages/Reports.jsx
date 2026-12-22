@@ -45,6 +45,7 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
   const [categoryStats, setCategoryStats] = React.useState([]);
   const [dynamicProfitabilityData, setDynamicProfitabilityData] = React.useState([]);
   const [reportsError, setReportsError] = React.useState('');
+  const [revenuePeriod, setRevenuePeriod] = React.useState(null);
   // Real AI-driven headline (see routes/reports.js's /ai-insight) — the biggest mover the demand-
   // forecast model itself predicts next week, not a restated historical stat. null while loading
   // or if the AI service is unreachable/has nothing meaningful to report.
@@ -53,7 +54,8 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
 
   React.useEffect(() => {
     apiFetch('/reports/category-stats')
-      .then(({ categoryStats, topProfitability }) => {
+      .then(({ categoryStats, topProfitability, period }) => {
+        setRevenuePeriod(period || null);
         setCategoryStats(categoryStats);
         setDynamicProfitabilityData(topProfitability);
       })
@@ -266,8 +268,11 @@ export default function Reports({ isDemoMode, currency, inventoryData = [], exch
                   </div>
                   <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-[10px] font-black px-2.5 py-1 rounded-full uppercase">{t('overview.kpis.allTime')}</span>
                 </div>
-                <p className="text-slate-400 dark:text-slate-500 text-xs font-bold uppercase tracking-widest mb-1">{t('overview.kpis.netRevenue')}</p>
+                <p className="text-slate-400 dark:text-slate-500 text-xs font-bold uppercase tracking-widest mb-1">{t('overview.kpis.netRevenueAllTime')}</p>
                 <h3 className="text-3xl font-black text-slate-800 dark:text-slate-200">{formatMoney(Math.round(netRevenue))}</h3>
+                {revenuePeriod?.start && revenuePeriod?.end && (
+                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1" dir="ltr">{revenuePeriod.start} – {revenuePeriod.end}</p>
+                )}
               </div>
 
               <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col group hover:shadow-md transition-all">

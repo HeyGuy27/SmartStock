@@ -3,6 +3,7 @@
     "searchPlaceholder": "חיפוש בכל הקטגוריות...",
     "title": "ניתוח קטגוריות",
     "aiForecastingBadge": "תחזיות AI פעילות",
+    "aiForecastingUnavailableBadge": "תחזית AI לא זמינה",
     "subtitle": "סקירה אסטרטגית של מחלקות המחסן ומצב המלאי.",
     "addCategory": "הוספת קטגוריה",
     "salesShare": "{{percent}}% מערך המלאי",

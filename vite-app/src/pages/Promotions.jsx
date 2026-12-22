@@ -23,8 +23,10 @@ import Header from '../components/Header';
 import ConfirmModal from '../components/ConfirmModal';
 import { formatMoney as sharedFormatMoney } from '../utils/formatMoney';
 import { getPromotions, getAiPromotionRecommendations, applyPromotion, endPromotion, reactivatePromotion, deletePromotion } from '../api';
+import useModalDismiss from '../hooks/useModalDismiss';
 
 export default function Promotions({ inventoryData, setCurrentPage, currency, exchangeRateUsdToIls, onMutated }) {
+  useModalDismiss(() => setIsModalOpen(false), true);
   const { t } = useTranslation('promotions');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [promotionsData, setPromotionsData] = useState([]);
@@ -340,7 +342,7 @@ export default function Promotions({ inventoryData, setCurrentPage, currency, ex
 
       {/* Create Promotion Modal overlay */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
+        <div onMouseDown={(e) => { if (e.target === e.currentTarget) setIsModalOpen(false); }} className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
           <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
             <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-700">
               <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">{t('createModal.title')}</h3>

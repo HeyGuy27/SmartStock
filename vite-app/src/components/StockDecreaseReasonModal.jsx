@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, ClipboardCheck, ShieldAlert } from 'lucide-react';
+import useModalDismiss from '../hooks/useModalDismiss';
 
 export default function StockDecreaseReasonModal({ open, itemName, quantity, onConfirm, onCancel, loading }) {
+  const onBackdropMouseDown = useModalDismiss(onCancel, open);
   const { t } = useTranslation('modals');
   const [reason, setReason] = useState('correction');
   const [note, setNote] = useState('');
@@ -21,7 +23,7 @@ export default function StockDecreaseReasonModal({ open, itemName, quantity, onC
   const handleConfirm = () => onConfirm(reason, note.trim());
 
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div onMouseDown={onBackdropMouseDown} className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-sm shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
         <div className="p-6">
           <div className="w-16 h-16 rounded-full bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center text-orange-600 dark:text-orange-400 mx-auto mb-4">

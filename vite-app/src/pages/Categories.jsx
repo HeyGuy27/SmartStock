@@ -19,7 +19,7 @@ import EditCategoryModal from '../components/EditCategoryModal';
 import { formatMoney } from '../utils/formatMoney';
 import { getCategoryInsight } from '../utils/categoryInsight';
 import { colorTokensFor, iconFor } from '../utils/categoryColors';
-import { getCategories, deleteCategory } from '../api';
+import { getCategories, deleteCategory, apiFetch } from '../api';
 
 export default function Categories({ inventoryData, setCurrentPage, setActiveCategoryFilter, currency, exchangeRateUsdToIls, isDemoMode, deadStockDays = 90, onMutated }) {
   const { t } = useTranslation('categories');
@@ -30,6 +30,7 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
   const [editTarget, setEditTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [aiAvailable, setAiAvailable] = useState(null);
 
   const refreshCategories = () => {
     getCategories().then(setCategories).catch((err) => setLoadError(err.message));
@@ -37,6 +38,7 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
 
   useEffect(() => {
     refreshCategories();
+    apiFetch('/ai/status').then((r) => setAiAvailable(r.available === true)).catch(() => setAiAvailable(false));
   }, []);
 
   const handleMutated = () => {
@@ -119,9 +121,11 @@ export default function Categories({ inventoryData, setCurrentPage, setActiveCat
           <div>
             <h1 className="text-3xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-3">
               {t('page.title')}
-              <span className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 text-xs px-2.5 py-1 rounded-full font-bold uppercase tracking-wider flex items-center gap-1">
-                <Sparkles className="w-3 h-3" /> {t('page.aiForecastingBadge')}
+              {aiAvailable !== null && (
+              <span className={`${aiAvailable ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'} text-xs px-2.5 py-1 rounded-full font-bold uppercase tracking-wider flex items-center gap-1`}>
+                <Sparkles className="w-3 h-3" /> {t(aiAvailable ? 'page.aiForecastingBadge' : 'page.aiForecastingUnavailableBadge')}
               </span>
+              )}
             </h1>
             <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium">{t('page.subtitle')}</p>
           </div>

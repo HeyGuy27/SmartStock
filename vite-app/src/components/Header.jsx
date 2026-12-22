@@ -5,6 +5,7 @@ import { useAuth } from '../AuthContext';
 import ProductInsightModal from './ProductInsightModal';
 import ConfirmModal from './ConfirmModal';
 import { categoryBadgeClasses } from '../utils/categoryColors';
+import UserAvatar from './UserAvatar';
 
 const ALERT_ICONS = {
   anomaly_spike: { Icon: TrendingUp, color: 'text-orange-500' },
@@ -223,7 +224,7 @@ export default function Header() {
               </span>
             </div>
             <div className="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 font-bold overflow-hidden shrink-0">
-              <img src={currentUser?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?.name || 'Guest'}`} alt={t('header.profileAlt')} />
+              <UserAvatar name={currentUser?.name} src={currentUser?.avatar} />
             </div>
             <ChevronDown size={14} className="text-slate-500 dark:text-slate-400" />
           </button>

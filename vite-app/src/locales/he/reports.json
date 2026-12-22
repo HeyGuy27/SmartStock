@@ -33,6 +33,7 @@
     "kpis": {
       "allTime": "כל הזמנים",
       "netRevenue": "הכנסה נטו",
+      "netRevenueAllTime": "הכנסה נטו (כל התקופה)",
       "avgOrderValue": "ערך הזמנה ממוצע",
       "topPerformer": "המצטיין",
       "topMarginCategory": "קטגוריית שולי הרווח המובילה",

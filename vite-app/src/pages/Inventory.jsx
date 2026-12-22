@@ -38,6 +38,7 @@ import ImportCsvModal from '../components/ImportCsvModal';
 import { apiFetch, mapProductFromApi, getCategories } from '../api';
 import { formatMoney as sharedFormatMoney } from '../utils/formatMoney';
 import { categoryBadgeClasses } from '../utils/categoryColors';
+import useModalDismiss from '../hooks/useModalDismiss';
 import { useAuth } from '../AuthContext';
 
 const STATUS_RANK = { 'Out of Stock': 0, 'Low Stock': 1, 'In Stock': 2 };
@@ -45,6 +46,7 @@ const STATUS_RANK = { 'Out of Stock': 0, 'Low Stock': 1, 'In Stock': 2 };
 const RESTOCK_ACTIONS = new Set(['Auto Restock', 'Restock', 'System Restock']);
 
 export default function Inventory({ setCurrentPage, inventoryData, setInventoryData, activeCategoryFilter = 'All Categories', setActiveCategoryFilter, currency, exchangeRateUsdToIls, onMutated, recentSales = [], activityLogs = [], defaultThreshold = 20 }) {
+  useModalDismiss(() => { setIsAddModalOpen(false); setDeleteItemLocation(null); setEditItem(null); }, true);
   const { t } = useTranslation('inventory');
   const { currentUser } = useAuth();
   const [categories, setCategories] = useState([]);
@@ -623,8 +625,8 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
 
       {/* Create Product Modal overlay */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
+        <div onMouseDown={(e) => { if (e.target === e.currentTarget) setIsAddModalOpen(false); }} className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200 flex flex-col max-h-[calc(100dvh-2rem)]">
             <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50">
               <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 <Box size={20} className="text-[#1e3a8a] dark:text-blue-400" /> {t('addProduct.title')}
@@ -637,8 +639,8 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
               </button>
             </div>
 
-            <form onSubmit={handleAddProduct}>
-            <div className="p-6 max-h-[70vh] overflow-y-auto space-y-5">
+            <form onSubmit={handleAddProduct} className="flex flex-col min-h-0 flex-1">
+            <div className="p-6 overflow-y-auto space-y-5 flex-1 min-h-0">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div className="sm:col-span-2">
                   <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{t('addProduct.fields.productName')}</label>
@@ -693,15 +695,6 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                     <option value="">{t('addProduct.fields.categoryPlaceholder')}</option>
                     {categories.map((c) => <option key={c.name}>{c.name}</option>)}
                   </select>
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{t('addProduct.fields.supplier')}</label>
-                  <input
-                    type="text"
-                    placeholder={t('addProduct.fields.supplierPlaceholder')}
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg py-2.5 px-3 text-sm focus:outline-none focus:ring-2 focus:border-[#232633]"
-                  />
                 </div>
 
                 <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-xl border border-slate-100 dark:border-slate-700 sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -770,7 +763,7 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
 
       {/* Delete Confirmation Modal overlay */}
       {deleteItemLocation && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
+        <div onMouseDown={(e) => { if (e.target === e.currentTarget) setDeleteItemLocation(null); }} className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
           <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-sm shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
             <div className="p-6 text-center">
               <div className="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-red-600 dark:text-red-400 mx-auto mb-4">
@@ -836,8 +829,8 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
 
       {/* Edit Product Modal overlay */}
       {editItem && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
+        <div onMouseDown={(e) => { if (e.target === e.currentTarget) setEditItem(null); }} className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200 flex flex-col max-h-[calc(100dvh-2rem)]">
             <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50">
               <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 <Edit2 size={18} className="text-[#1e3a8a] dark:text-blue-400" /> {t('editModal.title', { name: editItem.name })}
@@ -849,8 +842,8 @@ export default function Inventory({ setCurrentPage, inventoryData, setInventoryD
                 <X size={20} />
               </button>
             </div>
-            <form onSubmit={handleEditSubmit}>
-              <div className="p-6 space-y-5">
+            <form onSubmit={handleEditSubmit} className="flex flex-col min-h-0 flex-1">
+              <div className="p-6 space-y-5 overflow-y-auto flex-1 min-h-0">
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{t('editModal.fields.productName')}</label>
                   <input

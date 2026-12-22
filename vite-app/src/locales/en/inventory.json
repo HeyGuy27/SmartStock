@@ -79,7 +79,7 @@
       "category": "Category",
       "categoryPlaceholder": "Select Category...",
       "supplier": "Supplier",
-      "supplierPlaceholder": "Search supplier... (not yet tracked by the backend)",
+      "supplierPlaceholder": "Supplier name",
       "initialStock": "Initial Stock",
       "initialStockPlaceholder": "0",
       "minThreshold": "Min. Threshold",

@@ -10,6 +10,7 @@ import ConfirmModal from '../components/ConfirmModal';
 import SortableTh from '../components/SortableTh';
 import { getAlerts, updateAlertStatus, getAlertHistory } from '../api';
 import { useAuth } from '../AuthContext';
+import useModalDismiss from '../hooks/useModalDismiss';
 
 const TYPE_META = {
   low_stock: { labelKey: 'types.lowStock', Icon: AlertTriangle, badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' },
@@ -38,6 +39,7 @@ const RESOLUTION_REASONS = ['damaged', 'theft_suspected', 'counting_error', 'sup
 const STATUS_RANK = (row) => (row.isClientOnly ? 2 : row.is_read ? 1 : 0);
 
 export default function Alerts({ inventoryData = [], deadStockDays = 90 }) {
+  useModalDismiss(() => setResolveTarget(null), true);
   const { t } = useTranslation('alerts');
   const { onMarkAlertRead, onClearAllAlerts, onMarkAllAlertsRead } = useAuth();
   const [serverRows, setServerRows] = useState([]);
@@ -543,7 +545,7 @@ export default function Alerts({ inventoryData = [], deadStockDays = 90 }) {
       </div>
 
       {resolveTarget && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div onMouseDown={(e) => { if (e.target === e.currentTarget) setResolveTarget(null); }} className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-sm shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
             <div className="p-6">
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-2">{t('handling.resolveTitle')}</h3>

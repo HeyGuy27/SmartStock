@@ -4,19 +4,9 @@ import { X, FolderPlus } from 'lucide-react';
 import ProductMultiSelect from './ProductMultiSelect';
 import { COLOR_TOKENS, ICON_MAP } from '../utils/categoryColors';
 import { createCategory } from '../api';
+import useModalDismiss from '../hooks/useModalDismiss';
 
 export default function AddCategoryModal({ open, products, onClose, onCreated }) {
-  const { t } = useTranslation('modals');
-  const [name, setName] = useState('');
-  const [hebrewName, setHebrewName] = useState('');
-  const [icon, setIcon] = useState('tag');
-  const [color, setColor] = useState('blue');
-  const [selectedIds, setSelectedIds] = useState([]);
-  const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-
-  if (!open) return null;
-
   const reset = () => {
     setName('');
     setHebrewName('');
@@ -30,6 +20,18 @@ export default function AddCategoryModal({ open, products, onClose, onCreated })
     reset();
     onClose();
   };
+  const onBackdropMouseDown = useModalDismiss(handleClose, open);
+  const { t } = useTranslation('modals');
+  const [name, setName] = useState('');
+  const [hebrewName, setHebrewName] = useState('');
+  const [icon, setIcon] = useState('tag');
+  const [color, setColor] = useState('blue');
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  if (!open) return null;
+
 
   const handleSubmit = async () => {
     const trimmed = name.trim();
@@ -52,7 +54,7 @@ export default function AddCategoryModal({ open, products, onClose, onCreated })
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div onMouseDown={onBackdropMouseDown} className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
         <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-700">
           <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">

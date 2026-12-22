@@ -3,6 +3,7 @@
     "searchPlaceholder": "Search across categories...",
     "title": "Category Analytics",
     "aiForecastingBadge": "AI Forecasting Active",
+    "aiForecastingUnavailableBadge": "AI Forecasting Unavailable",
     "subtitle": "Strategic overview of warehouse departments and inventory health.",
     "addCategory": "Add Category",
     "salesShare": "{{percent}}% of Inventory Value",
