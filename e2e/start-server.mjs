@@ -19,7 +19,7 @@ const env = {
   // No AI/Ollama services in E2E: point them at a dead port so the app exercises its
   // documented fallbacks instead of depending on external processes.
   AI_SERVICE_URL: 'http://127.0.0.1:9',
-  ASSISTANT_SERVICE_URL: 'http://127.0.0.1:9',
+  ASSISTANT_SERVICE_URL: 'disabled', // same as the public demo: keyword fallback + demo note
 };
 
 execFileSync(process.execPath, [path.join(root, 'backend/db/seed.js')], { env, stdio: 'inherit' });
