@@ -9,6 +9,7 @@ import Promotions from './pages/Promotions';
 import InventoryCounting from './pages/InventoryCounting';
 import ActivityLogs from './pages/ActivityLogs';
 import Login from './pages/Login';
+import Landing from './pages/Landing';
 import Admin from './pages/Admin';
 import Categories from './pages/Categories';
 import Reports from './pages/Reports';
@@ -30,6 +31,9 @@ import { AuthContext } from './AuthContext';
 function App() {
   const [currentPage, setCurrentPageRaw] = useState('dashboard');
   const [authToken, setAuthToken] = useState(() => getToken());
+  // Logged-out visitors land on the hero page first; "Open demo" swaps to the
+  // existing login. Logged-in users never see it (authToken check below wins).
+  const [showLanding, setShowLanding] = useState(true);
   const [currentUser, setCurrentUser] = useState(null);
   const [inventoryData, setInventoryData] = useState([]);
   const [activityLogs, setActivityLogs] = useState([]);
@@ -72,6 +76,7 @@ function App() {
 
   const handleLogout = () => {
     apiLogout();
+    setShowLanding(true);
     setAuthToken(null);
     setCurrentUser(null);
     setInventoryData([]);
@@ -251,7 +256,27 @@ function App() {
   const atlasAppState = { theme, currency, exchangeRateUsdToIls: appSettings.exchangeRateUsdToIls, isDemoMode, activePage: currentPage, chartMode, role: currentUser?.role };
   const atlasPageChat = useAtlasChat({ inventoryData, activityLogs, appState: atlasAppState, handleAction: handleAtlasAction, deadStockDays: appSettings.deadStockDays });
 
-  if (!authToken) return <Login onLogin={handleLogin} language={language} setLanguage={setLanguage} />;
+  if (!authToken && showLanding) {
+    return (
+      <Landing
+        onOpenDemo={() => setShowLanding(false)}
+        language={language}
+        setLanguage={setLanguage}
+        theme={theme}
+        setTheme={setTheme}
+      />
+    );
+  }
+  if (!authToken) {
+    return (
+      <Login
+        onLogin={handleLogin}
+        language={language}
+        setLanguage={setLanguage}
+        onBack={() => setShowLanding(true)}
+      />
+    );
+  }
 
   return (
     <AuthContext.Provider value={{ currentUser, setCurrentUser, onLogout: handleLogout, inventoryData, setCurrentPage, deadStockDays: appSettings.deadStockDays, serverAlerts, onMarkAlertRead: handleMarkAlertRead, onClearAllAlerts: handleClearAllAlerts, onMarkAllAlertsRead: handleMarkAllAlertsRead, isSidebarOpen, onToggleSidebar: () => setIsSidebarOpen(v => !v), onCloseSidebar: () => setIsSidebarOpen(false), language, setLanguage }}>

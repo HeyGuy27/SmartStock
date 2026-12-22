@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Eye, EyeOff, Package, Sparkles, TrendingUp, AlertTriangle } from 'lucide-react';
+import { Eye, EyeOff, Package, Sparkles, TrendingUp, AlertTriangle, Clock, ArrowLeft } from 'lucide-react';
 import warehouseIllustration from '../assets/login/warehouse-illustration.jpg';
 import dashboardPreview from '../assets/login/dashboard-preview.png';
 
@@ -51,7 +51,7 @@ const SceneCards = ({ variant, t }) => (
   </div>
 );
 
-const Login = ({ onLogin, language = 'en', setLanguage }) => {
+const Login = ({ onLogin, language = 'en', setLanguage, onBack }) => {
   const { t } = useTranslation('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -100,6 +100,17 @@ const Login = ({ onLogin, language = 'en', setLanguage }) => {
             </div>
             <span className="text-[13px] font-bold tracking-[0.2em] uppercase">{t('brand')}</span>
           </div>
+          <div className="flex items-center gap-2">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold text-[#8b90b3] hover:text-[#555a75] dark:hover:text-slate-200 transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 rtl:-scale-x-100" />
+              {t('backHome')}
+            </button>
+          )}
           <div className="flex items-center bg-white/70 dark:bg-white/10 rounded-full p-0.5" role="group" aria-label={t('languageLabel')}>
             <button
               type="button"
@@ -117,6 +128,7 @@ const Login = ({ onLogin, language = 'en', setLanguage }) => {
             >
               עב
             </button>
+          </div>
           </div>
         </div>
 
@@ -194,6 +206,10 @@ const Login = ({ onLogin, language = 'en', setLanguage }) => {
             </button>
             <p className="text-[12.5px] text-[#8b90b3] mt-4" dir="ltr">
               {t('demoHint')}
+            </p>
+            <p className="flex items-start gap-1.5 text-[12.5px] text-[#8b90b3] dark:text-slate-400 mt-2">
+              <Clock className="w-3.5 h-3.5 mt-px shrink-0" />
+              <span>{t('wakeNote')}</span>
             </p>
           </form>
         </div>

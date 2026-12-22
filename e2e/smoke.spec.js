@@ -5,6 +5,8 @@ const ADMIN = { email: 'admin@smartstock.com', password: 'e2e-demo-password' };
 
 async function login(page) {
   await page.goto('/');
+  // Landing page first; Open demo leads to the unchanged login screen.
+  await page.getByRole('button', { name: /Open demo/ }).first().click();
   await page.getByPlaceholder('Email Address').fill(ADMIN.email);
   await page.getByPlaceholder('Password', { exact: true }).fill(ADMIN.password);
   await page.getByRole('button', { name: 'Login', exact: true }).click();
@@ -61,13 +63,13 @@ test('Atlas page loads without Ollama', async ({ page }) => {
   await expect(page.getByText(/Demo mode: Atlas's local LLM isn't running here/)).toBeVisible();
 });
 
-test('session persists across reload and logout returns to login', async ({ page }) => {
+test('session persists across reload and logout returns to landing', async ({ page }) => {
   await login(page);
   await page.reload();
   await expect(page.getByText('Total Sales')).toBeVisible();
 
   await page.getByTitle('Log out').click();
-  await expect(page.getByPlaceholder('Email Address')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Open demo/ }).first()).toBeVisible();
 });
 
 test('purchase order can be created manually and received from the Purchase Orders page', async ({ page }) => {

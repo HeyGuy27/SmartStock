@@ -22,5 +22,7 @@
   "sceneAttention": "NEEDS ATTENTION",
   "sceneForecast": "DEMAND FORECAST",
   "sceneAtlas": "Atlas suggests reviewing low-stock items",
-  "sceneTagline": "Inventory for what you're selling."
+  "sceneTagline": "Inventory for what you're selling.",
+  "wakeNote": "Heads up: the free-tier demo may take about a minute to wake up on first load.",
+  "backHome": "Back to home"
 }
