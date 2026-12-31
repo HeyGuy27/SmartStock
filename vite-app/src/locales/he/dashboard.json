@@ -41,7 +41,9 @@
     "actualSales": "מכירות בפועל",
     "aiForecast": "תחזית בינה מלאכותית",
     "unitsValue": "{{value}} יחידות",
-    "categories": "קטגוריות"
+    "categories": "קטגוריות",
+    "weekLabel": "שבוע {{n}}",
+    "monthLabel": "חודש {{n}}"
   },
   "limitSelector": {
     "all": "הכל"

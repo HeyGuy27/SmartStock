@@ -33,7 +33,7 @@ const Dashboard = ({
   deadStockDays = 90,
   serverAlerts = []
 }) => {
-  const { t } = useTranslation('dashboard');
+  const { t, i18n } = useTranslation('dashboard');
   useModalDismiss(() => setPurchaseOrderResult(null), true);
   const { currentUser } = useAuth();
   const [purchaseOrderResult, setPurchaseOrderResult] = React.useState(null);
@@ -110,6 +110,18 @@ const Dashboard = ({
   };
 
   const lowStockItems = inventoryData.filter(item => item.stock < item.threshold);
+  // Month label in the UI language (the API's periodLabel is English-only).
+  const periodLabel = summary?.periodStart
+    ? new Intl.DateTimeFormat(i18n.language === 'he' ? 'he-IL' : 'en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+        .format(new Date(`${summary.periodStart}T00:00:00Z`))
+    : summary?.periodLabel;
+  // Chart period names arrive from the API as "Week N" / "Month N" — localize for display.
+  const localizedSalesDemandData = (salesDemandData ?? []).map((point) => {
+    const match = /^(Week|Month) (\d+)$/.exec(point.name ?? '');
+    return match
+      ? { ...point, name: t(match[1] === 'Week' ? 'chart.weekLabel' : 'chart.monthLabel', { n: match[2] }) }
+      : point;
+  });
   const deadStockItems = inventoryData.filter(item => item.daysUnsold > deadStockDays);
   const shrinkageAlerts = serverAlerts.filter(a => a.type === 'shrinkage');
 
@@ -168,7 +180,9 @@ const Dashboard = ({
       )}
       <div className="flex-1 overflow-auto p-6 sm:p-8 pb-20">
 
-        {/* Inventory Warning Banner */}
+        {/* Inventory Warning Banner — the calm "all optimal" variant is hidden while an AI
+            stockout-risk warning is showing, since the two would contradict each other. */}
+        {(lowStockItems.length > 0 || !aiInsight) && (
         <div className={`ss-card p-5 mb-3.5 flex items-center justify-between shadow-sm transition-colors`}>
           <div className="flex items-center gap-4">
             <div className={`w-10 h-10 rounded-[10px] flex items-center justify-center shrink-0 ${lowStockItems.length > 0 ? 'bg-[#fdf3e0] dark:bg-amber-900/30' : 'bg-[#e5f6ee] dark:bg-emerald-900/30'}`}>
@@ -185,6 +199,7 @@ const Dashboard = ({
             </button>
           )}
         </div>
+        )}
 
         {/* Shrinkage Alert Banner */}
         {shrinkageAlerts.length > 0 && (
@@ -235,7 +250,7 @@ const Dashboard = ({
 
         {/* KPI Grid */}
         <div className="flex items-center justify-between mb-4">
-          <p className="text-sm font-bold text-slate-500 dark:text-slate-400">{summary?.periodLabel || ' '}</p>
+          <p className="text-sm font-bold text-slate-500 dark:text-slate-400">{periodLabel || ' '}</p>
           <button
             onClick={() => setKpiView(v => (v === 'current' ? 'previous' : 'current'))}
             className="text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-700/50 hover:bg-slate-200 dark:hover:bg-slate-700 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
@@ -283,7 +298,7 @@ const Dashboard = ({
             </div>
             <div dir="ltr" style={{ height: '320px', width: '100%' }}>
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={salesDemandData}>
+                <AreaChart data={localizedSalesDemandData}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eef0f8" />
                   <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#8b90b3', fontSize: 12 }} />
                   <YAxis

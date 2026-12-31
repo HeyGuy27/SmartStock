@@ -118,6 +118,31 @@ export default function ProductInsightModal({ sku, alertContext, onClose }) {
         ? 'productInsight.recommendationFallbackNote'
         : null;
   const trendInfo = data?.trend ? TREND_STYLES[data.trend] || TREND_STYLES.stable : null;
+  // Localized forecast-vs-forecast wording (the backend message is English-only). The
+  // percentage compares next week's forecast to last week's forecast, not actual demand.
+  const forecastMessage = data && !forecastUnavailable && !data.recommendation?.usedFallback && data.pctChange !== null
+    ? t(
+        data.pctChange === 0
+          ? 'productInsight.forecastUnchanged'
+          : data.pctChange > 0
+            ? 'productInsight.forecastAbove'
+            : data.trend === 'declining'
+              ? 'productInsight.forecastBelowOnly'
+              : 'productInsight.forecastBelow',
+        {
+          pct: Math.abs(data.pctChange),
+          qty: data.recommendation.recommendedQty,
+          days: data.recommendation.leadTimeDays,
+        },
+      )
+    : null;
+  // Chart period names arrive from the API as "Week N" / "Month N" — localize for display.
+  const chartData = data?.chart?.map((point) => {
+    const match = /^(Week|Month) (\d+)$/.exec(point.name);
+    return match
+      ? { ...point, name: t(match[1] === 'Week' ? 'productInsight.weekLabel' : 'productInsight.monthLabel', { n: match[2] }) }
+      : point;
+  });
   const TrendIcon = trendInfo?.icon;
   const hasChartData = data?.chart?.some((point) => point.actual !== null || point.predicted !== null);
   const alertInfo = describeAlert(alertContext, t);
@@ -174,7 +199,7 @@ export default function ProductInsightModal({ sku, alertContext, onClose }) {
                 </div>
                 <div className="bg-slate-50 dark:bg-slate-900/50 rounded-xl p-3">
                   <p className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wider">{t('productInsight.priceLabel')}</p>
-                  <p className="text-sm font-bold text-slate-800 dark:text-slate-200">${Number(data.price).toFixed(2)}</p>
+                  <p className="text-sm font-bold text-slate-800 dark:text-slate-200">₪{Number(data.price).toFixed(2)}</p>
                 </div>
               </div>
 
@@ -206,7 +231,7 @@ export default function ProductInsightModal({ sku, alertContext, onClose }) {
               {hasChartData && (
               <div style={{ height: '160px', width: '100%' }}>
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={data.chart}>
+                  <AreaChart data={chartData}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                     <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 11 }} />
                     <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 11 }} width={30} />
@@ -225,7 +250,7 @@ export default function ProductInsightModal({ sku, alertContext, onClose }) {
 
               <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800/40 rounded-xl p-4">
                 <p className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 mb-1">{t(data.recommendation.usedFallback ? 'productInsight.fallbackRecommendationLabel' : 'productInsight.aiRecommendationLabel')}</p>
-                <p className="text-sm text-slate-700 dark:text-slate-200">{data.recommendation.message}</p>
+                <p className="text-sm text-slate-700 dark:text-slate-200">{forecastMessage ?? data.recommendation.message}</p>
                 {data.recommendation.explanation?.summary && (
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 pt-2 border-t border-blue-100 dark:border-blue-800/40">
                     {data.recommendation.explanation.summary}

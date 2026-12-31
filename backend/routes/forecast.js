@@ -2,6 +2,7 @@ import { Router } from 'express';
 import db from '../db/connection.js';
 import { dateOffset, getReferenceDate, predictPeriodsForProducts } from '../lib/demandForecast.js';
 import { fallbackExplanation, getRecommendedRestockQty } from '../lib/restockRecommendation.js';
+import { buildForecastMessage } from '../lib/forecastWording.js';
 
 const router = Router();
 
@@ -188,17 +189,12 @@ router.get('/product/:sku', async (req, res) => {
 
   const rec = await getRecommendedRestockQty(product, referenceDate);
 
-  const signedPct = `${pctChange > 0 ? '+' : ''}${pctChange}%`;
-  let message;
-  if (rec.usedFallback) {
-    message = `AI forecast temporarily unavailable — showing the standard restock amount of ${rec.recommendedQty} units.`;
-  } else if (trend === 'rising') {
-    message = `Demand is trending up (${signedPct} vs the model's forecast for last week). The model recommends ordering ${rec.recommendedQty} units to cover the next ${rec.leadTimeDays} days of lead time.`;
-  } else if (trend === 'declining') {
-    message = `Demand is trending down (${signedPct} vs the model's forecast for last week). The model recommends ordering only ${rec.recommendedQty} units to cover the next ${rec.leadTimeDays} days of lead time, avoiding excess stock.`;
-  } else {
-    message = `Demand looks stable (${signedPct} vs the model's forecast for last week). The model recommends ordering ${rec.recommendedQty} units to cover the next ${rec.leadTimeDays} days of lead time.`;
-  }
+  const message = buildForecastMessage({
+    pctChange, trend,
+    recommendedQty: rec.recommendedQty,
+    leadTimeDays: rec.leadTimeDays,
+    usedFallback: rec.usedFallback,
+  });
 
   const dailyPredicted = predictedNext7 / 7;
   const daysOfStockLeft = dailyPredicted > 0 ? Math.round((product.stock / dailyPredicted) * 10) / 10 : null;
