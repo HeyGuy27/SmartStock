@@ -1,6 +1,13 @@
 import db from './db/connection.js';
 import { getRecommendedRestockQtyBatch } from './lib/restockRecommendation.js';
 import { getHolidayMultiplier } from './lib/jewishHolidays.js';
+import {
+  WEEKEND_MULTIPLIER,
+  FLASH_PROMOTION_MULTIPLIER,
+  FLASH_PROMOTION_PROBABILITY,
+  isWeekend,
+  estimateBaselineDemand,
+} from './lib/simulatorDemand.js';
 import { detectAnomaliesForDate } from './lib/anomalyDetection.js';
 import { runShrinkageDetection, runAutomatedCycleCount } from './lib/shrinkageDetection.js';
 
@@ -10,11 +17,6 @@ let baselineDemandCache = null;
 // The Promise of whichever advanceOneDay() call is currently executing, or null when idle — lets
 // stopSimulationAndWait() below block until an in-flight tick's DB writes have actually landed.
 let inFlightTick = null;
-
-function isWeekend(dateStr) {
-  const day = new Date(`${dateStr}T00:00:00Z`).getUTCDay(); // 0=Sun..6=Sat
-  return day === 0 || day === 6;
-}
 
 function dateOffset(dateStr, days) {
   const d = new Date(`${dateStr}T00:00:00Z`);
@@ -163,18 +165,32 @@ function shrinkageMaxUnits(price) {
   return 1;
 }
 
-// Each SKU's implied daily demand rate, estimated from its own real (non-stockout) sales history —
-// keeps simulated activity consistent with how that product has actually been selling.
-function getBaselineDemand() {
+// Each SKU's implied UNBOOSTED daily demand rate, estimated from its own non-stockout sales
+// history — keeps simulated activity consistent with how that product has actually been
+// selling. estimateBaselineDemand() divides each historical day by the weekend/holiday/
+// promotion multiplier that day already received; averaging raw units_sold instead would
+// bake those boosts into the baseline and then advanceOneDay() would apply them a second
+// time. Normalizing also makes simulator-generated days safe to include: they divide back
+// to the baseline they were generated from, so re-estimating after a restart (or a stop/
+// start, which invalidates the cache below) is a fixed point rather than an upward ratchet.
+export function getBaselineDemand() {
   if (!baselineDemandCache) {
     const rows = db.prepare(`
-      SELECT sku_id, AVG(units_sold) as avg_units
+      SELECT sku_id AS skuId, date, units_sold AS unitsSold,
+             is_weekend AS isWeekend, is_promotion AS isPromotion, is_stockout AS isStockout
       FROM sales WHERE is_stockout = 0
-      GROUP BY sku_id
     `).all();
-    baselineDemandCache = new Map(rows.map(r => [r.sku_id, Math.max(0.5, r.avg_units)]));
+    baselineDemandCache = estimateBaselineDemand(rows);
   }
   return baselineDemandCache;
+}
+
+// The baseline is fixed while the simulation runs (a product's underlying demand rate
+// doesn't drift day to day), but a fresh start re-estimates it so products added — or
+// history imported — since the last run are picked up instead of falling back to the
+// default rate in advanceOneDay() until the next process restart.
+export function invalidateBaselineDemandCache() {
+  baselineDemandCache = null;
 }
 
 async function advanceOneDay() {
@@ -284,11 +300,11 @@ async function advanceOneDay() {
     for (const p of products) {
       const discountPct = promoMap.get(p.id) ?? 0;
       let expected = demand.get(p.id) ?? 2;
-      if (weekend) expected *= 1.3;
+      if (weekend) expected *= WEEKEND_MULTIPLIER;
       expected *= holidayMultiplier;
       expected *= demandBoostForDiscount(discountPct);
-      const isPromo = (Math.random() < 0.05 || discountPct > 0) ? 1 : 0;
-      if (isPromo && discountPct === 0) expected *= 2.0; // keep the existing flash-sale-only boost; a persisted discount's boost is already applied above
+      const isPromo = (Math.random() < FLASH_PROMOTION_PROBABILITY || discountPct > 0) ? 1 : 0;
+      if (isPromo && discountPct === 0) expected *= FLASH_PROMOTION_MULTIPLIER; // keep the existing flash-sale-only boost; a persisted discount's boost is already applied above
 
       const startStock = p.stock;
       const desired = poissonRandom(expected);
@@ -424,6 +440,7 @@ function scheduleNextTick(generation) {
 
 export function startSimulation(tickIntervalMs) {
   stopSimulation();
+  invalidateBaselineDemandCache();
   currentTickIntervalMs = tickIntervalMs;
   isRunning = true;
   simulationGeneration += 1;
