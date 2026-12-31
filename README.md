@@ -131,7 +131,7 @@ The model's MAE is ~4% below the best baseline (0.995 vs 1.040 for the per-SKU h
 - **AI Assistant:** Ollama (local LLMs — Qwen 2.5 14B / DictaLM 3.0), FastAPI
 - **Database:** SQLite
 - **Deployment:** Render (live demo, two Docker services), Docker Compose; AWS EC2 + Cloudflare Tunnel documented in `AWS_DEPLOYMENT.md`
-- **Tests & CI:** 90 backend tests, 6 Playwright E2E tests, frontend build, Docker build and Python compile check in GitHub Actions on every PR
+- **Tests & CI:** 95 backend tests, 6 Playwright E2E tests, frontend build, Docker build and Python compile check in GitHub Actions on every PR
 
 ## Project structure
 
