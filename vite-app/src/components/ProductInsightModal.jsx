@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, TrendingUp, TrendingDown, Minus, PackageSearch, Clock, AlertTriangle, ShieldAlert, History } from 'lucide-react';
 import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts';
 import { getProductForecast, getActivityLogsForSku, mapLogFromApi } from '../api';
 import useModalDismiss from '../hooks/useModalDismiss';
@@ -239,6 +239,8 @@ export default function ProductInsightModal({ sku, alertContext, onClose }) {
                       formatter={(value, name) => [t('productInsight.unitsValue', { value }), name === 'actual' ? t('productInsight.actualLabel') : t('productInsight.aiForecastLabel')]}
                       contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.1)', fontSize: '12px' }}
                     />
+                    <Legend verticalAlign="top" align="right" iconType="plainline" wrapperStyle={{ fontSize: '11px', paddingBottom: '4px' }}
+                      formatter={(value) => value === 'actual' ? t('productInsight.actualLabel') : t('productInsight.aiForecastLabel')} />
                     <Area type="monotone" dataKey="actual" stroke="#3b82f6" strokeWidth={3} fill="rgba(59, 130, 246, 0.05)" isAnimationActive={false} />
                     {!forecastUnavailable && (
                       <Area type="monotone" dataKey="predicted" stroke="#f97316" strokeWidth={2} strokeDasharray="8 8" fill="transparent" isAnimationActive={false} />
