@@ -11,7 +11,7 @@ router.get('/summary', (req, res) => {
     return res.json({
       totalSales: 0, totalReturns: 0, totalPurchase: 0, profit: 0,
       trends: { sales: 0, returns: 0, purchase: 0, profit: 0 },
-      categoryBreakdown: [], topSelling: [], referenceDate: null, periodLabel: null,
+      categoryBreakdown: [], topSelling: [], referenceDate: null, periodLabel: null, periodStart: null,
     });
   }
 
@@ -113,6 +113,9 @@ router.get('/summary', (req, res) => {
     topSelling,
     referenceDate,
     periodLabel,
+    // Raw month start so the client can render the label in its own language
+    // (periodLabel above is English-only, kept for API compatibility).
+    periodStart: recentStart,
   });
 });
 

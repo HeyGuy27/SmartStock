@@ -41,7 +41,9 @@
     "actualSales": "Actual Sales",
     "aiForecast": "AI Forecast",
     "unitsValue": "{{value}} units",
-    "categories": "Categories"
+    "categories": "Categories",
+    "weekLabel": "Week {{n}}",
+    "monthLabel": "Month {{n}}"
   },
   "limitSelector": {
     "all": "All"

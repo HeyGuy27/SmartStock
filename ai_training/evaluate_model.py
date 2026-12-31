@@ -87,6 +87,10 @@ def predict_all(train, test):
     """Train XGBoost on `train`, return {method: predictions for `test`}."""
     model = xgb.XGBRegressor(**MODEL_PARAMS)
     model.fit(train[FEATURES], train['units_sold'])
+    # Production-consistent scoring: the live system forecasts with
+    # is_promotion=0 because flash promotions are random same-day events,
+    # unknown in advance. Scoring with the true flag would flatter the model.
+    test = test.assign(is_promotion=0)
     sku_mean = train.groupby('sku_id')['units_sold'].mean()
     return {
         'xgboost': np.clip(model.predict(test[FEATURES]), 0, None),

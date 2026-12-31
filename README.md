@@ -116,12 +116,12 @@ Measured against simple baselines on a time-based split (train first 80%, test l
 
 | Method | MAE | RMSE | WAPE |
 | --- | ---: | ---: | ---: |
-| **XGBoost** | **0.97** | **1.32** | **62.2%** |
+| **XGBoost** | **1.00** | **1.38** | **63.6%** |
 | Per-SKU historical mean | 1.04 | 1.44 | 66.5% |
 | 14-day rolling mean | 1.05 | 1.46 | 67.3% |
 | Same day last week (lag 7) | 1.33 | 1.94 | 84.9% |
 
-The model's MAE is ~6% below the best baseline, and it wins in every category and every backtest fold. Note: the historical data is simulated, so this shows the model beats naive forecasting on that data — not a claim about accuracy in a real store.
+The model's MAE is ~4% below the best baseline (0.995 vs 1.040 for the per-SKU historical mean), and it wins in every backtest fold. The evaluation sets `is_promotion` to 0 on test rows, matching the live system, where flash promotions are random and not known in advance. Note: the historical data is simulated, so this shows the model beats naive forecasting on that data — not a claim about accuracy in a real store.
 
 ## Tech stack
 
@@ -131,7 +131,7 @@ The model's MAE is ~6% below the best baseline, and it wins in every category an
 - **AI Assistant:** Ollama (local LLMs — Qwen 2.5 14B / DictaLM 3.0), FastAPI
 - **Database:** SQLite
 - **Deployment:** Render (live demo, two Docker services), Docker Compose; AWS EC2 + Cloudflare Tunnel documented in `AWS_DEPLOYMENT.md`
-- **Tests & CI:** 85 backend tests, 6 Playwright E2E tests, frontend build, Docker build and Python compile check in GitHub Actions on every PR
+- **Tests & CI:** 90 backend tests, 6 Playwright E2E tests, frontend build, Docker build and Python compile check in GitHub Actions on every PR
 
 ## Project structure
 

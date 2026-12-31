@@ -3,6 +3,7 @@ import { validateBodyObject, validateString, firstError } from '../lib/validate.
 import db from '../db/connection.js';
 import { getRecommendedRestockQty } from '../lib/restockRecommendation.js';
 import { getReferenceDate, computeForecastsForProducts } from '../lib/demandForecast.js';
+import { forecastComparisonPhrase } from '../lib/forecastWording.js';
 import { requireRole } from '../middleware/auth.js';
 import { recordAssistantAction, listAssistantActions, undoAssistantAction } from '../lib/assistantAudit.js';
 
@@ -357,7 +358,7 @@ function summarizeReadOnlyResult(name, data) {
           `${p.name} — ~${p.predictedNext7} units next week (${p.trend}, ${p.pctChange > 0 ? '+' : ''}${p.pctChange}%)`
         ).join('; ') + '.';
       }
-      return `${data.name}: predicted ~${data.predictedNext7} units next week (${data.trend}, ${data.pctChange > 0 ? '+' : ''}${data.pctChange}% vs the model's forecast for last week)${data.daysOfStockLeft != null ? `, about ${data.daysOfStockLeft} days of stock left at that pace` : ''}.`;
+      return `${data.name}: predicted ~${data.predictedNext7} units next week (${data.trend} forecast; ${forecastComparisonPhrase(data.pctChange).replace(/^Next/, 'next')})${data.daysOfStockLeft != null ? `, about ${data.daysOfStockLeft} days of stock left at that pace` : ''}.`;
     case 'get_category_distribution':
       return data.categories.map((c) => `${c.category}: ${c.totalStock} units`).join(', ');
     case 'get_dead_stock':

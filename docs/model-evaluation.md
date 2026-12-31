@@ -50,6 +50,8 @@ reproduces every number below.
   zero sales, where MAPE is undefined/explosive.
 - A 3-fold expanding-window backtest (train up to 70/80/90% of the timeline,
   test on the next 10% each time) checks the single split is not a fluke.
+- `is_promotion` is set to 0 on test rows, matching the live system: flash
+  promotions are random same-day events, not known when forecasting.
 - Deterministic: fixed `random_state`; rerunning reproduces the tables.
 
 ## Results
@@ -58,31 +60,31 @@ reproduces every number below.
 
 | Method | MAE | RMSE | WAPE |
 | --- | ---: | ---: | ---: |
-| **XGBoost (model)** | **0.974** | **1.324** | **62.23%** |
+| **XGBoost (model)** | **0.995** | **1.377** | **63.59%** |
 | Baseline: per-SKU train mean | 1.040 | 1.435 | 66.47% |
 | Baseline: rolling_mean_14 | 1.053 | 1.458 | 67.25% |
 | Baseline: lag_7 | 1.329 | 1.944 | 84.89% |
 
-The model's MAE is **6.4% lower** than the best baseline.
+The model's MAE is **4.3% lower** than the best baseline.
 
 ### Per category (MAE / WAPE)
 
 | Category | XGBoost | lag_7 | rolling_mean_14 | per-SKU mean |
 | --- | ---: | ---: | ---: | ---: |
-| Accessories | **0.968 / 65.10%** | 1.361 / 91.60% | 1.047 / 70.46% | 1.039 / 69.90% |
-| Electronics | **0.921 / 62.60%** | 1.219 / 82.85% | 0.983 / 66.86% | 0.973 / 66.14% |
-| Lifestyles | **1.034 / 59.47%** | 1.406 / 80.88% | 1.127 / 64.83% | 1.110 / 63.81% |
+| Accessories | **0.993 / 66.79%** | 1.361 / 91.60% | 1.047 / 70.46% | 1.039 / 69.90% |
+| Electronics | **0.937 / 63.69%** | 1.219 / 82.85% | 0.983 / 66.86% | 0.973 / 66.14% |
+| Lifestyles | **1.057 / 60.76%** | 1.406 / 80.88% | 1.127 / 64.83% | 1.110 / 63.81% |
 
 ### Walk-forward backtest (average of 3 folds)
 
 | Method | MAE | RMSE | WAPE |
 | --- | ---: | ---: | ---: |
-| **XGBoost (model)** | **1.004** | **1.369** | **61.49%** |
+| **XGBoost (model)** | **1.023** | **1.421** | **62.70%** |
 | Baseline: per-SKU train mean | 1.067 | 1.491 | 65.36% |
 | Baseline: rolling_mean_14 | 1.085 | 1.507 | 66.40% |
 | Baseline: lag_7 | 1.374 | 2.007 | 83.99% |
 
-Per fold, XGBoost MAE was 1.061 / 0.921 / 1.029 against a best-baseline MAE
+Per fold, XGBoost MAE was 1.075 / 0.942 / 1.052 against a best-baseline MAE
 of 1.121 / 0.977 / 1.103 — it wins every fold, so the headline split is not
 cherry-picked.
 
@@ -90,7 +92,7 @@ cherry-picked.
 
 | Method | MAE | RMSE | WAPE |
 | --- | ---: | ---: | ---: |
-| **XGBoost (model)** | **0.964** | **1.311** | **60.35%** |
+| **XGBoost (model)** | **0.987** | **1.368** | **61.80%** |
 | Baseline: per-SKU train mean | 1.033 | 1.427 | 64.64% |
 | Baseline: rolling_mean_14 | 1.045 | 1.448 | 65.38% |
 | Baseline: lag_7 | 1.324 | 1.929 | 82.88% |
@@ -99,7 +101,7 @@ cherry-picked.
 
 - The model beats every baseline overall, in every category, and in every
   backtest fold. The margin over the best baseline is consistent
-  (~5–7% MAE reduction per fold), not a one-period artifact. At this
+  (~4–5% MAE reduction per fold), not a one-period artifact. At this
   calibrated single-store volume (~1.6 units/day/SKU) daily counts are
   mostly Poisson noise, which compresses the achievable margin — an earlier,
   unrealistically high-volume version of this dataset showed a larger gap
